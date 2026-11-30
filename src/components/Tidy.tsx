@@ -142,7 +142,10 @@ export default function Tidy() {
             <p className="text-[13px] text-slate-600 dark:text-slate-300">
               {t.plural('tidy.suggestions', proposals.length, { selected: t.num(chosen.size) })}
             </p>
-            <div className="flex gap-3 text-[12.5px]">
+            {/* Select all (and Select none) only once at least one is chosen:
+                the suite rule (James, 2026-11-30). Invisible rather than gone,
+                so the row doesn't move. */}
+            <div className={`flex gap-3 text-[12.5px] ${chosen.size === 0 ? 'invisible' : ''}`} aria-hidden={chosen.size === 0 || undefined}>
               <button
                 type="button"
                 onClick={() => chooseAll(true)}
