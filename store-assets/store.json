@@ -12,6 +12,7 @@
   "video": {
     "raw": [
       "now-vinyl",
+      "mix",
       "now-cassette",
       "now-jukebox"
     ],
@@ -24,7 +25,8 @@
         ],
         "rpm": 33
       }
-    }
+    },
+    "hero": 1
   },
   "screens": [
     {
