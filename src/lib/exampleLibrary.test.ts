@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { exampleTrackPaths, renderExampleVoice, VOICES, type Voice } from './exampleLibrary'
+import type { Track } from './types'
 
 // Does the example library make a SOUND — every part of it, on every track?
 //
@@ -178,5 +179,14 @@ describe('examplePlays', () => {
       expect(plays[s.id].n).toBeGreaterThanOrEqual(2)
       expect(plays[s.id].last).toBeLessThan(now)
     }
+  })
+})
+
+describe('exampleBpm', () => {
+  it('gives each example song the tempo it was made at, and nothing for other songs', async () => {
+    const { exampleBpm, exampleTrackPaths } = await import('./exampleLibrary')
+    const tempos = exampleTrackPaths().map(({ path }) => exampleBpm({ path } as Track))
+    expect(tempos.every((bpm) => typeof bpm === 'number' && bpm >= 60 && bpm <= 132)).toBe(true)
+    expect(exampleBpm({ path: 'Music/Someone Else/Song.mp3' } as Track)).toBeUndefined()
   })
 })

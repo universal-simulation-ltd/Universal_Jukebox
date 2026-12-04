@@ -761,6 +761,18 @@ export function examplePlays(tracks: readonly Track[], now = Date.now()): Record
   return out
 }
 
+/**
+ * The tempo an example track was made at, for the Mix tab's BPM and Sync;
+ * undefined for any other track. The detector (`lib/bpm.ts`) hears no steady
+ * beat in these synthesised songs (confidence ~0.02, 2026-12-04), which left
+ * every deck "BPM unknown" and Sync greyed in the library App Review tries.
+ * We wrote the tempo, so we don't need to guess it.
+ */
+export function exampleBpm(track: Track): number | undefined {
+  if (!isExampleTrack(track)) return undefined
+  return albumFor(track.path)?.recipe.bpm
+}
+
 /** Is this one of ours? Read after a reload, when the store has no idea. */
 export function isExampleTrack(track: Track): boolean {
   return track.path.startsWith(PREFIX)

@@ -70,8 +70,8 @@ const TYPES = {
 // position, the welcome screen's button), never by English words, so the same
 // steps capture every language.
 
-/** The tab bar, left to right: Artists · Albums · Tracks · Shelves · Tune. */
-const TAB = { artists: 0, albums: 1, tracks: 2, shelves: 3, tune: 4 }
+/** The tab bar, left to right: Artists · Albums · Tracks · Shelves · Mix · Tune. */
+const TAB = { artists: 0, albums: 1, tracks: 2, shelves: 3, mix: 4, tune: 5 }
 
 async function exampleLibrary(page) {
   await page.locator('.jx-welcome .jx-btn.primary').click()
@@ -115,10 +115,37 @@ function settings(extra = {}) {
  */
 function captureMode() {
   try { sessionStorage.setItem('jukebox:store-capture', '1') } catch { /* captures fail loudly below */ }
+  // The settings written before load make the app think it was already
+  // installed, so the "New features" sheet would open over every capture.
+  // Bump this with the newest release in `src/native/whatsNew.tsx`.
+  try { localStorage.setItem('unisim:whats-new-seen:jukebox', '1.0.18') } catch { /* as above */ }
+  // ⚠️ Playwright's request routing never sees an AudioWorklet's module
+  // fetch, so the Mix tab's engine fails to start ("Mixing needs a newer
+  // system"). Fetch the module through the page (routed) and hand the
+  // worklet a blob URL instead. Captures only; the app loads it normally.
+  if (window.AudioWorklet) {
+    const addModule = AudioWorklet.prototype.addModule
+    AudioWorklet.prototype.addModule = async function (url, options) {
+      const code = await (await fetch(url)).text()
+      return addModule.call(this, URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), options)
+    }
+  }
+  // The same for the Mix tab's BPM worker (`lib/bpmDetect.ts`), whose first
+  // answers would otherwise all be "BPM unknown". Its built file imports
+  // nothing, so its text alone is the whole worker; fetched synchronously
+  // because `new Worker` is.
+  const RealWorker = window.Worker
+  window.Worker = function (url, options) {
+    const xhr = new XMLHttpRequest()
+    xhr.open('GET', String(url), false)
+    xhr.send()
+    return new RealWorker(URL.createObjectURL(new Blob([xhr.responseText], { type: 'text/javascript' })), options)
+  }
   // Init scripts run before <html> exists: add the rule once the page has a head.
   document.addEventListener('DOMContentLoaded', () => {
     const style = document.createElement('style')
-    style.textContent = 'html.jx-phone .jx-main > :not(.jx-page):not(.jx-playing){display:none!important}'
+    // …and the red dot on Tune that stands in for that notice on the phone.
+    style.textContent = 'html.jx-phone .jx-main > :not(.jx-page):not(.jx-playing){display:none!important} .jx-alert-dot{display:none!important}'
     document.head.append(style)
   })
 }
@@ -220,6 +247,36 @@ const CAPTURES = {
       await top(page)
     },
   },
+  // 02: the Mix tab — two records turning, each deck's BPM, B synced to A and
+  // the crossfader a little towards B (James, 2026-12-04: "do it now", after
+  // the review notes led with Mix and no screenshot showed it). Records are
+  // chosen through the deck's own picker and its search, by the example
+  // library's titles (the same in every language).
+  mix: {
+    settings: settings(),
+    async run(page) {
+      await page.locator('.jx-tab').nth(TAB.mix).click()
+      await page.locator('.jx-mix').waitFor()
+      for (const song of ['Crackle', 'Wax and Wane']) {
+        await page.locator('.jx-mix-disc.empty').first().click()
+        await page.locator('.jx-mix-search').fill(song)
+        await page.waitForTimeout(400)
+        await page.locator('.jx-mix-songs .jx-row').first().click()
+        await page.waitForTimeout(600)
+      }
+      // Both tempos worked out, then both decks playing.
+      await page.waitForFunction(() => document.querySelectorAll('.jx-mix-bpm b[aria-label]').length === 2, null, { timeout: 60000 })
+      for (const button of await page.locator('.jx-mix-play').all()) await button.click()
+      await page.locator('.jx-mix-tempo button').nth(1).click()
+      await page.locator('.jx-mix-fader input').evaluate((el) => {
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+        set.call(el, '0.3')
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      await page.waitForTimeout(2500)
+      await top(page)
+    },
+  },
   // 05: Bedside — the record, the time and the song, dim on black (James,
   // 2026-10-11: "add a final screen about the bedside mode"). Its button is
   // in Now Playing's folded row; found by `data-mode`, clicked through the DOM
@@ -283,6 +340,8 @@ for (const dev of devices) {
     const page = await ctx.newPage()
     const errors = []
     page.on('pageerror', (e) => errors.push(String(e)))
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+    if (process.env.CAPTURE_DEBUG) { page.on('console', (m) => console.log('  console', m.type(), m.text().slice(0, 300))); page.on('worker', (w) => console.log('  worker', w.url().slice(0, 80))) }
     await page.goto(`${ORIGIN}/index.html`)
     await page.waitForTimeout(1200)
     try {

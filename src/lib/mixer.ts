@@ -30,6 +30,7 @@ import { noteEvent } from './bgLog'
 import { crossfadeGains, clampSpeed } from './mixMath'
 import { excerptMono } from './bpm'
 import { cachedBpm, detectBpm, rememberBpm } from './bpmDetect'
+import { exampleBpm } from './exampleLibrary'
 import { effectiveBpm, syncPlan } from './mixSync'
 import { quickTimeMp3Frames } from './quickTimeMp3'
 import { MAX_RECORD_SEC, MIN_RECORD_SEC, recordedSec, saveRecording } from './mixRecorder'
@@ -202,7 +203,8 @@ export async function loadDeck(id: DeckId, track: Track): Promise<void> {
   const stale = () => ticket !== loads[id]
   // A new record gives back the speed Sync had changed: it was for the old one.
   const was = useMixStore.getState().decks[id]
-  const known = cachedBpm(track.id)
+  // An example song's tempo is the one it was made at (`exampleBpm`).
+  const known = exampleBpm(track) ?? cachedBpm(track.id)
   patch(id, {
     track, status: 'loading', error: undefined, playing: false, duration: track.durationSec ?? 0,
     speed: was.sync ? was.sync.prevSpeed : was.speed, sync: null,
@@ -245,7 +247,7 @@ export async function loadDeck(id: DeckId, track: Track): Promise<void> {
     const right = audio.numberOfChannels > 1 ? new Float32Array(audio.getChannelData(1)) : null
     // The tempo is worked out from a copy of the middle minute, off the main
     // thread, before the deck's own copies are handed to the audio thread.
-    const excerpt = cachedBpm(track.id) === undefined ? excerptMono(left, right, audio.sampleRate) : null
+    const excerpt = known === undefined ? excerptMono(left, right, audio.sampleRate) : null
     e.nodes[id].port.postMessage({ type: 'load', left, right }, right ? [left.buffer, right.buffer] : [left.buffer])
     e.nodes[id].port.postMessage({ type: 'speed', value: useMixStore.getState().decks[id].speed })
     patch(id, { status: 'ready', duration: audio.duration })
