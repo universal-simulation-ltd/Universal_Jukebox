@@ -12,14 +12,26 @@
    "Kein Abo"
   ]
  },
- "02-album": {
+ "02-mix": {
+  "headline": [
+   "Zwei Decks,",
+   "*ein Mix*"
+  ],
+  "caption": "Scratche, schiebe an und blende deine eigenen Platten, mit BPM und Sync",
+  "chips": [
+   "Scratchen",
+   "BPM & Sync",
+   "Mix aufnehmen"
+  ]
+ },
+ "03-album": {
   "headline": [
    "Jedes Album",
    "*in seiner Hülle*"
   ],
   "sub": "Entwickelt in Großbritannien von\nJames Markey MBE und UNI·SIM"
  },
- "03-lyrics": {
+ "04-lyrics": {
   "headline": [
    "Der Text kreist",
    "*um die Platte*"
@@ -31,7 +43,7 @@
    "Deine .lrc-Dateien"
   ]
  },
- "04-machines": {
+ "05-machines": {
   "headline": [
    "Wähl dein",
    "*Abspielgerät*"
@@ -44,7 +56,7 @@
    "Jukebox"
   ]
  },
- "05-bedside": {
+ "06-bedside": {
   "headline": [
    "Für den",
    "*Nachttisch*"

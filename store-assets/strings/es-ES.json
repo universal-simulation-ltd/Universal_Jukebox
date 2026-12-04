@@ -12,14 +12,26 @@
    "Sin suscripción"
   ]
  },
- "02-album": {
+ "02-mix": {
+  "headline": [
+   "Dos platos,",
+   "*una mezcla*"
+  ],
+  "caption": "Haz scratch, empuja y mezcla tus propios discos, con BPM y Sync",
+  "chips": [
+   "Scratch",
+   "BPM y Sync",
+   "Graba tu mezcla"
+  ]
+ },
+ "03-album": {
   "headline": [
    "Cada álbum,",
    "*con su carátula*"
   ],
   "sub": "Hecho en el Reino Unido por\nJames Markey MBE y UNI·SIM"
  },
- "03-lyrics": {
+ "04-lyrics": {
   "headline": [
    "La letra gira",
    "*con el disco*"
@@ -31,7 +43,7 @@
    "Tus archivos .lrc"
   ]
  },
- "04-machines": {
+ "05-machines": {
   "headline": [
    "Elige tu",
    "*aparato*"
@@ -44,7 +56,7 @@
    "Jukebox"
   ]
  },
- "05-bedside": {
+ "06-bedside": {
   "headline": [
    "Junto",
    "*a la cama*"

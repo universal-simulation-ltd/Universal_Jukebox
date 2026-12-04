@@ -12,14 +12,26 @@
    "No subscription"
   ]
  },
- "02-album": {
+ "02-mix": {
+  "headline": [
+   "Two decks,",
+   "*one mix*"
+  ],
+  "caption": "Scratch, nudge and blend your own records, with BPM and Sync",
+  "chips": [
+   "Scratch",
+   "BPM & Sync",
+   "Record your mix"
+  ]
+ },
+ "03-album": {
   "headline": [
    "Each album,",
    "*its own sleeve*"
   ],
   "sub": "Made in the UK by\nJames Markey MBE and UNI·SIM"
  },
- "03-lyrics": {
+ "04-lyrics": {
   "headline": [
    "The words go",
    "*round the record*"
@@ -31,7 +43,7 @@
    "Your .lrc files"
   ]
  },
- "04-machines": {
+ "05-machines": {
   "headline": [
    "Pick your",
    "*machine*"
@@ -44,7 +56,7 @@
    "Jukebox"
   ]
  },
- "05-bedside": {
+ "06-bedside": {
   "headline": [
    "Leave it",
    "*by the bed*"

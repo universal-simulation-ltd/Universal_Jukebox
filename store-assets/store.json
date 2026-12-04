@@ -33,12 +33,17 @@
       "raw": "now-vinyl"
     },
     {
-      "id": "02-album",
+      "id": "02-mix",
+      "layout": "sleeve-dark",
+      "raw": "mix"
+    },
+    {
+      "id": "03-album",
       "layout": "sleeve-close",
       "raw": "album"
     },
     {
-      "id": "03-lyrics",
+      "id": "04-lyrics",
       "layout": "sleeve-lens-paper",
       "raw": [
         "lyrics-vinyl",
@@ -47,7 +52,7 @@
       "hot": 0
     },
     {
-      "id": "04-machines",
+      "id": "05-machines",
       "layout": "sleeve-machines-dark",
       "raw": [
         "now-cd",
@@ -57,7 +62,7 @@
       ]
     },
     {
-      "id": "05-bedside",
+      "id": "06-bedside",
       "layout": "sleeve-paper",
       "raw": "bedside",
       "hot": 0

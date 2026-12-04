@@ -12,14 +12,26 @@
    "Niente abbonamento"
   ]
  },
- "02-album": {
+ "02-mix": {
+  "headline": [
+   "Due piatti,",
+   "*un mix*"
+  ],
+  "caption": "Scratcha, spingi e mixa i tuoi dischi, con BPM e Sync",
+  "chips": [
+   "Scratch",
+   "BPM e Sync",
+   "Registra il mix"
+  ]
+ },
+ "03-album": {
   "headline": [
    "Ogni album,",
    "*la sua copertina*"
   ],
   "sub": "Realizzato nel Regno Unito da\nJames Markey MBE e UNI·SIM"
  },
- "03-lyrics": {
+ "04-lyrics": {
   "headline": [
    "Le parole girano",
    "*intorno al disco*"
@@ -31,7 +43,7 @@
    "I tuoi file .lrc"
   ]
  },
- "04-machines": {
+ "05-machines": {
   "headline": [
    "Scegli il tuo",
    "*apparecchio*"
@@ -44,7 +56,7 @@
    "Jukebox"
   ]
  },
- "05-bedside": {
+ "06-bedside": {
   "headline": [
    "Accanto",
    "*al letto*"

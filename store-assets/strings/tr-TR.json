@@ -12,14 +12,26 @@
    "Abonelik yok"
   ]
  },
- "02-album": {
+ "02-mix": {
+  "headline": [
+   "İki pikap,",
+   "*tek miks*"
+  ],
+  "caption": "Kendi plaklarınızla scratch yapın, itin ve karıştırın; BPM ve Sync ile",
+  "chips": [
+   "Scratch",
+   "BPM ve Sync",
+   "Miksi kaydet"
+  ]
+ },
+ "03-album": {
   "headline": [
    "Her albüm,",
    "*kendi kapağıyla*"
   ],
   "sub": "James Markey MBE ve UNI·SIM\ntarafından Birleşik Krallık’ta yapıldı"
  },
- "03-lyrics": {
+ "04-lyrics": {
   "headline": [
    "Sözler plağın",
    "*çevresinde döner*"
@@ -31,7 +43,7 @@
    ".lrc dosyalarınız"
   ]
  },
- "04-machines": {
+ "05-machines": {
   "headline": [
    "Çalarınızı",
    "*seçin*"
@@ -44,7 +56,7 @@
    "Jukebox"
   ]
  },
- "05-bedside": {
+ "06-bedside": {
   "headline": [
    "Başucunda",
    "*çalsın*"

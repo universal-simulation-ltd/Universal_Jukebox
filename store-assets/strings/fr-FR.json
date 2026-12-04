@@ -12,14 +12,26 @@
    "Sans abonnement"
   ]
  },
- "02-album": {
+ "02-mix": {
+  "headline": [
+   "Deux platines,",
+   "*un mix*"
+  ],
+  "caption": "Scratchez, poussez et mélangez vos propres disques, avec BPM et Sync",
+  "chips": [
+   "Scratch",
+   "BPM et Sync",
+   "Enregistrer le mix"
+  ]
+ },
+ "03-album": {
   "headline": [
    "Chaque album,",
    "*sa pochette*"
   ],
   "sub": "Créé au Royaume-Uni par\nJames Markey MBE et UNI·SIM"
  },
- "03-lyrics": {
+ "04-lyrics": {
   "headline": [
    "Les paroles",
    "*autour du disque*"
@@ -31,7 +43,7 @@
    "Vos fichiers .lrc"
   ]
  },
- "04-machines": {
+ "05-machines": {
   "headline": [
    "Choisissez",
    "*votre platine*"
@@ -44,7 +56,7 @@
    "Juke-box"
   ]
  },
- "05-bedside": {
+ "06-bedside": {
   "headline": [
    "À côté",
    "*du lit*"

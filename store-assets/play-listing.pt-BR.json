@@ -39,10 +39,11 @@
     "featureGraphic": "out/pt-BR/play/feature-graphic.png",
     "phoneScreenshots": [
       "out/pt-BR/android/01-turntable.png",
-      "out/pt-BR/android/02-album.png",
-      "out/pt-BR/android/03-lyrics.png",
-      "out/pt-BR/android/04-machines.png",
-      "out/pt-BR/android/05-bedside.png"
+      "out/pt-BR/android/02-mix.png",
+      "out/pt-BR/android/03-album.png",
+      "out/pt-BR/android/04-lyrics.png",
+      "out/pt-BR/android/05-machines.png",
+      "out/pt-BR/android/06-bedside.png"
     ]
   }
 }

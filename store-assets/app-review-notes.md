@@ -1,6 +1,6 @@
 # App Review notes — Universal Jukebox (iOS)
 
-For the **next App Store submission** (1.0.16, build 10016, submitted 2026-12-04), after 1.0.13 was
+For the **next App Store submission** (1.0.19, build 10019, 2026-12-04; 1.0.16 was withdrawn the same day to add the Mix screenshots, the recording and the example-song BPM fix), after 1.0.13 was
 rejected on 2026-10-20 under 4.3(a)/(b) spam and 4.2.6 (see the backlog's
 Jukebox item and the handover's 2026-10-20 entry). Last time the notes were
 minimal and Apple's nine 4.3 questions went unanswered. This time they go in
@@ -19,9 +19,9 @@ the text below is about 2,700).
       a Release archive only, never a Debug build.
 - [ ] Age rating: answer the new `socialMedia` / `socialMediaAgeRestricted`
       questions first (submissions fail without them).
-- [ ] Attach a short screen recording if possible (the Mix tab first: two records, a scratch, the crossfader; then Siri, lock screen, widget, Bedside).
+- [x] Screen recording attached (2026-12-04, 52 s, iPhone 17 Pro simulator, Release build of 1.0.19: welcome, Now Playing with lyrics, Mix with BPM, Sync, scratch and crossfader; `jukebox-app-review.mp4`, not in the repo). Originally: attach a short screen recording if possible (the Mix tab first: two records, a scratch, the crossfader; then Siri, lock screen, widget, Bedside).
 - [ ] The build includes the Mix tab (`9dc0d30`, 2026-11-05) and James has tried it on a device.
-- [x] Version numbers: the notes and reply say 1.0.16 (build 10016, 2026-12-04).
+- [x] Version numbers: the notes and reply say 1.0.19 (build 10019, 2026-12-04).
 - [ ] **Apple Watch** line: the watch app (`ios/App/JukeboxWatch`, 2026-11-21) is
       embedded in the build, and Apple Watch screenshots are on the listing
       (`out/<locale>/watch/`). A reviewer without a watch can still read it; with
@@ -51,13 +51,13 @@ the text below is about 2,700).
 >
 > SHARED AND THIRD-PARTY CODE: our apps share our own internal code library, not a template. Open-source components: Capacitor, React, Zustand. No app builder, white-label service or AI app generator. Not made for a client.
 >
-> HOW TO TRY IT: no account is needed. On first launch choose "Example library": ten albums by five made-up artists, from indie to a folk waltz (music and a sung melody synthesised on the device, sleeves from public-domain photos). Every song has its own words, sung and timed, so the lyrics around the record, the lyric sheet and the lock-screen line can all be tried. Some plays are already counted, so the Shelves tab shows a Most played shelf. Hold the "Universal Jukebox" title for a small surprise.
+> HOW TO TRY IT: no account is needed. On first launch choose "Example library": ten albums by five made-up artists, from indie to a folk waltz (music and a sung melody synthesised on the device, sleeves from public-domain photos). Every song has its own words, sung and timed, so the lyrics around the record, the lyric sheet and the lock-screen line can all be tried. Some plays are already counted, so the Shelves tab shows a Most played shelf. In Mix, put Crackle on one deck and Wax and Wane on the other and press Sync. A screen recording is attached.
 >
 > If a particular screen reads as duplicated or template-like, please tell us which one and we will change it.
 
 ## Resolution Center reply (send once the new build is submitted)
 
-> Thank you for your review. We have submitted a new build, 1.0.16, which adds features built for iPhone and iPad: a Mix tab with two turntables you scratch and blend by hand, Siri ("Hey Siri, play Mika on Jukebox"), a Home Screen and Lock Screen "Resume listening" widget, and more. We have answered each of your questions in the App Review notes. If a particular screen still reads as template-like, please tell us which one and we will change it.
+> Thank you for your review. We have submitted a new build, 1.0.19, which adds features built for iPhone and iPad: a Mix tab with two turntables you scratch and blend by hand, Siri ("Hey Siri, play Mika on Jukebox"), a Home Screen and Lock Screen "Resume listening" widget, and more. We have answered each of your questions in the App Review notes. If a particular screen still reads as template-like, please tell us which one and we will change it.
 
-If 1.0.16 is rejected again under 4.3: appeal to the App Review Board
+If 1.0.19 is rejected again under 4.3: appeal to the App Review Board
 (developer.apple.com/contact/app-store/?topic=appeal), not another Resolution Center message.
