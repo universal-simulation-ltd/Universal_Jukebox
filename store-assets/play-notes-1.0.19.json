@@ -1,0 +1,10 @@
+{
+ "en-GB": "• Mix: the example library's songs now show their BPM, so Sync works on them too\n• Mix: on narrow phones the Sync button moves under the BPM instead of squeezing it\n• Fixes and polish",
+ "de-DE": "• Mix: Die Songs der Beispielbibliothek zeigen jetzt ihre BPM, also funktioniert Sync auch mit ihnen\n• Mix: Auf schmalen Handys rückt die Sync-Taste unter die BPM, statt sie zu quetschen\n• Korrekturen",
+ "fr-FR": "• Mix : les morceaux de la bibliothèque d’exemple affichent leur BPM, Sync fonctionne donc aussi avec eux\n• Mix : sur les téléphones étroits, le bouton Sync passe sous le BPM au lieu de l’écraser\n• Corrections",
+ "es-ES": "• Mix: las canciones de la biblioteca de ejemplo muestran ahora su BPM, así que Sync también funciona con ellas\n• Mix: en móviles estrechos, el botón Sync pasa debajo del BPM en lugar de apretarlo\n• Correcciones",
+ "it-IT": "• Mix: i brani della libreria di esempio ora mostrano i loro BPM, quindi Sync funziona anche con loro\n• Mix: sui telefoni stretti il pulsante Sync va sotto i BPM invece di schiacciarli\n• Correzioni",
+ "pt-BR": "• Mix: as músicas da biblioteca de exemplo agora mostram o BPM, então o Sync também funciona com elas\n• Mix: em celulares estreitos, o botão Sync vai para baixo do BPM em vez de apertá-lo\n• Correções",
+ "pt-PT": "• Mix: as canções da biblioteca de exemplo mostram agora o BPM, por isso o Sync também funciona com elas\n• Mix: em telemóveis estreitos, o botão Sync passa para baixo do BPM em vez de o apertar\n• Correções",
+ "tr-TR": "• Miks: Örnek kitaplıktaki şarkılar artık BPM değerini gösteriyor, böylece Sync onlarla da çalışıyor\n• Miks: Dar telefonlarda Sync düğmesi BPM’i sıkıştırmak yerine altına geçiyor\n• Düzeltmeler"
+}
