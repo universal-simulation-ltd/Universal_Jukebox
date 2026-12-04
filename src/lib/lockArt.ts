@@ -30,6 +30,9 @@ export interface LockArt {
   ground: [string, string]
   /** One revolution, in seconds — disc machines only. */
   spinSeconds: number | null
+  /** A record that sits under a tonearm (the LP and the jukebox's single, not
+   *  the CD): the iPhone widget draws the arm on it while a song plays. */
+  tonearm: boolean
 }
 
 /** Bumped whenever the drawing changes, so no stale picture is reused — the
@@ -148,6 +151,7 @@ async function draw(
     disc: discPng,
     ground,
     spinSeconds: SPIN[input.style] ?? null,
+    tonearm: input.style === 'vinyl' || input.style === 'jukebox',
   }
 }
 

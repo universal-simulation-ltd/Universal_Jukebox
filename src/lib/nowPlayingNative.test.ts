@@ -50,6 +50,7 @@ const art: LockArt = {
   disc: null,
   ground: ['#ffffff', '#eef2ff'],
   spinSeconds: null,
+  tonearm: false,
 }
 
 async function load() {

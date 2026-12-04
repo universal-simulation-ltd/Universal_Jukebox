@@ -28,6 +28,8 @@ interface ShowOptions {
   disc: string | null
   ground: [string, string]
   spinSeconds: number | null
+  /** The widget's tonearm: only on a record (`LockArt.tonearm`). */
+  tonearm: boolean
   title: string
   artist: string
   album: string
@@ -90,6 +92,7 @@ export async function showOnLockScreen(
       disc: art.disc ? await base64(art.disc) : null,
       ground: art.ground,
       spinSeconds: art.spinSeconds,
+      tonearm: art.tonearm,
       title: track.title,
       artist: track.artist ?? track.albumArtist ?? '',
       album: track.album ?? '',

@@ -20,6 +20,14 @@ import Security
 // "Resume listening" a few seconds after the song should have ended, so a
 // closed app can't leave the widget saying "Now playing" for ever.
 //
+// THE TONEARM (James, 2026-12-04: "could the disc spin on the widget when
+// playing?"). It can't: WidgetKit draws a still picture and has no looping
+// animation, and a timeline turning the disc a step at a time is rationed by
+// iOS to a few reloads an hour. So the record shows that it's playing the
+// way a real one does: the arm is down on it while a song plays and parked
+// off it when it stops. Only on a record (LP or jukebox single), never the
+// CD or the tape machines (`LockArt.tonearm` → `WidgetShare.save`).
+//
 // ⚠️ NO NETWORK, NO LIBRARY ACCESS. Everything here comes from that item;
 // the widget never reads the music folder or asks anything of anyone.
 
@@ -67,7 +75,8 @@ private enum ResumeStore {
             title: title,
             artist: saved["artist"] as? String ?? "",
             album: saved["album"] as? String ?? "",
-            sleeve: sleeve))
+            sleeve: sleeve,
+            tonearm: saved["tonearm"] as? Bool ?? false))
     }
 }
 
@@ -76,6 +85,8 @@ struct Song {
     let artist: String
     let album: String
     let sleeve: UIImage?
+    /// The picture is a record, so the widget draws the arm on it.
+    var tonearm = false
 }
 
 struct Playing {
@@ -150,13 +161,17 @@ private enum Palette {
 
 /// The record on its machine, or a disc drawn here before the app has made one.
 private struct Sleeve: View {
-    let image: UIImage?
+    let song: Song?
+    var playing = false
 
     var body: some View {
-        if let image = image {
+        if let image = song?.sleeve {
             Image(uiImage: image)
                 .resizable()
                 .aspectRatio(contentMode: .fill)
+                .overlay {
+                    if song?.tonearm == true { Tonearm(down: playing) }
+                }
         } else {
             ZStack {
                 Circle().fill(Color.black)
@@ -167,6 +182,44 @@ private struct Sleeve: View {
             }
             .padding(10)
         }
+    }
+}
+
+/// A record player's arm, pivoting in the top-right corner of the picture.
+/// `lockArt.ts` draws the record at 86% of the square, centred, so the corner is
+/// clear of it: parked, the arm hangs just off the record's right edge; down,
+/// it swings 20° onto the grooves, outside the label.
+private struct Tonearm: View {
+    let down: Bool
+
+    var body: some View {
+        GeometryReader { g in
+            let s = min(g.size.width, g.size.height)
+            let pivot = CGPoint(x: g.size.width - s * 0.08, y: s * 0.08)
+            let length = s * 0.6
+            let anchor = UnitPoint(x: pivot.x / g.size.width, y: pivot.y / g.size.height)
+            ZStack {
+                Path { p in
+                    p.move(to: pivot)
+                    p.addLine(to: CGPoint(x: pivot.x, y: pivot.y + length))
+                }
+                .stroke(Color(white: 0.86), style: StrokeStyle(lineWidth: max(1.5, s * 0.03), lineCap: .round))
+                RoundedRectangle(cornerRadius: s * 0.012, style: .continuous)
+                    .fill(Color(white: 0.92))
+                    .frame(width: s * 0.06, height: s * 0.1)
+                    .position(x: pivot.x, y: pivot.y + length + s * 0.03)
+            }
+            .rotationEffect(.degrees(down ? 20 : -3), anchor: anchor)
+            .shadow(color: .black.opacity(0.45), radius: s * 0.015, x: 0, y: s * 0.01)
+            Circle()
+                .fill(Color(white: 0.7))
+                .overlay(Circle().fill(Color(white: 0.92)).padding(s * 0.025))
+                .frame(width: s * 0.11, height: s * 0.11)
+                .position(pivot)
+                .shadow(color: .black.opacity(0.45), radius: s * 0.015, x: 0, y: s * 0.01)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -231,7 +284,7 @@ struct SmallView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Sleeve(image: entry.song?.sleeve)
+            Sleeve(song: entry.song, playing: entry.playing != nil)
                 .frame(width: 64, height: 64)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             Spacer(minLength: 0)
@@ -258,7 +311,7 @@ struct MediumView: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Sleeve(image: entry.song?.sleeve)
+            Sleeve(song: entry.song, playing: entry.playing != nil)
                 .aspectRatio(1, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {

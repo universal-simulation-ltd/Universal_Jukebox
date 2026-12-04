@@ -158,10 +158,11 @@ public class NowPlayingPlugin: CAPPlugin, CAPBridgedPlugin {
         let elapsed = call.getDouble("elapsed") ?? 0
         let duration = call.getDouble("duration") ?? 0
         let rate = call.getDouble("rate") ?? 0
+        let tonearm = call.getBool("tonearm") ?? false
 
         DispatchQueue.main.async {
             // The "Resume listening" widget follows the lock screen, in either mode.
-            WidgetShare.save(title: title, artist: artist, album: album, still: still)
+            WidgetShare.save(title: title, artist: artist, album: album, still: still, tonearm: tonearm)
             // ⚠️ WITH THE NATIVE ENGINE ON, THE ENTRY IS THE ENGINE'S. It knows
             // exactly what is playing and where, and answers the buttons itself
             // when the page cannot (a locked phone). So this plugin draws the

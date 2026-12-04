@@ -34,8 +34,10 @@ enum WidgetShare {
     private static var last: String?
 
     /// Main thread. The image work and the write go to a background queue.
-    static func save(title: String, artist: String, album: String, still: UIImage) {
-        let key = "\(title)|\(artist)|\(album)"
+    /// `tonearm`: the picture is a record (LP or single), so the widget lays
+    /// its arm across it while the song plays and lifts it off when paused.
+    static func save(title: String, artist: String, album: String, still: UIImage, tonearm: Bool) {
+        let key = "\(title)|\(artist)|\(album)|\(tonearm)"
         // A track that is shown twice (the page re-sends on a change-over)
         // would spend a widget reload for nothing.
         if key == last { return }
@@ -48,6 +50,7 @@ enum WidgetShare {
                 "title": title, "artist": artist, "album": album,
                 "at": Date().timeIntervalSince1970,
                 "sleeve": sleeve ?? "",
+                "tonearm": tonearm,
             ]
             guard store(saved, as: account) else { return }
             WidgetCenter.shared.reloadAllTimelines()

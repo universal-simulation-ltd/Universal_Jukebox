@@ -1,6 +1,6 @@
 # App Review notes — Universal Jukebox (iOS)
 
-For the **next App Store submission** (1.0.15 or later), after 1.0.13 was
+For the **next App Store submission** (1.0.16, build 10016, submitted 2026-12-04), after 1.0.13 was
 rejected on 2026-10-20 under 4.3(a)/(b) spam and 4.2.6 (see the backlog's
 Jukebox item and the handover's 2026-10-20 entry). Last time the notes were
 minimal and Apple's nine 4.3 questions went unanswered. This time they go in
@@ -21,7 +21,7 @@ the text below is about 2,700).
       questions first (submissions fail without them).
 - [ ] Attach a short screen recording if possible (the Mix tab first: two records, a scratch, the crossfader; then Siri, lock screen, widget, Bedside).
 - [ ] The build includes the Mix tab (`9dc0d30`, 2026-11-05) and James has tried it on a device.
-- [ ] Version numbers: the notes and reply say 1.0.15; the next build is 1.0.16 (backlog).
+- [x] Version numbers: the notes and reply say 1.0.16 (build 10016, 2026-12-04).
 - [ ] **Apple Watch** line: the watch app (`ios/App/JukeboxWatch`, 2026-11-21) is
       embedded in the build, and Apple Watch screenshots are on the listing
       (`out/<locale>/watch/`). A reviewer without a watch can still read it; with
@@ -37,9 +37,9 @@ the text below is about 2,700).
 > THE GAP IT FILLS: most players today are streaming catalogues. Jukebox is built around your own records: sleeves on a shelf, a turning record, a lyric sheet read from your own lyric files, play counts kept on the device.
 >
 > NEW IN THIS BUILD:
-> • A Mix tab: two turntables playing at once. Hold a record to stop it and turn it to scratch (backwards too), turn its edge to nudge the speed, set each deck's speed, and blend the two with a crossfader. Our own audio engine reads each song at any speed and direction under the finger; no other music player we know of lets you mix your own files this way
+> • A Mix tab: two turntables playing at once. Hold a record to stop it and turn it to scratch (backwards too), turn its edge to nudge the speed, set each deck's speed, and blend the two with a crossfader. Each deck shows the song's tempo (BPM, worked out on the device) and a Sync button matches one deck's speed to the other's. Our own audio engine reads each song at any speed and direction under the finger; no other music player we know of lets you mix your own files this way
 > • Siri: "Hey Siri, play Mika on Jukebox" (SiriKit INPlayMediaIntent, handled in the app)
-> • A "Resume listening" widget for the Home Screen (small, medium) and Lock Screen (rectangular, circular, inline): the last song on the record that played it; one tap carries on from the same second
+> • A "Resume listening" widget for the Home Screen (small, medium) and Lock Screen (rectangular, circular, inline): the last song on the record that played it, with the tonearm down on it while it plays; one tap carries on from the same second
 > • An Apple Watch app that is a remote for the iPhone: what is playing (with the Digital Crown on the iPhone's volume), play/pause and skip, and the phone's own Albums, Artists and Shelves to start from the wrist. It holds no music; the iPhone plays everything, also while locked in a pocket. To try it with the example library, keep Jukebox open on the iPhone
 > • A Discography card on each artist page, lyric marks on every song and album with lyrics, and the Albums shelf as the first screen
 >
@@ -57,7 +57,7 @@ the text below is about 2,700).
 
 ## Resolution Center reply (send once the new build is submitted)
 
-> Thank you for your review. We have submitted a new build, 1.0.15, which adds features built for iPhone and iPad: a Mix tab with two turntables you scratch and blend by hand, Siri ("Hey Siri, play Mika on Jukebox"), a Home Screen and Lock Screen "Resume listening" widget, and more. We have answered each of your questions in the App Review notes. If a particular screen still reads as template-like, please tell us which one and we will change it.
+> Thank you for your review. We have submitted a new build, 1.0.16, which adds features built for iPhone and iPad: a Mix tab with two turntables you scratch and blend by hand, Siri ("Hey Siri, play Mika on Jukebox"), a Home Screen and Lock Screen "Resume listening" widget, and more. We have answered each of your questions in the App Review notes. If a particular screen still reads as template-like, please tell us which one and we will change it.
 
-If 1.0.15 is rejected again under 4.3: appeal to the App Review Board
+If 1.0.16 is rejected again under 4.3: appeal to the App Review Board
 (developer.apple.com/contact/app-store/?topic=appeal), not another Resolution Center message.
