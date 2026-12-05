@@ -268,6 +268,12 @@ export interface Settings {
   /** Buttons left out of the row under Now Playing (`PlayModes`). None by default. */
   hiddenModes: ModeKey[]
   /**
+   * The order of the row's buttons, every key once (James, 2026-12-05: drag
+   * them "into the position that you want"). The row shows the ones not in
+   * `hiddenModes`, in this order; the default is `MODE_KEYS`'.
+   */
+  modeOrder: ModeKey[]
+  /**
    * The row's "Customise" button has been used once, so it is gone for good
    * (James, 2026-09-28: "doesn't show again … they now know where to go").
    */
@@ -473,6 +479,8 @@ export const DEFAULTS: Settings = {
   // Bedside (and Customise until it's used); the rest wait behind Customise
   // (James, 2026-10-11).
   hiddenModes: ['repeatAll', 'repeatOne', 'output', 'quiet', 'loud', 'keepAwake', 'sleep'],
+  // Empty = MODE_KEYS' order: always read through `sanitiseModeOrder`.
+  modeOrder: [],
   customiseSeen: false,
   fadeInSec: 0,
   fadeOutSec: 0,
@@ -614,6 +622,18 @@ export const MODE_LABELS = Object.defineProperties(
   ),
 ) as Readonly<Record<ModeKey, string>>
 
+/** A stored order: known keys once each, any missing added where `MODE_KEYS` has them. */
+export function sanitiseModeOrder(value: unknown): ModeKey[] {
+  const given = Array.isArray(value) ? value.filter((k, i, all): k is ModeKey => (MODE_KEYS as readonly string[]).includes(k) && all.indexOf(k) === i) : []
+  const out = [...given]
+  MODE_KEYS.forEach((key, i) => {
+    if (out.includes(key)) return
+    // After the key that comes before it in MODE_KEYS, or at the front.
+    const before = MODE_KEYS.slice(0, i).reverse().find((k) => out.includes(k))
+    out.splice(before ? out.indexOf(before) + 1 : 0, 0, key)
+  })
+  return out
+}
 function sanitiseModes(value: unknown): ModeKey[] {
   if (!Array.isArray(value)) return [...DEFAULTS.hiddenModes]
   return MODE_KEYS.filter((key) => value.includes(key))
@@ -810,6 +830,8 @@ function readStored(given?: Record<string, unknown>): Settings {
       -MAX_LEVEL_DB, MAX_LEVEL_DB, DEFAULTS.levelDb,
     ),
     hiddenModes: sanitiseModes(stored.hiddenModes),
+    // Nothing stored stays the default (empty = MODE_KEYS' order).
+    modeOrder: ((o: unknown) => (Array.isArray(o) && o.length ? sanitiseModeOrder(o) : []))((stored as { modeOrder?: unknown }).modeOrder),
     customiseSeen: stored.customiseSeen === true,
     fadeInSec: clamp(stored.fadeInSec, 0, MAX_FADE_SEC, DEFAULTS.fadeInSec),
     fadeOutSec: clamp(stored.fadeOutSec, 0, MAX_FADE_SEC, DEFAULTS.fadeOutSec),
@@ -1077,6 +1099,7 @@ export function settingsBlob(state: Settings): Settings {
     volumeBoost: state.volumeBoost,
     levelDb: state.levelDb,
     hiddenModes: state.hiddenModes,
+    modeOrder: state.modeOrder,
     customiseSeen: state.customiseSeen,
     fadeInSec: state.fadeInSec,
     fadeOutSec: state.fadeOutSec,

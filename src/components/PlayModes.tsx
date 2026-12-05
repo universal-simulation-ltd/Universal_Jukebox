@@ -10,10 +10,10 @@ import { BedsideButton } from './Bedside'
 import PlayerButton from './PlayerButton'
 import LoveButton from './LoveButton'
 import ModeGlyph from './ModeGlyph'
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { Fragment, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { haptic } from '../lib/haptics'
 import { currentTrack, usePlayerStore, type Repeat } from '../stores/playerStore'
-import { MODE_LABELS, modesFor, useSettingsStore, type ModeKey, type PlayerKind } from '../stores/settingsStore'
+import { MODE_LABELS, modesFor, sanitiseModeOrder, useSettingsStore, type ModeKey, type PlayerKind } from '../stores/settingsStore'
 import { usePodcastStore } from '../stores/podcastStore'
 import { formatSpeed, nextSpeed } from '../lib/podcasts/speed'
 import { navigate } from '../lib/route'
@@ -74,6 +74,7 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle)
   const setRepeat = usePlayerStore((s) => s.setRepeat)
   const hidden = useSettingsStore((s) => s.hiddenModes)
+  const order = useSettingsStore((s) => s.modeOrder)
   const customiseSeen = useSettingsStore((s) => s.customiseSeen)
   const setSetting = useSettingsStore((s) => s.set)
   const [editing, setEditing] = useState(false)
@@ -117,7 +118,37 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
   const pick = (mode: Exclude<Repeat, 'off'>) => setRepeat(repeat === mode ? 'off' : mode)
   const applies = new Set(modesFor(kind))
   const shows = (key: ModeKey) => applies.has(key) && !hidden.includes(key)
-  const any = (...keys: ModeKey[]) => keys.some(shows)
+  // The row in the order chosen (`modeOrder`, dragged into place in the
+  // editor, 2026-12-05). Each button as it always was; one that can't show
+  // here (no route picker, no level control) draws nothing.
+  const button: Partial<Record<ModeKey, React.ReactNode>> = {
+    shuffle: <ModeButton label={MODE_LABELS.shuffle} on={shuffle} onClick={() => toggleShuffle()}><ShuffleGlyph /></ModeButton>,
+    repeatAll: <ModeButton label={MODE_LABELS.repeatAll} on={repeat === 'all'} onClick={() => pick('all')}><RepeatGlyph /></ModeButton>,
+    repeatOne: <ModeButton label={MODE_LABELS.repeatOne} on={repeat === 'one'} onClick={() => pick('one')}><RepeatOneGlyph /></ModeButton>,
+    love: track ? <LoveButton track={track} /> : null,
+    shelf: track ? <AddToShelf tracks={[track]} variant="mode" /> : null,
+    about: track ? <AboutToggle /> : null,
+    output: <OutputButton />,
+    quiet: <LevelButton kind="quiet" />,
+    loud: <LevelButton kind="loud" />,
+    player: <PlayerButton />,
+    keepAwake: <KeepAwakeButton />,
+    sleep: <SleepButton />,
+    bedside: <BedsideButton />,
+    speed: podcast ? <SpeedButton /> : null,
+    upNext: podcast ? <UpNextButton /> : null,
+    played: podcast ? (
+      <ModeButton
+        label={MODE_LABELS.played}
+        on={podcast.played}
+        ariaLabel={t(podcast.played ? 'podcasts.mark_unplayed' : 'podcasts.mark_played')}
+        onClick={podcast.onPlayed}
+      >
+        <PlayedGlyph />
+      </ModeButton>
+    ) : null,
+  }
+  const ordered = sanitiseModeOrder(order).filter(shows)
 
   return (
     <>
@@ -125,77 +156,7 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
       {...holdHandlers}
       className="mt-5 flex flex-wrap justify-center gap-x-1 gap-y-3 select-none sm:gap-x-5 [-webkit-touch-callout:none]"
     >
-      {podcast && any('speed', 'upNext', 'played') && (
-        <div className="flex gap-x-1 sm:gap-x-5">
-          {shows('speed') && <SpeedButton />}
-          {shows('upNext') && <UpNextButton />}
-          {shows('played') && (
-            <ModeButton
-              label={MODE_LABELS.played}
-              on={podcast.played}
-              ariaLabel={t(podcast.played ? 'podcasts.mark_unplayed' : 'podcasts.mark_played')}
-              onClick={podcast.onPlayed}
-            >
-              <PlayedGlyph />
-            </ModeButton>
-          )}
-        </div>
-      )}
-      {any('shuffle', 'repeatAll', 'repeatOne') && (
-        <div role="group" aria-label={t('decks.group_play_order')} className="flex gap-x-1 sm:gap-x-5">
-          {shows('shuffle') && (
-            <ModeButton label={MODE_LABELS.shuffle} on={shuffle} onClick={() => toggleShuffle()}>
-              <ShuffleGlyph />
-            </ModeButton>
-          )}
-          {shows('repeatAll') && (
-            <ModeButton label={MODE_LABELS.repeatAll} on={repeat === 'all'} onClick={() => pick('all')}>
-              <RepeatGlyph />
-            </ModeButton>
-          )}
-          {shows('repeatOne') && (
-            <ModeButton label={MODE_LABELS.repeatOne} on={repeat === 'one'} onClick={() => pick('one')}>
-              <RepeatOneGlyph />
-            </ModeButton>
-          )}
-        </div>
-      )}
-      {track && any('love', 'shelf', 'about') && (
-        <div className="flex gap-x-1 sm:gap-x-5">
-          {shows('love') && <LoveButton track={track} />}
-          {shows('shelf') && <AddToShelf tracks={[track]} variant="mode" />}
-          {shows('about') && <AboutToggle />}
-        </div>
-      )}
-      {/* ⚠️ A THIRD GROUP, and so a second line on a phone — deliberately. The
-          note at the top says five fit across a 390px screen, and this is a
-          sixth; squeezing it in would take every button in the row below the
-          size a thumb can aim at. Its own group because it is neither the play
-          ORDER nor about the SONG — it is about the room you are in. Absent
-          entirely where the engine has no picker to show (`OutputButton`). */}
-      {any('output', 'quiet', 'loud') && (
-        <div role="group" aria-label={t('decks.group_sound')} className="flex gap-x-1 sm:gap-x-5">
-          {shows('output') && <OutputButton />}
-          {/* Quiet and Loud (2026-09-28) — also about the room: down for bed. */}
-          {shows('quiet') && <LevelButton kind="quiet" />}
-          {shows('loud') && <LevelButton kind="loud" />}
-        </div>
-      )}
-      {/* Beside Output on a phone's second line, and for the same reason it is
-          its own group: it is about the SCREEN, so the lyrics can be read along
-          to without the phone locking (James, 2026-09-16). */}
-      {any('player', 'keepAwake', 'sleep', 'bedside') && (
-        <div role="group" aria-label={t('decks.group_screen')} className="flex gap-x-1 sm:gap-x-5">
-          {/* The machine on the screen, one tap to the next (2026-10-03). */}
-          {shows('player') && <PlayerButton />}
-          {shows('keepAwake') && <KeepAwakeButton />}
-          {/* The sleep timer (2026-09-27): about the evening, beside the screen. */}
-          {shows('sleep') && <SleepButton />}
-          {/* Bedside (2026-09-28): the record, the time and the sleep timer,
-              dimmed, full screen — see `Bedside`. */}
-          {shows('bedside') && <BedsideButton />}
-        </div>
-      )}
+      {ordered.map((key) => (button[key] ? <Fragment key={key}>{button[key]}</Fragment> : null))}
       {/* "Customise" (James, 2026-09-28): shows where the row is set up, then
           goes for good once used — "they now know where to go". It is not one
           of the row's own buttons, so it cannot be hidden from Settings. */}
@@ -223,52 +184,157 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
 }
 
 /**
- * The row being edited: what's in it, each with a − to take it off, then
- * what isn't, each with a + to add it, then Done. The last button left can't
- * be taken off — a row of nothing has nothing to hold to bring them back.
+ * The row being edited (James, 2026-12-05: "have a section that's unselected
+ * and a section that's selected, so you can drag them into the position that
+ * you want"): In the drawer, in its order, and Not shown. Drag a button within
+ * the drawer to move it, from Not shown into the drawer at the place you want,
+ * or out to Not shown to take it away; a gap shows where it will land. A tap
+ * still takes away (−) or adds (+, at the end). The last button can't go: a
+ * row of nothing has nothing to hold to bring them back.
+ *
+ * ⚠️ Pointer events with capture, the tile's `touch-action: none` so the page
+ * doesn't scroll under the finger; the ghost that follows it takes no pointer,
+ * so the drop is found with `elementFromPoint`.
  */
+type Zone = 'in' | 'out'
+interface Drag { key: ModeKey; from: Zone; x: number; y: number; started: boolean; sx: number; sy: number }
+interface Drop { zone: Zone; index: number }
+
 function EditRow({ kind, onDone }: { kind: PlayerKind; onDone(): void }) {
   const t = useT()
   const hidden = useSettingsStore((s) => s.hiddenModes)
+  const order = useSettingsStore((s) => s.modeOrder)
   const setSetting = useSettingsStore((s) => s.set)
   // Only what means something on this player; the rest keep their setting.
-  const keys = modesFor(kind)
-  const shown = keys.filter((key) => !hidden.includes(key))
-  const rest = keys.filter((key) => hidden.includes(key))
+  const applies = new Set(modesFor(kind))
+  const full = sanitiseModeOrder(order)
+  const shown = full.filter((key) => applies.has(key) && !hidden.includes(key))
+  const rest = full.filter((key) => applies.has(key) && hidden.includes(key))
+  const [drag, setDrag] = useState<Drag | null>(null)
+  const [drop, setDrop] = useState<Drop | null>(null)
+
+  /** Into the drawer at `index` (of the drawer as it is without `key`). */
+  const placeIn = (key: ModeKey, index: number) => {
+    const without = shown.filter((k) => k !== key)
+    const next = [...without.slice(0, index), key, ...without.slice(index)]
+    setSetting('modeOrder', [...next, ...full.filter((k) => !next.includes(k))])
+    if (hidden.includes(key)) setSetting('hiddenModes', hidden.filter((k) => k !== key))
+  }
+  const takeOut = (key: ModeKey) => {
+    if (shown.length <= 1 || hidden.includes(key)) return
+    setSetting('hiddenModes', [...hidden, key])
+  }
+
+  /** Where a finger at (x, y) would drop the button being dragged. */
+  const dropAt = (x: number, y: number, key: ModeKey): Drop | null => {
+    const el = document.elementFromPoint(x, y)
+    const zone = el?.closest<HTMLElement>('[data-zone]')
+    if (!zone) return null
+    const z = zone.dataset.zone as Zone
+    if (z === 'out') return { zone: 'out', index: 0 }
+    const tiles = [...zone.querySelectorAll<HTMLElement>('[data-tile]')].filter((tile) => tile.dataset.tile !== key)
+    let index = tiles.length
+    for (let i = 0; i < tiles.length; i++) {
+      const r = tiles[i].getBoundingClientRect()
+      const sameLine = y >= r.top - 8 && y <= r.bottom + 8
+      if ((sameLine && x < r.left + r.width / 2) || y < r.top - 8) {
+        index = i
+        break
+      }
+    }
+    return { zone: 'in', index }
+  }
+
+  /** A tap: take it away from the drawer, or add it at the end. */
+  const tap = (key: ModeKey, from: Zone) => {
+    if (from === 'in') return takeOut(key)
+    haptic('tap')
+    placeIn(key, shown.length)
+  }
+  const tileHandlers = (key: ModeKey, from: Zone) => ({
+    onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
+      if (e.button > 0) return
+      e.currentTarget.setPointerCapture(e.pointerId)
+      setDrag({ key, from, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, started: false })
+    },
+    onPointerMove: (e: ReactPointerEvent<HTMLButtonElement>) => {
+      if (!drag || drag.key !== key) return
+      const started = drag.started || Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8
+      if (started && !drag.started) haptic('tap')
+      setDrag({ ...drag, x: e.clientX, y: e.clientY, started })
+      if (started) setDrop(dropAt(e.clientX, e.clientY, key))
+    },
+    onPointerUp: () => {
+      if (!drag || drag.key !== key) return
+      if (drag.started) {
+        if (drop?.zone === 'in') placeIn(key, drop.index)
+        else if (drop?.zone === 'out' && from === 'in') takeOut(key)
+      } else tap(key, from)
+      setDrag(null)
+      setDrop(null)
+    },
+    onPointerCancel: () => {
+      setDrag(null)
+      setDrop(null)
+    },
+    onLostPointerCapture: () => {
+      // The finger went somewhere it can't be followed: drop nothing.
+      setDrag((d) => (d && d.key === key ? null : d))
+      setDrop(null)
+    },
+  })
+
+  const dragging = drag?.started ? drag.key : null
+  const shownWithout = dragging ? shown.filter((k) => k !== dragging) : shown
+  // Where the dragged one would land: a gap before that tile, or after the last.
+  let gapAt: { key: ModeKey; side: 'before' | 'after' } | null = null
+  if (dragging && drop?.zone === 'in' && shownWithout.length) {
+    gapAt = drop.index < shownWithout.length
+      ? { key: shownWithout[drop.index], side: 'before' }
+      : { key: shownWithout[shownWithout.length - 1], side: 'after' }
+  }
+
+  // ⚠️ While a drag is on, NO button moves in the page: the dragged one stays
+  // where it was (out of the flow, invisible) and the gap is a margin on a
+  // neighbour, not an element of its own. Unmounting the dragged button, or
+  // React moving it among its siblings, loses Safari's pointer capture and the
+  // ghost hangs where the finger was (both seen in the iOS Simulator).
+  const tile = (key: ModeKey, zone: Zone) => (
+    <EditTile
+      key={key}
+      gap={zone === 'in' && gapAt?.key === key ? gapAt.side : undefined}
+      lifted={key === dragging}
+      mode={key}
+      sign={zone === 'in' ? '−' : '+'}
+      disabled={zone === 'in' && shown.length <= 1}
+      ariaLabel={zone === 'in' ? t('decks.edit_remove', { button: MODE_LABELS[key] }) : t('decks.edit_add_one', { button: MODE_LABELS[key] })}
+      dragHandlers={tileHandlers(key, zone)}
+      onTap={() => tap(key, zone)}
+    />
+  )
+
   return (
     <div className="mt-5 flex flex-col items-center select-none [-webkit-touch-callout:none]" role="group" aria-label={t('decks.edit_title')}>
-      <p className="max-w-xs px-4 text-center text-[12.5px] text-slate-600 dark:text-slate-400">{t('decks.edit_hint')}</p>
-      <div className="mt-3 flex flex-wrap justify-center gap-x-1 gap-y-3 sm:gap-x-5">
-        {shown.map((key) => (
-          <EditTile
-            key={key}
-            mode={key}
-            sign="−"
-            disabled={shown.length <= 1}
-            ariaLabel={t('decks.edit_remove', { button: MODE_LABELS[key] })}
-            onClick={() => setSetting('hiddenModes', [...hidden, key])}
-          />
-        ))}
+      <p className="max-w-xs px-4 text-center text-[12.5px] text-slate-600 dark:text-slate-400">{t('decks.edit_drag_hint')}</p>
+      <p className="mt-4 text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{t('decks.edit_in')}</p>
+      <div
+        data-zone="in"
+        className={`relative mt-2 flex min-h-[84px] w-full max-w-md flex-wrap justify-center gap-x-1 gap-y-3 rounded-2xl border border-dashed p-2 sm:gap-x-5 ${
+          dragging && drop?.zone === 'in' ? 'border-[#E05504]' : 'border-transparent'
+        }`}
+      >
+        {shown.map((key) => tile(key, 'in'))}
       </div>
-      {rest.length > 0 && (
-        <>
-          <p className="mt-5 text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{t('decks.edit_add')}</p>
-          <div className="mt-2 flex flex-wrap justify-center gap-x-1 gap-y-3 sm:gap-x-5">
-            {rest.map((key) => (
-              <EditTile
-                key={key}
-                mode={key}
-                sign="+"
-                ariaLabel={t('decks.edit_add_one', { button: MODE_LABELS[key] })}
-                onClick={() => {
-                  haptic('tap')
-                  setSetting('hiddenModes', hidden.filter((k) => k !== key))
-                }}
-              />
-            ))}
-          </div>
-        </>
-      )}
+      <p className="mt-4 text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{t('decks.edit_out')}</p>
+      <div
+        data-zone="out"
+        className={`relative mt-2 flex min-h-[84px] w-full max-w-md flex-wrap justify-center gap-x-1 gap-y-3 rounded-2xl border border-dashed p-2 sm:gap-x-5 ${
+          dragging && drop?.zone === 'out' ? 'border-slate-500' : 'border-slate-300/60 dark:border-slate-700/60'
+        }`}
+      >
+        {rest.map((key) => tile(key, 'out'))}
+        {rest.length === 0 && !dragging && <span className="self-center text-[12px] text-slate-500 dark:text-slate-400">{t('decks.edit_none_out')}</span>}
+      </div>
       <button
         type="button"
         onClick={onDone}
@@ -276,27 +342,66 @@ function EditRow({ kind, onDone }: { kind: PlayerKind; onDone(): void }) {
       >
         {t('decks.edit_done')}
       </button>
+      {/* The button under the finger, following it. */}
+      {drag?.started && (
+        <span
+          aria-hidden
+          className="pointer-events-none fixed z-[2000] flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-xl dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+          style={{ left: drag.x, top: drag.y }}
+        >
+          <ModeGlyph mode={drag.key} />
+        </span>
+      )}
     </div>
   )
 }
 
-function EditTile({ mode, sign, disabled = false, ariaLabel, onClick }: {
+function EditTile({ mode, sign, disabled = false, ariaLabel, dragHandlers, onTap, lifted = false, gap }: {
   mode: ModeKey
+  /** The dragged button would land beside this one: room and a dashed ring there. */
+  gap?: 'before' | 'after'
+  /** Being dragged: kept mounted (it holds the pointer) but out of the flow and unseen. */
+  lifted?: boolean
   sign: '−' | '+'
   disabled?: boolean
   ariaLabel: string
-  onClick(): void
+  /** Pointer handlers: a tap is − / +, a drag moves it (`EditRow`). */
+  dragHandlers: Record<string, (e: ReactPointerEvent<HTMLButtonElement>) => void>
+  /** − / + from the keyboard or a screen reader. */
+  onTap(): void
 }) {
   const adding = sign === '+'
   return (
     <button
       type="button"
-      onClick={onClick}
-      disabled={disabled}
+      {...dragHandlers}
+      // Keyboard and screen readers: Enter / Space is the tap (− or +).
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return
+        e.preventDefault()
+        onTap()
+      }}
+      aria-disabled={disabled || undefined}
       aria-label={ariaLabel}
       data-mode={mode}
-      className="group flex w-16 flex-col items-center gap-1.5 focus:outline-none disabled:opacity-60 sm:w-20"
+      data-tile={mode}
+      // A drag here is the button's, never the drawer's swipe-down-to-close
+      // or the swipe back (both leave `data-swipe-x` touches alone): a drag
+      // down to Not shown closed the drawer mid-drag.
+      data-swipe-x="drag"
+      style={lifted ? { touchAction: 'none', position: 'absolute', opacity: 0 } : { touchAction: 'none' }}
+      className={`group relative flex w-16 flex-col items-center gap-1.5 focus:outline-none aria-disabled:opacity-60 sm:w-20 ${
+        gap === 'before' ? 'ml-[68px] sm:ml-[100px]' : gap === 'after' ? 'mr-[68px] sm:mr-[100px]' : ''
+      }`}
     >
+      {gap && (
+        <span
+          aria-hidden
+          className={`pointer-events-none absolute top-0 h-11 w-16 rounded-full border-2 border-dashed border-[#E05504]/70 sm:w-20 ${
+            gap === 'before' ? 'right-full mr-1 sm:mr-5' : 'left-full ml-1 sm:ml-5'
+          }`}
+        />
+      )}
       <span
         className={`relative flex h-11 w-11 items-center justify-center rounded-full border text-slate-600 dark:text-slate-300 ${
           adding ? 'border-dashed border-slate-400 dark:border-slate-600' : 'border-slate-300 dark:border-slate-700'

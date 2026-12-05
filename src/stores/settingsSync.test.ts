@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { DEFAULTS, DEVICE_ONLY, deviceDeck, normaliseSettings, syncedSettings, useSettingsStore } from './settingsStore'
+import { DEFAULTS, DEVICE_ONLY, MODE_KEYS, deviceDeck, normaliseSettings, sanitiseModeOrder, syncedSettings, useSettingsStore } from './settingsStore'
 import { useRequestsStore } from './requestsStore'
 
 // The settings store on the SDK's synced store (createSyncedSettings, 0.232):
@@ -143,5 +143,19 @@ describe('a deck this device cannot show', () => {
     // A deck picked on the iPhone is a real choice, and is kept.
     useSettingsStore.getState().set('deck', 'cassette')
     expect(syncedSettings.getState().deck).toBe('cassette')
+  })
+})
+
+describe('the drawer buttons’ order', () => {
+  it('keeps a stored order, drops unknown keys and repeats, and adds missing keys where they belong', () => {
+    const order = sanitiseModeOrder(['sleep', 'shuffle', 'nonsense', 'sleep'])
+    // The stored ones keep their order (missing ones go beside their MODE_KEYS neighbours).
+    expect(order[0]).toBe('sleep')
+    expect(order.indexOf('sleep')).toBeLessThan(order.indexOf('shuffle'))
+    expect(new Set(order).size).toBe(MODE_KEYS.length)
+    expect(order.length).toBe(MODE_KEYS.length)
+    // repeatAll comes straight after shuffle, as in MODE_KEYS.
+    expect(order.indexOf('repeatAll')).toBe(order.indexOf('shuffle') + 1)
+    expect(sanitiseModeOrder(undefined)).toEqual([...MODE_KEYS])
   })
 })
