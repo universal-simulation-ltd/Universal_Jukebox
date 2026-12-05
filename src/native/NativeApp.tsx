@@ -450,7 +450,7 @@ export default function NativeApp() {
   }
 
   return (
-    <div className={`jx${playing ? ' jx-stage' : ''}${showTabs ? ' jx-tabbed' : ''}${mixing ? ' jx-mixing' : ''}`}>
+    <div className={`jx${playing ? ' jx-stage' : ''}${showTabs ? ' jx-tabbed' : ''}${mixing ? ' jx-mixing' : ''}${podcastPlayer ? ' jx-pod-playing' : ''}`}>
       <header className="jx-top">
         <div className="jx-strip" aria-hidden />
         <TopBar view={view} route={route} />

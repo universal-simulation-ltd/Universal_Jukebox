@@ -603,6 +603,10 @@ html.dark .jx .jb-sleeve-disc { background-color: #232c40; box-shadow: 0 0 0 1px
 
 /* ---- the Mix tab (MixScreen): two turntables and a crossfader ---- */
 .jx-tabbed.jx-mixing .jx-main { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--jx-tabs-h) + 24px); }
+/* The podcast player hides the mini player too: no room kept for it, or the
+   page ran past the screen and had to be scrolled through empty space before
+   its drawer could be pulled up (James, 2026-12-05). */
+.jx-tabbed.jx-pod-playing .jx-main { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--jx-tabs-h) + 8px); }
 .jx-mix { gap: 12px; }
 .jx-mix-hint { margin: 0; font-size: 14px; line-height: 1.4; color: var(--jx-mute); }
 .jx-mix-decks { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
