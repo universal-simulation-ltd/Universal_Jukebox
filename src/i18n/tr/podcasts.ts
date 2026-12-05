@@ -10,6 +10,10 @@ const podcasts: Draft['podcasts'] = {
   'release_refresh': 'Yeni bölümlere bakmak için bırak',
   'shows': 'Programlar',
   'suggested': 'Denemeniz için popüler programlar', // the row of popular shows on the Podcasts page (Apple's chart)
+  'play_latest': 'En yeniyi oynat',
+  'play_latest_named': '{title} programının en yeni bölümünü oynat',
+  'play_random': 'Rastgele oynat',
+  'play_random_aria': 'Dinlenmemiş rastgele bir bölüm oynat',
   'pull_hint': 'Sıradakiler ve İndirilenler için aşağı çekin',
   'options': 'Seçenekler',
   'options_named': '{title} seçenekleri',

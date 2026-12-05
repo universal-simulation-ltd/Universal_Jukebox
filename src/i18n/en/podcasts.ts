@@ -9,6 +9,10 @@ export default {
   'release_refresh': 'Let go to check for new episodes',
   'shows': 'Shows', // section label above the shows followed
   'suggested': 'Popular shows to try', // the row of popular shows on the Podcasts page (Apple's chart)
+  'play_latest': 'Play latest',
+  'play_latest_named': 'Play the latest episode of {title}',
+  'play_random': 'Play random',
+  'play_random_aria': 'Play a random unplayed episode',
   'pull_hint': 'Pull down for Up Next and Downloads',
   'options': 'Options',
   'options_named': 'Options for {title}',

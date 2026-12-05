@@ -10,6 +10,10 @@ const podcasts: Draft['podcasts'] = {
   'release_refresh': 'Rilascia per cercare nuovi episodi',
   'shows': 'Programmi',
   'suggested': 'Programmi popolari da provare', // the row of popular shows on the Podcasts page (Apple's chart)
+  'play_latest': 'Riproduci l’ultimo',
+  'play_latest_named': 'Riproduci l’ultimo episodio di {title}',
+  'play_random': 'Riproduci a caso',
+  'play_random_aria': 'Riproduci un episodio non ascoltato a caso',
   'pull_hint': 'Trascina giù per A seguire e Download',
   'options': 'Opzioni',
   'options_named': 'Opzioni per {title}',

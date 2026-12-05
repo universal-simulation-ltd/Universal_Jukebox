@@ -15,7 +15,7 @@ import { haptic } from '../lib/haptics'
 import { isNativeShell, nativePlatform } from '../lib/nativeFile'
 import { hasNativeImporter, pickTextWithNativePicker } from '../lib/nativeImport'
 import { canDownload } from '../lib/podcasts/downloads'
-import { fractionPlayed, isFollowing, isPlayed, isUnplayed, newCount, shownOrder, unplayedCount, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
+import { fractionPlayed, isFollowing, isPlayed, newCount, shownOrder, unplayedCount, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
 import { appleLookupUrl, appleTopUrls, countryOf, looksLikeFeedUrl, normaliseFeedUrl, parseAppleSearch, parseAppleTop, pickSuggestions, type ChartShow, type FoundShow } from '../lib/podcasts/search'
 import { SPEEDS, formatSpeed } from '../lib/podcasts/speed'
 import { podcastShown, refOf, usePodcastStore, type FeedProblem } from '../stores/podcastStore'
@@ -33,7 +33,9 @@ import { PodcastDeck } from '../components/Deck'
 import { rgba, useArtColour } from '../lib/sleeveColour'
 import { chapterAt, chaptersFromNotes, linkTimes, parseJsonChapters, type Chapter } from '../lib/podcasts/chapters'
 import { getJson } from '../lib/podcasts/net'
-import { IconBack15, IconDownload, IconDownloaded, IconForward30, IconGrip, IconMore, IconPause, IconPlay, IconPlus, IconPodcast, IconQueue, IconSearch } from './icons'
+import { VinylRecordFace } from '../components/decks/VinylRecord'
+import { fallbackHue } from '../lib/art'
+import { IconShuffle, IconBack15, IconDownload, IconDownloaded, IconForward30, IconGrip, IconMore, IconPause, IconPlay, IconPlus, IconPodcast, IconQueue, IconSearch } from './icons'
 import './podcasts.css'
 
 type T = ReturnType<typeof useT>
@@ -365,15 +367,14 @@ function ShowScreen({ id }: { id: string }) {
   const problems = usePodcastStore((s) => s.feedProblems)
   const markSeen = usePodcastStore((s) => s.markSeen)
   const followFeed = usePodcastStore((s) => s.followFeed)
-  const unfollow = usePodcastStore((s) => s.unfollow)
-  const restore = usePodcastStore((s) => s.restore)
+  const play = usePodcastStore((s) => s.play)
   const refreshFeed = usePodcastStore((s) => s.refreshFeed)
   const followed = lib.shows.find((s) => s.id === id)
   const feed = Object.values(feeds).find((f) => f.show.id === id)
   const feedUrl = followed?.feedUrl ?? feed?.feedUrl
-  const [unplayedOnly, setUnplayedOnly] = useState(false)
   const [notesOpen, setNotesOpen] = useState(false)
-  const undo = useUndo<PodcastLibrary>((before) => restore(before))
+  // Hold the sleeve: the record slides back in and out again, as on an album's page.
+  const [slides, setSlides] = useState(0)
   const pull = usePullToRefresh(() => { if (feedUrl) void refreshFeed(feedUrl) })
 
   // Opened: what is here now is no longer "new".
@@ -387,9 +388,19 @@ function ShowScreen({ id }: { id: string }) {
   if (!feedUrl) return <p className="jx-empty">{t('podcasts.show_gone')}</p>
   const title = feed?.show.title ?? followed?.title ?? feedUrl
   const episodes = feed?.episodes ?? []
-  const shown = unplayedOnly ? episodes.filter((e) => isUnplayed(lib, followed, e)) : episodes
   const unplayed = unplayedCount(lib, followed, episodes)
   const problem = problems[feedUrl]
+  const artwork = feed?.show.artwork ?? followed?.artwork
+  // Like an album's Play and Shuffle (James, 2026-12-05): the newest episode,
+  // and any episode not yet played, at random. Both open the player.
+  const notPlayed = episodes.filter((e) => !isPlayed(lib, e.id))
+  const start = (e: (typeof episodes)[number] | undefined) => {
+    if (!e || !feed) return
+    void play(refOf(e, feed.show))
+    navigate({ view: 'podcasts', pod: 'playing' })
+  }
+  const playLatest = () => start(episodes[0])
+  const playRandom = () => start(notPlayed[Math.floor(Math.random() * notPlayed.length)])
 
   return (
     <div className="jx-page">
@@ -397,29 +408,48 @@ function ShowScreen({ id }: { id: string }) {
         {pull >= 1 ? t('podcasts.release_refresh') : t('podcasts.pull_refresh')}
       </div>
       <div className="jx-hero jx-pod-hero">
-        <Art src={feed?.show.artwork ?? followed?.artwork} className="jx-pod-hero-art" />
+        {/* The show's picture as an album's sleeve, its record half out of it
+            behind (James, 2026-12-05: "show it in the same way of an album
+            cover with the disc coming out of it"). A tap plays the latest. */}
+        <button
+          type="button"
+          className="jx-hero-open jx-sleeve"
+          onClick={playLatest}
+          onContextMenu={(e) => { e.preventDefault(); setSlides((n) => n + 1) }}
+          disabled={!episodes.length}
+          aria-label={t('podcasts.play_latest_named', { title })}
+        >
+          <span key={slides} className={`jx-sleeve-disc${slides > 0 ? ' again' : ''}`} aria-hidden>
+            <span className="relative block h-full w-full rounded-full bg-slate-900 shadow-xl dark:bg-[#12192b]">
+              <VinylRecordFace url={artwork?.replace(/^http:\/\//i, 'https://') ?? null} hue={fallbackHue(feedUrl)} />
+            </span>
+          </span>
+          <span className="jx-sleeve-front">
+            <Art src={artwork} className="jx-hero-cover jx-pod-hero-cover" />
+          </span>
+        </button>
         <h1 className="jx-h1">{title}</h1>
         {(feed?.show.author ?? followed?.author) && <p className="jx-sub">{feed?.show.author ?? followed?.author}</p>}
         <p className="jx-sub">{[t.plural('podcasts.episodes', episodes.length), t.plural('podcasts.unplayed_count', unplayed)].join(' · ')}</p>
       </div>
+      {/* Play latest and Play random, as an album has Play and Shuffle.
+          Unfollow and the unplayed filter live on the Podcasts page now (a
+          swipe right on the show). A show not followed yet keeps Follow. */}
       <div className="jx-actions">
-        {followed ? (
-          <button
-            type="button"
-            className="jx-btn"
-            onClick={() => undo.deleted(unfollow([feedUrl]))}
-          >
-            {t('podcasts.following')}
-          </button>
-        ) : (
-          <button type="button" className="jx-btn primary" onClick={() => void followFeed(feedUrl)}>
-            <IconPlus /> {t('podcasts.follow')}
-          </button>
-        )}
-        <button type="button" className={`jx-btn${unplayedOnly ? ' primary' : ''}`} aria-pressed={unplayedOnly} onClick={() => setUnplayedOnly((v) => !v)}>
-          {t('podcasts.unplayed_only')}
+        <button type="button" className="jx-btn primary" onClick={playLatest} disabled={!episodes.length}>
+          <IconPlay /> {t('podcasts.play_latest')}
+        </button>
+        <button type="button" className="jx-btn" onClick={playRandom} disabled={!notPlayed.length} aria-label={t('podcasts.play_random_aria')}>
+          <IconShuffle /> {t('podcasts.play_random')}
         </button>
       </div>
+      {!followed && (
+        <div className="jx-actions">
+          <button type="button" className="jx-btn" onClick={() => void followFeed(feedUrl)}>
+            <IconPlus /> {t('podcasts.follow')}
+          </button>
+        </div>
+      )}
       {feed?.show.description && (
         <button type="button" className={`jx-pod-about${notesOpen ? ' open' : ''}`} onClick={() => setNotesOpen((v) => !v)} aria-expanded={notesOpen}>
           {feed.show.description}
@@ -427,9 +457,8 @@ function ShowScreen({ id }: { id: string }) {
       )}
       {problem && <p className="jx-card">{problemText(t, problem)}</p>}
       {refreshingFeeds[feedUrl] && !feed && <p className="jx-empty">{t('common.loading')}</p>}
-      {feed && shown.length === 0 && <p className="jx-empty">{unplayedOnly ? t('podcasts.no_unplayed') : t('podcasts.no_episodes')}</p>}
-      <EpisodeList episodes={shown.map((e) => ({ ...refOf(e, feed!.show), notes: e.notes }))} />
-      {undo.item && <UndoToast text={t.plural('podcasts.unfollowed', 1)} onUndo={() => void undo.undo()} />}
+      {feed && episodes.length === 0 && <p className="jx-empty">{t('podcasts.no_episodes')}</p>}
+      <EpisodeList episodes={episodes.map((e) => ({ ...refOf(e, feed!.show), notes: e.notes }))} />
     </div>
   )
 }
