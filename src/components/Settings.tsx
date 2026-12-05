@@ -56,6 +56,7 @@ import {
   MAX_LEVEL_DB,
   MODE_KEYS,
   MODE_LABELS,
+  podcastOnlyMode,
   NEEDLE_STEP_MAX,
   NEEDLE_STEP_MIN,
   OWNER_NAME_MAX,
@@ -179,7 +180,11 @@ export default function Settings() {
     buttons:
       s.hiddenModes.length === 0
         ? t('settings.summary_buttons_all')
-        : t.plural('settings.summary_buttons_shown', MODE_KEYS.length - s.hiddenModes.length, { total: t.num(MODE_KEYS.length) }),
+        : (() => {
+            const listed = MODE_KEYS.filter((key) => phoneScreens() || !podcastOnlyMode(key))
+            const on = listed.filter((key) => !s.hiddenModes.includes(key)).length
+            return t.plural('settings.summary_buttons_shown', on, { total: t.num(listed.length) })
+          })(),
     lyrics: [
       s.lyricsOnline && !barsOnlineLyrics() ? t('settings.summary_lyrics_online') : t('settings.summary_lyrics_files'),
       ...(s.lyricsAround ? [t(`settings.summary_style_${s.lyricsAroundStyle}`)] : []),
@@ -520,7 +525,8 @@ export default function Settings() {
         >
           <Row>
             <div className="flex flex-wrap gap-2">
-              {MODE_KEYS.map((key) => {
+              {/* The podcast player's buttons only where there are podcasts (the phone app). */}
+              {MODE_KEYS.filter((key) => phoneScreens() || !podcastOnlyMode(key)).map((key) => {
                 const shown = !s.hiddenModes.includes(key)
                 return (
                   <button
@@ -542,6 +548,7 @@ export default function Settings() {
                       <ModeGlyph mode={key} />
                     </span>
                     {MODE_LABELS[key]}
+                    {podcastOnlyMode(key) && <span className="text-[11px] opacity-75">· {t('native.tab_podcasts')}</span>}
                   </button>
                 )
               })}

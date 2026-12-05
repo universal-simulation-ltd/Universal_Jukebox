@@ -550,8 +550,35 @@ export const CROSSFADE_LIMITS = {
 /** Every button the row under Now Playing can show, in its order. */
 export const MODE_KEYS = [
   'shuffle', 'repeatAll', 'repeatOne', 'love', 'shelf', 'about', 'output', 'quiet', 'loud', 'player', 'keepAwake', 'sleep', 'bedside',
+  // The podcast player's own (2026-12-05: one drawer for music and podcasts).
+  'speed', 'upNext', 'played',
 ] as const
 export type ModeKey = (typeof MODE_KEYS)[number]
+
+/**
+ * ONE drawer for both players (James, 2026-12-05: "Have the same shared hidden
+ * drawer across music and podcast (hide if one is really not applicable)").
+ * The same `hiddenModes`, the same hold to edit; each player leaves out the
+ * buttons that do nothing for it:
+ *   - music: speed, Up Next and played are the podcast's;
+ *   - podcasts: shuffle and the repeats (an episode list has no play order to
+ *     change), love / shelf / About (about a SONG), Quiet / Loud (they turn the
+ *     music's own audio, not the podcast's player) and Bedside (it shows the
+ *     song on the deck).
+ */
+export type PlayerKind = 'music' | 'podcast'
+const NOT_FOR: Record<PlayerKind, readonly ModeKey[]> = {
+  music: ['speed', 'upNext', 'played'],
+  podcast: ['shuffle', 'repeatAll', 'repeatOne', 'love', 'shelf', 'about', 'quiet', 'loud', 'bedside'],
+}
+/** The drawer's buttons that mean something on this player. */
+export function modesFor(kind: PlayerKind): ModeKey[] {
+  return MODE_KEYS.filter((key) => !NOT_FOR[kind].includes(key))
+}
+/** Only the podcast player has it. */
+export function podcastOnlyMode(key: ModeKey): boolean {
+  return NOT_FOR.music.includes(key)
+}
 
 const MODE_LABEL_KEYS: Record<ModeKey, MessageKey> = {
   shuffle: 'settings.mode_shuffle',
@@ -567,6 +594,9 @@ const MODE_LABEL_KEYS: Record<ModeKey, MessageKey> = {
   keepAwake: 'settings.mode_keep_awake',
   sleep: 'settings.mode_sleep',
   bedside: 'settings.mode_bedside',
+  speed: 'settings.mode_speed',
+  upNext: 'podcasts.up_next',
+  played: 'podcasts.swipe_played',
 }
 
 /**

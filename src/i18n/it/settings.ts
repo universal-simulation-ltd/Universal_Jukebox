@@ -163,6 +163,7 @@ const settings: Draft['settings'] = {
   'mode_keep_awake': 'Resta acceso',
   'mode_sleep': 'Timer',
   'mode_bedside': 'Comodino',
+  'mode_speed': 'Velocità', // podcast playback speed, in the drawer under the player
   'mode_love': 'Preferito',
   'your_name': 'Il tuo nome',
   'your_name_hint': 'Lo stesso nome di «Chiamami» sull’Hub UNI·SIM. Cambialo qui o lì e cambiano entrambi.',

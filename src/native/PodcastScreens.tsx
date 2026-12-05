@@ -17,12 +17,12 @@ import { hasNativeImporter, pickTextWithNativePicker } from '../lib/nativeImport
 import { canDownload } from '../lib/podcasts/downloads'
 import { fractionPlayed, isFollowing, isPlayed, newCount, unplayedCount, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
 import { appleLookupUrl, appleTopUrls, countryOf, looksLikeFeedUrl, normaliseFeedUrl, parseAppleSearch, parseAppleTop, pickSuggestions, type ChartShow, type FoundShow } from '../lib/podcasts/search'
-import { SPEEDS, formatSpeed, nextSpeed } from '../lib/podcasts/speed'
+import { SPEEDS, formatSpeed } from '../lib/podcasts/speed'
 import { podcastShown, refOf, usePodcastStore, type FeedProblem } from '../stores/podcastStore'
 import { usePlayerStore, currentTrack } from '../stores/playerStore'
 import { useSettingsStore } from '../stores/settingsStore'
-import { ModeButton } from '../components/ModeButton'
-import SleepButton from '../components/SleepButton'
+import { useKeepAwake } from '../lib/keepAwake'
+import PlayModes from '../components/PlayModes'
 import FoldUp from '../components/FoldUp'
 import DeckPicker from '../components/DeckPicker'
 import { PodcastDeck } from '../components/Deck'
@@ -1116,6 +1116,8 @@ export function PodcastPlayer() {
   const chapters = useChapters(current?.id, current?.feedUrl)
   const [drawer, setDrawer] = useState(false)
   const size = usePodcastDeckSize()
+  // The drawer's Keep awake holds the screen on while this player is open, as on the music's.
+  useKeepAwake(useSettingsStore((s) => s.keepAwake))
   const https = (u: string | undefined) => u?.replace(/^http:\/\//i, 'https://') ?? null
   // The episode's picture, else its show's, else none (the deck's own colours).
   const showArt = usePodcastStore((s) => (current ? s.lib.shows.find((sh) => sh.feedUrl === current.feedUrl)?.artwork : undefined))
@@ -1201,10 +1203,13 @@ export function PodcastPlayer() {
           className="jb-scrub block h-1.5 w-full cursor-pointer appearance-none disabled:cursor-default"
           style={{ background: `linear-gradient(to right, var(--jb-accent, #E05504) ${share}%, rgb(148 163 184 / 0.35) ${share}%)` }}
         />
-        <div className="jx-pod-times" aria-hidden>
-          <span>{clock(at)}</span>
-          <span>{speed !== 1 ? formatSpeed(speed, t.locale) : ''}</span>
-          <span>{duration ? `−${clock(Math.max(0, duration - at))}` : ''}</span>
+        <div className="jx-pod-times">
+          <span aria-hidden>{clock(at)}</span>
+          {/* The speed chooser: a tap on the speed (the drawer's button only steps it). */}
+          <button type="button" className="jx-pod-speed" onClick={() => setPicking(true)} aria-label={t('podcasts.speed_title')}>
+            {formatSpeed(speed, t.locale)}
+          </button>
+          <span aria-hidden>{duration ? `−${clock(Math.max(0, duration - at))}` : ''}</span>
         </div>
         <div className="jx-pod-controls">
           <button type="button" className="jx-pod-skip" onClick={() => (loaded ? skip(-15) : seek(Math.max(0, at - 15)))} aria-label={t('podcasts.back15')}>
@@ -1247,40 +1252,21 @@ export function PodcastPlayer() {
           and pulled up into view, as the music's shuffle and repeats are
           (`FoldUp`). */}
       <FoldUp open={drawer} onOpen={() => setDrawer(true)} onClose={() => setDrawer(false)}>
-        <div className="jx-pod-modes">
-          <ModeButton
-            label={formatSpeed(speed, t.locale)}
-            on={speed !== 1}
-            ariaLabel={t('podcasts.speed_aria', { speed: formatSpeed(speed, t.locale) })}
-            onClick={() => setSpeed(nextSpeed(speed))}
-            onLongPress={() => setPicking(true)}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4.5 16a8 8 0 1 1 15 0" /><path d="m12 15 4-5" /></svg>
-          </ModeButton>
-          <SleepButton />
-          <ModeButton label={t('podcasts.up_next')} ariaLabel={t.plural('podcasts.up_next_aria', queueLength)} onClick={() => navigate({ view: 'podcasts', pod: 'upnext' })}>
-            <IconQueue />
-          </ModeButton>
-          {/* "Played" names the STATE, as Shuffle and Repeat do; its tick lights
-              when the episode is played. Pressing it on the episode playing
-              means done with it: marked played, and on to the next in Up Next
-              (2026-12-05: it used to say "Unplayed" and its mark was undone by
-              the next save of the place, so it seemed to do nothing). */}
-          <ModeButton
-            label={t('podcasts.swipe_played')}
-            on={played}
-            ariaLabel={t(played ? 'podcasts.mark_unplayed' : 'podcasts.mark_played')}
-            onClick={() => {
+        {/* The SAME drawer as the music's (2026-12-05): one set of buttons
+            and one hold to edit, leaving out what does nothing for a podcast. */}
+        <PlayModes
+          kind="podcast"
+          podcast={{
+            played,
+            onPlayed: () => {
               if (played) return markPlayed([current.id], false)
               const ref = current
               const wasPlaying = playing
               const before = finish()
               if (before) undo.deleted({ lib: before, ref, wasPlaying })
-            }}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-          </ModeButton>
-        </div>
+            },
+          }}
+        />
       </FoldUp>
 
       {picking && (

@@ -167,3 +167,4 @@
 .jx-pod-suggest { margin-top: 8px; }
 .jx-pod-suggest-head { display: flex; align-items: baseline; justify-content: space-between; padding-right: 16px; }
 .jx-pod-suggest-head .jx-link { font-size: 14px; }
+.jx-pod-speed { border: 0; background: var(--jx-row2); color: var(--jx-fg); font: inherit; font-variant-numeric: tabular-nums; font-weight: 600; padding: 1px 9px; border-radius: 999px; min-height: 24px; }

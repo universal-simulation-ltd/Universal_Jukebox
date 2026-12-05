@@ -13,7 +13,11 @@ import ModeGlyph from './ModeGlyph'
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { haptic } from '../lib/haptics'
 import { currentTrack, usePlayerStore, type Repeat } from '../stores/playerStore'
-import { MODE_KEYS, MODE_LABELS, useSettingsStore, type ModeKey } from '../stores/settingsStore'
+import { MODE_LABELS, modesFor, useSettingsStore, type ModeKey, type PlayerKind } from '../stores/settingsStore'
+import { usePodcastStore } from '../stores/podcastStore'
+import { formatSpeed, nextSpeed } from '../lib/podcasts/speed'
+import { navigate } from '../lib/route'
+import { PlayedGlyph, SpeedGlyph, UpNextGlyph } from './PodcastModeGlyphs'
 import { openSettingsAt } from '../lib/settingsSection'
 import { useT } from '../i18n'
 
@@ -52,7 +56,16 @@ const HOLD_MS = 500
 /** Movement that makes a press a scroll instead. */
 const HOLD_SLOP = 10
 
-export default function PlayModes() {
+/**
+ * What the podcast player hands the shared drawer (2026-12-05): what Played
+ * does (on to the next, with Undo), which lives there.
+ */
+export interface PodcastModes {
+  played: boolean
+  onPlayed(): void
+}
+
+export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKind; podcast?: PodcastModes } = {}) {
   const t = useT()
   const queued = usePlayerStore((s) => s.queue.length)
   const track = usePlayerStore(currentTrack)
@@ -67,8 +80,9 @@ export default function PlayModes() {
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null)
   /** A hold that turned into editing: the click its release makes is eaten. */
   const held = useRef(false)
-  if (queued === 0) return null
-  if (editing) return <EditRow onDone={() => setEditing(false)} />
+  // Music: nothing queued, nothing to change the order of. A podcast's drawer always shows.
+  if (kind === 'music' && queued === 0) return null
+  if (editing) return <EditRow kind={kind} onDone={() => setEditing(false)} />
   const cancelHold = () => {
     if (hold.current) window.clearTimeout(hold.current.timer)
     hold.current = null
@@ -101,7 +115,8 @@ export default function PlayModes() {
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   }
   const pick = (mode: Exclude<Repeat, 'off'>) => setRepeat(repeat === mode ? 'off' : mode)
-  const shows = (key: ModeKey) => !hidden.includes(key)
+  const applies = new Set(modesFor(kind))
+  const shows = (key: ModeKey) => applies.has(key) && !hidden.includes(key)
   const any = (...keys: ModeKey[]) => keys.some(shows)
 
   return (
@@ -110,6 +125,22 @@ export default function PlayModes() {
       {...holdHandlers}
       className="mt-5 flex flex-wrap justify-center gap-x-1 gap-y-3 select-none sm:gap-x-5 [-webkit-touch-callout:none]"
     >
+      {podcast && any('speed', 'upNext', 'played') && (
+        <div className="flex gap-x-1 sm:gap-x-5">
+          {shows('speed') && <SpeedButton />}
+          {shows('upNext') && <UpNextButton />}
+          {shows('played') && (
+            <ModeButton
+              label={MODE_LABELS.played}
+              on={podcast.played}
+              ariaLabel={t(podcast.played ? 'podcasts.mark_unplayed' : 'podcasts.mark_played')}
+              onClick={podcast.onPlayed}
+            >
+              <PlayedGlyph />
+            </ModeButton>
+          )}
+        </div>
+      )}
       {any('shuffle', 'repeatAll', 'repeatOne') && (
         <div role="group" aria-label={t('decks.group_play_order')} className="flex gap-x-1 sm:gap-x-5">
           {shows('shuffle') && (
@@ -196,12 +227,14 @@ export default function PlayModes() {
  * what isn't, each with a + to add it, then Done. The last button left can't
  * be taken off — a row of nothing has nothing to hold to bring them back.
  */
-function EditRow({ onDone }: { onDone(): void }) {
+function EditRow({ kind, onDone }: { kind: PlayerKind; onDone(): void }) {
   const t = useT()
   const hidden = useSettingsStore((s) => s.hiddenModes)
   const setSetting = useSettingsStore((s) => s.set)
-  const shown = MODE_KEYS.filter((key) => !hidden.includes(key))
-  const rest = MODE_KEYS.filter((key) => hidden.includes(key))
+  // Only what means something on this player; the rest keep their setting.
+  const keys = modesFor(kind)
+  const shown = keys.filter((key) => !hidden.includes(key))
+  const rest = keys.filter((key) => hidden.includes(key))
   return (
     <div className="mt-5 flex flex-col items-center select-none [-webkit-touch-callout:none]" role="group" aria-label={t('decks.edit_title')}>
       <p className="max-w-xs px-4 text-center text-[12.5px] text-slate-600 dark:text-slate-400">{t('decks.edit_hint')}</p>
@@ -315,5 +348,37 @@ export function RepeatOneGlyph() {
       <path d="M4 8V7a3 3 0 0 1 3-3h9M16 12v1a3 3 0 0 1-3 3H4" />
       <path d="m13 1.5 3 2.5-3 2.5M7 13.5 4 16l3 2.5M10 8.2l1.2-.7V12.5" />
     </svg>
+  )
+}
+
+/**
+ * The podcast's speed: a tap for the next. ⚠️ No hold of its own: a hold on
+ * any drawer button edits the row (as the Player button gave up its picker);
+ * the speed chooser is the speed shown between the times on the player.
+ */
+function SpeedButton() {
+  const t = useT()
+  const speed = useSettingsStore((s) => s.podcastSpeed)
+  const setSpeed = usePodcastStore((s) => s.setSpeed)
+  return (
+    <ModeButton
+      label={formatSpeed(speed, t.locale)}
+      on={speed !== 1}
+      ariaLabel={t('podcasts.speed_aria', { speed: formatSpeed(speed, t.locale) })}
+      onClick={() => setSpeed(nextSpeed(speed))}
+    >
+      <SpeedGlyph />
+    </ModeButton>
+  )
+}
+
+/** The podcast's Up Next. */
+function UpNextButton() {
+  const t = useT()
+  const queued = usePodcastStore((s) => s.lib.queue.length)
+  return (
+    <ModeButton label={MODE_LABELS.upNext} ariaLabel={t.plural('podcasts.up_next_aria', queued)} onClick={() => navigate({ view: 'podcasts', pod: 'upnext' })}>
+      <UpNextGlyph />
+    </ModeButton>
   )
 }

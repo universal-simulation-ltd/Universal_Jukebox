@@ -1,3 +1,4 @@
+import { PlayedGlyph, SpeedGlyph, UpNextGlyph } from './PodcastModeGlyphs'
 import { ShuffleGlyph } from './AlbumView'
 import { InfoGlyph } from './AboutTrack'
 import { ShelfGlyph } from './AddToShelf'
@@ -46,6 +47,12 @@ export default function ModeGlyph({ mode }: { mode: ModeKey }) {
       return <BedsideGlyph />
     case 'player':
       return <PlayerGlyph />
+    case 'speed':
+      return <SpeedGlyph />
+    case 'upNext':
+      return <UpNextGlyph />
+    case 'played':
+      return <PlayedGlyph />
   }
 }
 
