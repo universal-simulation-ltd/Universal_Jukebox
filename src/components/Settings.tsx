@@ -630,6 +630,12 @@ export default function Settings() {
               format={(v) => formatSpeed(v, t.locale)}
               onChange={(v) => s.set('podcastSpeed', clampSpeed(v))}
             />
+            <Toggle
+              label={t('podcasts.hide_suggested')}
+              hint={t('podcasts.hide_suggested_hint')}
+              checked={s.podcastHideSuggestions}
+              onChange={(v) => s.set('podcastHideSuggestions', v)}
+            />
             {isNativeShell() && (
               <Toggle
                 label={t('podcasts.auto_download')}

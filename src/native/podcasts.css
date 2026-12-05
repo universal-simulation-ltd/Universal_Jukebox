@@ -164,3 +164,6 @@
 .jx-pod-suggest-follow svg { width: 13px; height: 13px; }
 .jx-pod-suggest-follow.on { color: var(--jx-mute); padding-left: 10px; }
 .jx-pod-suggest-card[aria-busy] .jx-pod-suggest-follow { opacity: 0.6; }
+.jx-pod-suggest { margin-top: 8px; }
+.jx-pod-suggest-head { display: flex; align-items: baseline; justify-content: space-between; padding-right: 16px; }
+.jx-pod-suggest-head .jx-link { font-size: 14px; }

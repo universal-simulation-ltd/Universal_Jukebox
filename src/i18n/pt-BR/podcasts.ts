@@ -10,6 +10,10 @@ const podcasts: Draft['podcasts'] = {
   'release_refresh': 'Solte para procurar episódios novos',
   'shows': 'Programas',
   'suggested': 'Programas populares para experimentar', // the row of popular shows on the Podcasts page (Apple's chart)
+  'hide': 'Ocultar',
+  'hide_suggested': 'Ocultar programas populares para experimentar',
+  'hide_suggested_hint': 'A fileira de programas populares da lista da Apple, abaixo dos seus programas na página Podcasts.',
+  'suggested_hidden': 'Programas populares ocultos. Mostre-os de novo em Ajustar este app.',
   'shows_count_one': '{count} programa',
   'shows_count_other': '{count} programas',
   'problems_one': 'Não foi possível verificar {count} programa',

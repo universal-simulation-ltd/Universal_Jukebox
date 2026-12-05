@@ -10,6 +10,10 @@ const podcasts: Draft['podcasts'] = {
   'release_refresh': 'Loslassen, um nach neuen Folgen zu suchen',
   'shows': 'Sendungen',
   'suggested': 'Beliebte Shows zum Ausprobieren', // the row of popular shows on the Podcasts page (Apple's chart)
+  'hide': 'Ausblenden',
+  'hide_suggested': 'Beliebte Shows zum Ausprobieren ausblenden',
+  'hide_suggested_hint': 'Die Reihe beliebter Shows aus Apples Charts unter deinen Shows auf der Podcasts-Seite.',
+  'suggested_hidden': 'Beliebte Shows ausgeblendet. In „Diese App anpassen“ wieder einblenden.',
   'shows_count_one': '{count} Sendung',
   'shows_count_other': '{count} Sendungen',
   'problems_one': '{count} Sendung konnte nicht geprüft werden',

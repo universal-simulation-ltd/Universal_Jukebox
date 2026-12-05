@@ -9,6 +9,10 @@ export default {
   'release_refresh': 'Let go to check for new episodes',
   'shows': 'Shows', // section label above the shows followed
   'suggested': 'Popular shows to try', // the row of popular shows on the Podcasts page (Apple's chart)
+  'hide': 'Hide',
+  'hide_suggested': 'Hide popular shows to try',
+  'hide_suggested_hint': 'The row of popular shows from Apple’s chart, below your shows on the Podcasts page.',
+  'suggested_hidden': 'Popular shows to try hidden. Bring them back in Tune this app.',
   'shows_count_one': '{count} show',
   'shows_count_other': '{count} shows',
   'problems_one': '{count} show could not be checked',

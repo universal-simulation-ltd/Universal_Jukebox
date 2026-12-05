@@ -193,6 +193,9 @@ function PodcastHome() {
   const markPlayed = usePodcastStore((s) => s.markPlayed)
   const pull = usePullToRefresh(() => void refreshAll(true))
   const undo = useUndo<{ lib: PodcastLibrary; text: string }>((x) => restore(x.lib))
+  const hideSuggestions = useSettingsStore((s) => s.podcastHideSuggestions)
+  const setSetting = useSettingsStore((s) => s.set)
+  const hidden = useUndo<boolean>(() => setSetting('podcastHideSuggestions', false))
   const sel = useHoldSelect(lib.shows.map((s) => s.id), { back: false })
   const problemCount = lib.shows.filter((s) => problems[s.feedUrl]).length
 
@@ -257,8 +260,6 @@ function PodcastHome() {
         )}
       </ul>
 
-      <Suggestions />
-
       <p className="jx-label">{t('podcasts.shows')}</p>
       {lib.shows.length === 0 ? (
         <div className="jx-card jx-pod-empty">
@@ -313,7 +314,11 @@ function PodcastHome() {
           </SwipeGroup>
         </>
       )}
+      {/* Below the shows followed (James, 2026-12-05: "place it below their
+          podcasts not above"), and hidden for good from its own button. */}
+      {!hideSuggestions && <Suggestions onHide={() => { setSetting('podcastHideSuggestions', true); hidden.deleted(true) }} />}
       {undo.item && <UndoToast text={undo.item.text} onUndo={() => void undo.undo()} />}
+      {hidden.item && <UndoToast text={t('podcasts.suggested_hidden')} onUndo={() => void hidden.undo()} />}
     </div>
   )
 }
@@ -979,7 +984,7 @@ const SUGGESTIONS = 12
  * one follows it (its feed address looked up with Apple first); a followed one
  * opens its page. Nothing shows when the chart can't be read.
  */
-function Suggestions() {
+function Suggestions({ onHide }: { onHide(): void }) {
   const t = useT()
   const shows = usePodcastStore((s) => s.lib.shows)
   const followFeed = usePodcastStore((s) => s.followFeed)
@@ -1044,7 +1049,10 @@ function Suggestions() {
 
   return (
     <section className="jx-pod-suggest" aria-label={t('podcasts.suggested')}>
-      <p className="jx-label">{t('podcasts.suggested')}</p>
+      <div className="jx-pod-suggest-head">
+        <p className="jx-label">{t('podcasts.suggested')}</p>
+        <button type="button" className="jx-link" onClick={onHide} aria-label={t('podcasts.hide_suggested')}>{t('podcasts.hide')}</button>
+      </div>
       <ul className="jx-pod-suggest-row" data-swipe-x>
         {picked.map((show) => {
           const following = !!followedHere[show.id]

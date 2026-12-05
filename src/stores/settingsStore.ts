@@ -441,6 +441,13 @@ export interface Settings {
    */
   podcastSpeed: number
   podcastAutoDownload: boolean
+  /**
+   * Hide the Podcasts page's "Popular shows to try" row (James, 2026-12-05:
+   * "Allow the user to remove the carousel"). Worded as hiding so the switch
+   * starts off (the suite's rule); the row's own Hide button sets it, Tune
+   * this app puts it back.
+   */
+  podcastHideSuggestions: boolean
 }
 
 export const DEFAULTS: Settings = {
@@ -510,6 +517,7 @@ export const DEFAULTS: Settings = {
   requestKind: 'artist',
   podcastSpeed: SPEED_DEFAULT,
   podcastAutoDownload: false,
+  podcastHideSuggestions: false,
 }
 
 /** The longest fade either control offers. Also the clamp used when reading. */
@@ -836,6 +844,7 @@ function readStored(given?: Record<string, unknown>): Settings {
     requestKind: isRequestKind(stored.requestKind) ? stored.requestKind : legacyRequestKind(),
     podcastSpeed: clampSpeed((stored as { podcastSpeed?: unknown }).podcastSpeed ?? DEFAULTS.podcastSpeed),
     podcastAutoDownload: (stored as { podcastAutoDownload?: unknown }).podcastAutoDownload === true,
+    podcastHideSuggestions: (stored as { podcastHideSuggestions?: unknown }).podcastHideSuggestions === true,
   }
 }
 
@@ -1073,6 +1082,7 @@ export function settingsBlob(state: Settings): Settings {
     requestKind: state.requestKind,
     podcastSpeed: state.podcastSpeed,
     podcastAutoDownload: state.podcastAutoDownload,
+    podcastHideSuggestions: state.podcastHideSuggestions,
   }
 }
 

@@ -10,6 +10,10 @@ const podcasts: Draft['podcasts'] = {
   'release_refresh': 'Relâchez pour chercher de nouveaux épisodes',
   'shows': 'Émissions',
   'suggested': 'Émissions populaires à découvrir', // the row of popular shows on the Podcasts page (Apple's chart)
+  'hide': 'Masquer',
+  'hide_suggested': 'Masquer les émissions populaires à découvrir',
+  'hide_suggested_hint': 'La rangée d’émissions populaires du classement d’Apple, sous vos émissions sur la page Podcasts.',
+  'suggested_hidden': 'Émissions populaires masquées. Réaffichez-les dans Régler cette application.',
   'shows_count_one': '{count} émission',
   'shows_count_other': '{count} émissions',
   'problems_one': '{count} émission n’a pas pu être vérifiée',

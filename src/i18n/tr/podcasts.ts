@@ -10,6 +10,10 @@ const podcasts: Draft['podcasts'] = {
   'release_refresh': 'Yeni bölümlere bakmak için bırak',
   'shows': 'Programlar',
   'suggested': 'Denemeniz için popüler programlar', // the row of popular shows on the Podcasts page (Apple's chart)
+  'hide': 'Gizle',
+  'hide_suggested': 'Denemeniz için popüler programları gizle',
+  'hide_suggested_hint': 'Podcast’ler sayfasında programlarınızın altındaki, Apple listesinden popüler programlar satırı.',
+  'suggested_hidden': 'Popüler programlar gizlendi. Bu uygulamayı ayarla bölümünden geri getirin.',
   'shows_count_one': '{count} program',
   'shows_count_other': '{count} program',
   'problems_one': '{count} program kontrol edilemedi',
