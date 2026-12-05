@@ -12,7 +12,7 @@ import LoveButton from './LoveButton'
 import ModeGlyph from './ModeGlyph'
 import { Fragment, useContext, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { FoldOpen } from './foldOpen'
-import { revealExpanded } from '@unisim/sdk'
+import { revealAboveBars } from '../lib/revealAboveBars'
 import { haptic } from '../lib/haptics'
 import { currentTrack, usePlayerStore, type Repeat } from '../stores/playerStore'
 import { MODE_LABELS, drawerLines, linesToBreaks, modesFor, sanitiseModeOrder, useSettingsStore, type ModeKey, type PlayerKind } from '../stores/settingsStore'
@@ -278,14 +278,7 @@ function EditRow({ kind, onDone }: { kind: PlayerKind; onDone?: () => void }) {
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      const el = root.current
-      if (!el) return
-      let covered = 0
-      document.querySelectorAll<HTMLElement>('.jx-tabs, .jx-dock').forEach((bar) => {
-        const r = bar.getBoundingClientRect()
-        if (r.height > 0 && r.top < window.innerHeight) covered = Math.max(covered, window.innerHeight - r.top)
-      })
-      revealExpanded(el, null, { bottomOffset: covered + 12 })
+      if (root.current) revealAboveBars(root.current)
     })
     return () => cancelAnimationFrame(frame)
   }, [])

@@ -35,6 +35,7 @@ import { rgba, useArtColour } from '../lib/sleeveColour'
 import { chapterAt, chaptersFromNotes, linkTimes, parseJsonChapters, type Chapter } from '../lib/podcasts/chapters'
 import { getJson } from '../lib/podcasts/net'
 import { initArtCache, useArt } from '../lib/podcasts/artCache'
+import { useRevealWhenOpened } from '../lib/revealAboveBars'
 import { VinylRecordFace } from '../components/decks/VinylRecord'
 import { fallbackHue } from '../lib/art'
 import { IconShuffle, IconBack15, IconDownload, IconDownloaded, IconForward30, IconGrip, IconMore, IconPause, IconPlay, IconPlus, IconPodcast, IconQueue, IconSearch } from './icons'
@@ -408,6 +409,8 @@ function ShowScreen({ id }: { id: string }) {
   const exploring = usePodcastStore((s) => s.exploring[id])
   const feedUrl = followed?.feedUrl ?? feed?.feedUrl ?? exploring?.feedUrl
   const [notesOpen, setNotesOpen] = useState(false)
+  const aboutRow = useRef<HTMLDivElement>(null)
+  const aboutRef = useRevealWhenOpened<HTMLParagraphElement>(notesOpen, aboutRow)
   // Hold the sleeve: the record slides back in and out again, as on an album's page.
   const [slides, setSlides] = useState(0)
   const [arrivedByMorph] = useState(() => document.documentElement.classList.contains('jb-morph'))
@@ -504,13 +507,13 @@ function ShowScreen({ id }: { id: string }) {
           description have a about this podcast button to reveal it"). */}
       {feed?.show.description && (
         <>
-          <div className="jx-pod-chiprow">
+          <div className="jx-pod-chiprow" ref={aboutRow}>
             <button type="button" className="jx-pod-chip" aria-expanded={notesOpen} aria-pressed={notesOpen} onClick={() => setNotesOpen((v) => !v)}>
               <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden><path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 3.5a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Zm1.2 9.5H8.8v-1.2h.6V10h-.6V8.8h1.8v5h.6V15Z" /></svg>
               {notesOpen ? t('podcasts.hide_about') : t('podcasts.about_show')}
             </button>
           </div>
-          {notesOpen && <p className="jx-pod-notes jx-pod-about-text">{feed.show.description}</p>}
+          {notesOpen && <p ref={aboutRef} className="jx-pod-notes jx-pod-about-text">{feed.show.description}</p>}
         </>
       )}
       {problem && <p className="jx-card">{problemText(t, problem)}</p>}
@@ -1303,6 +1306,10 @@ export function PodcastPlayer() {
   const [scrub, setScrub] = useState<number | null>(null)
   const [notesOpen, setNotesOpen] = useState(false)
   const [chaptersOpen, setChaptersOpen] = useState(false)
+  // Opened by a tap: scrolled into view, its chip row kept on screen (suite rule).
+  const chipRow = useRef<HTMLDivElement>(null)
+  const notesRef = useRevealWhenOpened<HTMLParagraphElement>(notesOpen, chipRow)
+  const chaptersRef = useRevealWhenOpened<HTMLDivElement>(chaptersOpen, chipRow)
   const jumpTo = usePodcastStore((s) => s.jumpTo)
   const chapters = useChapters(current?.id, current?.feedUrl)
   const [drawer, setDrawer] = useState(false)
@@ -1427,7 +1434,7 @@ export function PodcastPlayer() {
           </button>
         </div>
         {playError && <p className="jx-card" role="alert">{t('podcasts.play_failed')}</p>}
-        <div className="jx-pod-chiprow">
+        <div className="jx-pod-chiprow" ref={chipRow}>
           <button type="button" className="jx-pod-chip" aria-pressed={notesOpen} onClick={() => setNotesOpen((o) => !o)}>
             <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden><path d="M4 3h9a1 1 0 0 1 1 1v11.5a.5.5 0 0 1-.79.4L9 13.6l-4.21 2.3A.5.5 0 0 1 4 15.5V4a1 1 0 0 1 1-1Zm2 3a.75.75 0 0 0 0 1.5h5a.75.75 0 0 0 0-1.5H6Zm0 3a.75.75 0 0 0 0 1.5h3a.75.75 0 0 0 0-1.5H6Z" /></svg>
             {notesOpen ? t('podcasts.hide_notes') : t('podcasts.show_notes')}
@@ -1442,10 +1449,12 @@ export function PodcastPlayer() {
       </div>
 
       {chaptersOpen && chapters.length > 0 && (
-        <ChapterList chapters={chapters} at={at} onJump={jumpTo} />
+        <div ref={chaptersRef} className="self-stretch">
+          <ChapterList chapters={chapters} at={at} onJump={jumpTo} />
+        </div>
       )}
       {notesOpen && (
-        <p className="jx-pod-notes">
+        <p ref={notesRef} className="jx-pod-notes">
           {notes ? <LinkedNotes notes={notes} durationSec={duration} onJump={jumpTo} /> : t('podcasts.no_notes')}
         </p>
       )}

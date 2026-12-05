@@ -210,6 +210,15 @@ html.jx-phone.dark {
 .jx-main > :not(.jx-page):not(.jx-playing):first-child { margin-top: 12px; }
 .jx-page { display: flex; flex-direction: column; gap: 14px; padding: 16px 16px 8px; max-width: 980px; margin: 0 auto; }
 .jx-playing { padding: 8px 16px 0; }
+/* The music's Now Playing centred on the screen, as the podcast player is
+   (James, 2026-12-05: "same on music - both should follow same format"): as
+   tall as the room under the light strip (no tab bar here), its content in
+   the middle. The lyric sheet and the folded drawer are part of the column,
+   so opening either lets the page grow. */
+.jx-stage .jx-playing {
+  display: flex; flex-direction: column; justify-content: center;
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--jx-top-h) - 3px - 8px - env(safe-area-inset-bottom, 0px) - 16px);
+}
 
 .jx-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .jx-h1 { margin: 0; font-size: 30px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; }

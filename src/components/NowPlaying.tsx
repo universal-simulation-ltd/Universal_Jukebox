@@ -267,7 +267,8 @@ export default function NowPlaying() {
           // record is sized from what is left (`useDeckRoom`).
           landscape
             ? 'order-first w-[clamp(15rem,42%,24rem)] flex-none text-left'
-            : 'min-w-0 flex-1 text-center lg:text-left'
+            : // Full width standing up, so the transport in it is too (2026-12-05).
+              'w-full min-w-0 flex-1 text-center lg:w-auto lg:text-left'
         }`}
       >
         {landscape && <BackToLibrary compact />}
@@ -304,7 +305,9 @@ export default function NowPlaying() {
         )}
         {!landscape && (
           <>
-            <div className="mt-2 lg:hidden">
+            {/* Full width, so the scrubber is as long as the podcast player's
+                (James, 2026-12-05: both players "should follow same format"). */}
+            <div className="mt-2 w-full lg:hidden">
               <StageTransport />
             </div>
             {/* Desktop only, and over the album art — slate-400 here all but
