@@ -123,8 +123,20 @@
 .jx-pod-big svg { width: 34px; height: 34px; }
 .jx-pod-big[aria-busy] { opacity: 0.7; }
 .jx-pod-modes { display: flex; justify-content: center; gap: 4px; padding: 8px 0 4px; }
-.jx-pod-speeds { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 16px 20px; }
-.jx-pod-speeds .jx-chip { min-width: 64px; justify-content: center; min-height: 40px; font-size: 15px; }
+/* The speed wheel (`SpeedWheel`): a snapped column behind a band. */
+.jx-wheel { position: relative; margin: 4px 16px 24px; }
+.jx-wheel-band { position: absolute; left: 0; right: 0; border-radius: 12px; background: var(--jx-row2); pointer-events: none; }
+.jx-wheel-scroll {
+  position: relative; height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain;
+  scrollbar-width: none; -webkit-mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
+}
+.jx-wheel-scroll::-webkit-scrollbar { display: none; }
+.jx-wheel-scroll:focus-visible { outline: 2px solid var(--jx-acc); outline-offset: 2px; border-radius: 12px; }
+.jx-wheel-row {
+  display: flex; width: 100%; align-items: center; justify-content: center; scroll-snap-align: center;
+  border: 0; background: none; color: var(--jx-fg); font: inherit; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
 
 /* `.jx-row > span` is a row's text column (native.css); a picture or icon in a row is not. */
 .jx .jx-row > span.jx-pod-art.jx-pod-art, .jx .jx-row > span.jx-pod-icon.jx-pod-icon, .jx .jx-row > span.jx-pod-dl.jx-pod-dl, .jx .jx-mini-open > span.jx-pod-art.jx-pod-art {

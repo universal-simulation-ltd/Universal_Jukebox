@@ -17,7 +17,8 @@ import { hasNativeImporter, pickTextWithNativePicker } from '../lib/nativeImport
 import { canDownload } from '../lib/podcasts/downloads'
 import { fractionPlayed, isFollowing, isPlayed, newCount, shownOrder, unplayedCount, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
 import { appleLookupUrl, appleTopUrls, countryOf, looksLikeFeedUrl, normaliseFeedUrl, parseAppleSearch, parseAppleTop, pickSuggestions, type ChartShow, type FoundShow } from '../lib/podcasts/search'
-import { SPEEDS, formatSpeed } from '../lib/podcasts/speed'
+import { formatSpeed } from '../lib/podcasts/speed'
+import { SpeedWheel } from './SpeedWheel'
 import { podcastShown, refOf, usePodcastStore, type FeedProblem } from '../stores/podcastStore'
 import { usePlayerStore, currentTrack } from '../stores/playerStore'
 import { useSettingsStore } from '../stores/settingsStore'
@@ -1482,13 +1483,10 @@ export function PodcastPlayer() {
 
       {picking && (
         <BottomSheet label={t('podcasts.speed_title')} title={t('podcasts.speed_title')} onClose={() => setPicking(false)}>
-          <div className="jx-pod-speeds">
-            {SPEEDS.map((s) => (
-              <button key={s} type="button" className={`jx-chip${s === speed ? ' on' : ''}`} aria-pressed={s === speed} onClick={() => { setSpeed(s); setPicking(false) }}>
-                {formatSpeed(s, t.locale)}
-              </button>
-            ))}
-          </div>
+          {/* A wheel to spin (2026-12-05), its speed taken as it comes to rest. */}
+          {/* No `jx` wrapper: that class is a whole screen tall. The colours
+              are on the page root (`html.jx-phone`). */}
+          <SpeedWheel speed={speed} locale={t.locale} label={t('podcasts.speed_title')} onChange={setSpeed} />
         </BottomSheet>
       )}
       {machines && <DeckPicker onClose={() => setMachines(false)} />}
