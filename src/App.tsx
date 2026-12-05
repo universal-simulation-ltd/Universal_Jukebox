@@ -316,7 +316,10 @@ function WebApp() {
    * takes over. An explicit `#/albums` is still albums, so the Albums tab does
    * what its label says even for somebody who has starred Tracks.
    */
-  const view: View = route.home ? homeTab : route.view
+  // Podcasts is a phone-app tab: the website (and a phone's synced choice of
+  // it) opens the albums instead.
+  const wanted: View = route.home ? homeTab : route.view
+  const view: View = wanted === 'podcasts' ? 'albums' : wanted
   /** The list on screen — whose order and layout the options row shows and changes. */
   const listTab: ListTab = view === 'artists' ? 'artists' : view === 'tracks' ? 'tracks' : 'albums'
   /** A genre opened from the genre list — the tabs look inside it (`route.genre`). */
@@ -642,7 +645,7 @@ function WebApp() {
                       {/* Only while searching. A permanent count is a number
                           nobody asked for; during a search it is the only way
                           to know the tab you are NOT looking at has answers. */}
-                      {counts && tab.view !== 'jukebox' && tab.view !== 'mix' && (
+                      {counts && tab.view !== 'jukebox' && tab.view !== 'mix' && tab.view !== 'podcasts' && (
                         <span className="ml-1 tabular-nums opacity-70">
                           ({t.num(counts[tab.view])})
                         </span>

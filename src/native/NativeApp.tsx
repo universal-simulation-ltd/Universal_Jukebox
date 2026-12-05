@@ -44,7 +44,9 @@ import { albumsOfBigArtists, isFullAlbum, orderFrom, type LibraryOrder } from '.
 import { libraryInGenre } from '../lib/genres'
 import { matchAlbums, matchArtistNames, tabCounts } from '../lib/search'
 import { AlbumScreen, ArtistScreen, QueueScreen } from './DetailScreens'
-import { IconAlbums, IconArtists, IconBack, IconBin, IconDown, IconMix, IconShelves, IconSongs, IconTune } from './icons'
+import { IconAlbums, IconArtists, IconBack, IconBin, IconDown, IconMix, IconPodcast, IconShelves, IconSongs, IconTune } from './icons'
+import { PodcastMini, PodcastsTab, usePodcastInMini } from './PodcastScreens'
+import { usePodcastStore } from '../stores/podcastStore'
 import { MixScreen } from './MixScreen'
 import { openingTab, setTabHidden, shownTabs, withShownOrder } from '../lib/tabs'
 import { AlbumsScreen, ArtistsScreen, SongsScreen } from './LibraryScreens'
@@ -116,6 +118,10 @@ const TABS: { view: TabView; label: MessageKey; home?: MessageKey; doubleTap?: M
   { view: 'jukebox', label: 'native.tab_shelves', home: 'native.tab_home_shelves', doubleTap: 'native.tab_double_tap_shelves', nowHome: 'native.tab_now_home_shelves', Icon: IconShelves },
   // Two turntables and a crossfader (James, 2026-11-05) — `MixScreen`.
   { view: 'mix', label: 'native.tab_mix', home: 'native.tab_home_mix', doubleTap: 'native.tab_double_tap_mix', nowHome: 'native.tab_now_home_mix', Icon: IconMix },
+  // Shows to follow, an episode's place kept, speed, Up Next, downloads
+  // (James, 2026-12-05) — `PodcastScreens`. Last for anybody who already had
+  // the app (`normaliseOrder`).
+  { view: 'podcasts', label: 'native.tab_podcasts', home: 'native.tab_home_podcasts', doubleTap: 'native.tab_double_tap_podcasts', nowHome: 'native.tab_now_home_podcasts', Icon: IconPodcast },
   { view: 'settings', label: 'native.tab_tune', Icon: IconTune },
 ]
 
@@ -324,6 +330,8 @@ export default function NativeApp() {
   const playing = view === 'playing'
   // The Mix tab is its own instrument: no mini player over the decks.
   const mixing = view === 'mix'
+  // The podcast's own player is what the mini player would open.
+  const podcastPlayer = view === 'podcasts' && route.pod === 'playing'
 
   // The phone's own warm grounds, under the page as well as in it.
   useEffect(() => {
@@ -334,6 +342,13 @@ export default function NativeApp() {
   useEffect(() => {
     void hydrate()
   }, [hydrate])
+
+  // The podcast library (and, on the iPhone, whatever the engine played while
+  // the app was away) — read once, whichever tab opens.
+  useEffect(() => {
+    void usePodcastStore.getState().hydrate()
+  }, [])
+  const podcastInMini = usePodcastInMini()
 
   // A new screen opens at its top; one you go back to is as you left it.
   // ⚠️ A TAB TAP IS ALWAYS NEW, though it may travel by history (tabs step
@@ -356,8 +371,8 @@ export default function NativeApp() {
       }
       return
     }
-    if (PAGE_VIEWS.has(route.view)) window.scrollTo(0, 0)
-  }, [route.view, route.albumId, route.artist, route.article])
+    if (PAGE_VIEWS.has(route.view) || (route.view === 'podcasts' && route.pod)) window.scrollTo(0, 0)
+  }, [route.view, route.albumId, route.artist, route.article, route.pod, route.showId])
 
   useEffect(() => {
     try {
@@ -466,6 +481,8 @@ export default function NativeApp() {
           route.article ? <ArticleScreen key={route.article} id={route.article} /> : <HelpScreen />
         ) : view === 'tidy' ? (
           <div className="jx-page jx-tune"><Tidy /></div>
+        ) : view === 'podcasts' ? (
+          <PodcastsTab route={route} />
         ) : welcome ? (
           <WelcomeScreen />
         ) : view === 'queue' ? (
@@ -498,7 +515,7 @@ export default function NativeApp() {
 
       {showTabs && (
         <div className="jx-dock">
-          {!mixing && <MiniPlayer />}
+          {!mixing && !podcastPlayer && (podcastInMini ? <PodcastMini /> : <MiniPlayer />)}
           <nav ref={reorder.barRef} className="jx-tabs" aria-label="Jukebox" style={{ gridTemplateColumns: `repeat(${bar.length}, 1fr)` }}>
             {bar.map(({ view: target, label, home, doubleTap, Icon }) => (
               <button
@@ -606,8 +623,20 @@ function TopBar({ view, route }: { view: View; route: Route }) {
       </div>
     )
   }
+  if (view === 'podcasts' && route.pod === 'playing') {
+    return (
+      <div className="jx-bar">
+        <button type="button" className="jx-back" onClick={() => goBack(() => navigate({ view: 'podcasts' }))} aria-label={t('podcasts.close_player')}>
+          <IconDown />
+        </button>
+        <span className="jx-bar-title">{t('native.now_playing')}</span>
+      </div>
+    )
+  }
   const up: { label: string; to: () => void } | null =
-    view === 'queue'
+    view === 'podcasts' && route.pod
+      ? { label: t('native.tab_podcasts'), to: () => navigate({ view: 'podcasts' }) }
+      : view === 'queue'
       ? { label: t('native.now_playing'), to: () => navigate({ view: 'playing' }) }
       : view === 'album' && entryBelow()?.view === 'queue'
         ? { label: t('player.up_next'), to: () => navigate({ view: 'queue' }) }

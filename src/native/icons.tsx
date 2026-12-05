@@ -204,3 +204,76 @@ export function IconMix() {
     </svg>
   )
 }
+
+/** Podcasts: a speaker's head with the sound going out of it. */
+export function IconPodcast() {
+  return (
+    <svg {...base}>
+      <circle cx="12" cy="10" r="2.2" />
+      <path d="M12 13.5v7" />
+      <path d="M8.1 13.9a5.5 5.5 0 1 1 7.8 0" />
+      <path d="M5.3 16.7a9.5 9.5 0 1 1 13.4 0" />
+    </svg>
+  )
+}
+
+/** Back 15 seconds: an arrow turning back, the number inside. */
+export function IconBack15() {
+  return (
+    <svg {...base}>
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" />
+      <path d="M4 3.8v3.6h3.6" />
+      <text x="12" y="15.4" textAnchor="middle" fontSize="7.4" fontWeight="700" fill="currentColor" stroke="none">15</text>
+    </svg>
+  )
+}
+
+/** On 30 seconds: an arrow turning on, the number inside. */
+export function IconForward30() {
+  return (
+    <svg {...base}>
+      <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+      <path d="M20 3.8v3.6h-3.6" />
+      <text x="12" y="15.4" textAnchor="middle" fontSize="7.4" fontWeight="700" fill="currentColor" stroke="none">30</text>
+    </svg>
+  )
+}
+
+/** Download: an arrow into a tray. */
+export function IconDownload() {
+  return (
+    <svg {...base}>
+      <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />
+    </svg>
+  )
+}
+
+/** Downloaded: a tick in a tray. */
+export function IconDownloaded() {
+  return (
+    <svg {...base}>
+      <path d="m7.5 10.5 3 3 6-6.5M5 19.5h14" />
+    </svg>
+  )
+}
+
+/** Up Next: a list with a play mark. */
+export function IconQueue() {
+  return (
+    <svg {...base}>
+      <path d="M4 6h11M4 11h11M4 16h7" />
+      <path d="M15 14.5v5l4-2.5z" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** A grip to drag a row by. */
+export function IconGrip() {
+  return (
+    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden>
+      <circle cx="5.5" cy="4" r="1.2" /><circle cx="10.5" cy="4" r="1.2" />
+      <circle cx="5.5" cy="8" r="1.2" /><circle cx="10.5" cy="8" r="1.2" />
+      <circle cx="5.5" cy="12" r="1.2" /><circle cx="10.5" cy="12" r="1.2" />
+    </svg>
+  )
+}

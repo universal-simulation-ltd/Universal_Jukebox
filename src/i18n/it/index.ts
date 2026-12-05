@@ -12,5 +12,6 @@ import lyrics from './lyrics.ts'
 import about from './about.ts'
 import shelves from './shelves.ts'
 import tidy from './tidy.ts'
+import podcasts from './podcasts.ts'
 
-export const it: Draft = { common, app, native, landing, library, player, decks, settings, lyrics, about, shelves, tidy }
+export const it: Draft = { common, app, native, landing, library, player, decks, settings, lyrics, about, shelves, tidy, podcasts }

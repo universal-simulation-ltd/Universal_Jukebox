@@ -23,6 +23,7 @@ import { lockLyricsAvailable } from '../lib/lockLyrics'
 import { PRODUCT_TITLE, usePersonalTitle, useSignedIn } from '../lib/jukeboxTitle'
 import { possessive } from '../lib/personalTitle'
 import { phoneScreens } from '../native/shell'
+import { SPEED_MAX, SPEED_MIN, clampSpeed, formatSpeed } from '../lib/podcasts/speed'
 import { TabsPreference } from '../native/TabsPreference'
 import { nativeCommandLog } from '../lib/nowPlayingNative'
 import { formatPlaybackLog } from '../lib/playbackLog'
@@ -609,6 +610,36 @@ export default function Settings() {
           />
           <SavedAbout />
         </Section>
+
+        {/* The Podcasts tab's settings (phone app, 2026-12-05). Reset to
+            defaults puts them back; the shows followed and the downloads are
+            not settings and stay. */}
+        {phoneScreens() && (
+          <Section
+            title={t('podcasts.tune_title')}
+            note={t('podcasts.tune_note')}
+            summary={[formatSpeed(s.podcastSpeed, t.locale), t(s.podcastAutoDownload ? 'podcasts.summary_auto' : 'podcasts.summary_manual')].join(' · ')}
+          >
+            <Slider
+              label={t('podcasts.speed_setting')}
+              hint={t('podcasts.speed_setting_hint')}
+              value={s.podcastSpeed}
+              min={SPEED_MIN}
+              max={SPEED_MAX}
+              step={0.05}
+              format={(v) => formatSpeed(v, t.locale)}
+              onChange={(v) => s.set('podcastSpeed', clampSpeed(v))}
+            />
+            {isNativeShell() && (
+              <Toggle
+                label={t('podcasts.auto_download')}
+                hint={t('podcasts.auto_download_hint')}
+                checked={s.podcastAutoDownload}
+                onChange={(v) => s.set('podcastAutoDownload', v)}
+              />
+            )}
+          </Section>
+        )}
 
         {/* James, 2026-09-13: "an option for a notification everytime a new
             song plays, replace each notification and don't stack them". */}

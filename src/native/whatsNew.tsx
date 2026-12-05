@@ -11,6 +11,8 @@
 // sentence beside it says what is sent (the rule every online setting keeps,
 // `lib/hits.ts`). Not on iPhone / iPad release builds (`barsHits`), and not
 // when the person has removed the shelf.
+//
+// 1.1 — the Podcasts tab, as a note (the newest release is the one shown).
 
 import { WhatsNewSheet, defineWhatsNew } from '@unisim/sdk'
 import { useT } from '../i18n'
@@ -20,6 +22,16 @@ import { useThemeStore } from '../stores/themeStore'
 import { HAD_JUKEBOX_BEFORE } from './firstRun'
 
 const releases = defineWhatsNew({
+  // 1.1 — the Podcasts tab (James, 2026-12-05). A plain note, no switch: the
+  // tab is simply there, at the end of the bar for anybody who had the app.
+  '1.1': [
+    {
+      id: 'podcasts',
+      icon: '🎙️',
+      titleKey: 'podcasts.whats_new_title',
+      bodyKey: 'podcasts.whats_new_body',
+    },
+  ],
   '1.0.18': [
     {
       id: 'hits',

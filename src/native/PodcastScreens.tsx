@@ -1,0 +1,1099 @@
+// PodcastScreens.tsx — the Podcasts tab (James, 2026-12-05: "Could we add an
+// Overcast-like podcast tab to Jukebox?" … "we don't need smart speed or voice
+// boost"). The shows followed, a show's episodes, Find (Apple's directory, a
+// pasted feed, OPML), Up Next, Downloads, and the podcast's own player. The
+// state is `stores/podcastStore.ts`; the lists keep the suite's rules (swipe
+// left uncovers Remove with a few seconds' Undo, swipe right the list's second
+// action, a hold selects several).
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { BottomSheet, SwipeGroup, SwipeRow, phoneConfirm, useHoldSelect, useUndo } from '@unisim/sdk'
+import { useT } from '../i18n'
+import { navigate, type Route } from '../lib/route'
+import { clock, totalTime } from '../lib/format'
+import { haptic } from '../lib/haptics'
+import { isNativeShell } from '../lib/nativeFile'
+import { hasNativeImporter, pickTextWithNativePicker } from '../lib/nativeImport'
+import { canDownload } from '../lib/podcasts/downloads'
+import { fractionPlayed, isFollowing, isPlayed, newCount, unplayedCount, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
+import { looksLikeFeedUrl, normaliseFeedUrl, type FoundShow } from '../lib/podcasts/search'
+import { SPEEDS, formatSpeed, nextSpeed } from '../lib/podcasts/speed'
+import { podcastShown, refOf, usePodcastStore, type FeedProblem } from '../stores/podcastStore'
+import { usePlayerStore, currentTrack } from '../stores/playerStore'
+import { useSettingsStore } from '../stores/settingsStore'
+import { ModeButton } from '../components/ModeButton'
+import SleepButton from '../components/SleepButton'
+import { IconBack15, IconDownload, IconDownloaded, IconForward30, IconGrip, IconMore, IconPause, IconPlay, IconPlus, IconPodcast, IconQueue, IconSearch } from './icons'
+import './podcasts.css'
+
+type T = ReturnType<typeof useT>
+
+// ── Small pieces ─────────────────────────────────────────────────────────────
+
+/** A show's or episode's picture, from its own host. http is asked for as https (the phone refuses plain http). */
+export function Art({ src, className = '' }: { src?: string; className?: string }) {
+  const [broken, setBroken] = useState(false)
+  useEffect(() => setBroken(false), [src])
+  const url = src?.replace(/^http:\/\//i, 'https://')
+  return (
+    <span className={`jx-pod-art ${className}`} aria-hidden>
+      {url && !broken ? <img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} /> : <IconPodcast />}
+    </span>
+  )
+}
+
+function dateText(t: T, ms: number | undefined): string {
+  if (!ms) return ''
+  const d = new Date(ms)
+  const sameYear = d.getFullYear() === new Date().getFullYear()
+  try {
+    return new Intl.DateTimeFormat(t.locale, sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }).format(d)
+  } catch {
+    return d.toDateString()
+  }
+}
+
+function lengthText(sec: number | undefined): string {
+  return sec && sec > 0 ? totalTime([{ durationSec: sec }]) : ''
+}
+
+function problemText(t: T, p: FeedProblem): string {
+  switch (p) {
+    case 'blocked': return t('podcasts.problem_blocked')
+    case 'http': return t('podcasts.problem_http')
+    case 'empty': return t('podcasts.problem_empty')
+    case 'not-a-feed': return t('podcasts.problem_not_a_feed')
+    default: return t('podcasts.problem_offline')
+  }
+}
+
+/** Every episode the app knows about, by id: the feeds, Up Next and the one on now. */
+function useEpisodeIndex(): Map<string, EpisodeRef & { notes?: string }> {
+  const feeds = usePodcastStore((s) => s.feeds)
+  const lib = usePodcastStore((s) => s.lib)
+  return useMemo(() => {
+    const map = new Map<string, EpisodeRef & { notes?: string }>()
+    for (const q of lib.queue) map.set(q.id, q)
+    if (lib.current) map.set(lib.current.id, lib.current)
+    for (const f of Object.values(feeds)) for (const ep of f.episodes) map.set(ep.id, { ...refOf(ep, f.show), notes: ep.notes })
+    return map
+  }, [feeds, lib])
+}
+
+/** Pull the page down from its top to check for new episodes (this page has no search to pull for). */
+function usePullToRefresh(onRefresh: () => void, enabled = true) {
+  const [pull, setPull] = useState(0)
+  const start = useRef<{ x: number; y: number } | null>(null)
+  const pulled = useRef(0)
+  useEffect(() => {
+    if (!enabled) return
+    const down = (e: TouchEvent) => {
+      start.current = window.scrollY <= 0 && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
+      pulled.current = 0
+    }
+    const move = (e: TouchEvent) => {
+      const s = start.current
+      if (!s) return
+      const dy = e.touches[0].clientY - s.y
+      const dx = Math.abs(e.touches[0].clientX - s.x)
+      if (dy <= 0 || dx > dy || window.scrollY > 0) {
+        if (pulled.current) setPull((pulled.current = 0))
+        return
+      }
+      const next = Math.min(1, dy / 110)
+      if (next >= 1 && pulled.current < 1) haptic('tick')
+      pulled.current = next
+      setPull(next)
+    }
+    const up = () => {
+      if (pulled.current >= 1) onRefresh()
+      start.current = null
+      pulled.current = 0
+      setPull(0)
+    }
+    window.addEventListener('touchstart', down, { passive: true })
+    window.addEventListener('touchmove', move, { passive: true })
+    window.addEventListener('touchend', up)
+    window.addEventListener('touchcancel', up)
+    return () => {
+      window.removeEventListener('touchstart', down)
+      window.removeEventListener('touchmove', move)
+      window.removeEventListener('touchend', up)
+      window.removeEventListener('touchcancel', up)
+    }
+  }, [enabled, onRefresh])
+  return pull
+}
+
+function UndoToast({ text, onUndo }: { text: string; onUndo(): void }) {
+  const t = useT()
+  return (
+    <div className="jx-undo" role="status">
+      <span>{text}</span>
+      <button type="button" onClick={onUndo}>{t('common.undo')}</button>
+    </div>
+  )
+}
+
+function SelectBar({ count, children, onDone }: { count: number; children: ReactNode; onDone(): void }) {
+  const t = useT()
+  return (
+    <div className="jx-select-bar">
+      <div className="jx-pod-selbar">
+        <b>{t.plural('podcasts.selected', count)}</b>
+        <span className="jx-pod-selbar-actions">
+          {children}
+          <button type="button" className="jx-link" onClick={onDone}>{t('common.done')}</button>
+        </span>
+      </div>
+    </div>
+  )
+}
+
+// ── The tab ──────────────────────────────────────────────────────────────────
+
+export function PodcastsTab({ route }: { route: Route }) {
+  const hydrate = usePodcastStore((s) => s.hydrate)
+  const refreshAll = usePodcastStore((s) => s.refreshAll)
+  useEffect(() => {
+    void hydrate().then(() => refreshAll())
+  }, [hydrate, refreshAll])
+  switch (route.pod) {
+    case 'show':
+      return <ShowScreen key={route.showId} id={route.showId ?? ''} />
+    case 'find':
+      return <FindScreen />
+    case 'upnext':
+      return <UpNextScreen />
+    case 'downloads':
+      return <DownloadsScreen />
+    case 'playing':
+      return <PodcastPlayer />
+    default:
+      return <PodcastHome />
+  }
+}
+
+function PodcastHome() {
+  const t = useT()
+  const lib = usePodcastStore((s) => s.lib)
+  const feeds = usePodcastStore((s) => s.feeds)
+  const refreshing = usePodcastStore((s) => s.refreshing)
+  const problems = usePodcastStore((s) => s.feedProblems)
+  const downloads = usePodcastStore((s) => s.downloads)
+  const refreshAll = usePodcastStore((s) => s.refreshAll)
+  const unfollow = usePodcastStore((s) => s.unfollow)
+  const restore = usePodcastStore((s) => s.restore)
+  const markPlayed = usePodcastStore((s) => s.markPlayed)
+  const pull = usePullToRefresh(() => void refreshAll(true))
+  const undo = useUndo<{ lib: PodcastLibrary; text: string }>((x) => restore(x.lib))
+  const sel = useHoldSelect(lib.shows.map((s) => s.id), { back: false })
+  const problemCount = lib.shows.filter((s) => problems[s.feedUrl]).length
+
+  const episodesOf = (show: FollowedShow) => feeds[show.feedUrl]?.episodes ?? []
+  const allPlayed = (shows: FollowedShow[], text: string) => {
+    const before = usePodcastStore.getState().lib
+    markPlayed(shows.flatMap((s) => episodesOf(s).map((e) => e.id)), true)
+    undo.deleted({ lib: before, text })
+  }
+  const drop = (shows: FollowedShow[]) => {
+    const before = unfollow(shows.map((s) => s.feedUrl))
+    undo.deleted({ lib: before, text: t.plural('podcasts.unfollowed', shows.length) })
+  }
+  const picked = () => lib.shows.filter((s) => sel.picked.includes(s.id))
+
+  return (
+    <div className="jx-page">
+      <div className="jx-pod-pull" style={{ height: `${Math.round(pull * 44)}px`, opacity: pull }} aria-hidden>
+        {pull >= 1 ? t('podcasts.release_refresh') : t('podcasts.pull_refresh')}
+      </div>
+      <div className="jx-heading">
+        <div>
+          <h1 className="jx-h1">{t('podcasts.heading')}</h1>
+          <p className="jx-sub" aria-live="polite">
+            {refreshing ? t('podcasts.refreshing') : problemCount > 0 ? t.plural('podcasts.problems', problemCount) : t.plural('podcasts.shows_count', lib.shows.length)}
+          </p>
+        </div>
+        <span className="jx-heading-buttons">
+          <button type="button" className="jx-round" onClick={() => void refreshAll(true)} aria-label={t('podcasts.refresh')} title={t('podcasts.refresh')} disabled={refreshing}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden className={refreshing ? 'jx-pod-spin' : ''}>
+              <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />
+            </svg>
+          </button>
+          <button type="button" className="jx-round jx-shuffle" onClick={() => navigate({ view: 'podcasts', pod: 'find' })} aria-label={t('podcasts.find')} title={t('podcasts.find')}>
+            <IconPlus />
+          </button>
+        </span>
+      </div>
+
+      <ul className="jx-list">
+        <li>
+          <button type="button" className="jx-row" onClick={() => navigate({ view: 'podcasts', pod: 'upnext' })}>
+            <span className="jx-pod-icon" aria-hidden><IconQueue /></span>
+            <span>
+              <b>{t('podcasts.up_next')}</b>
+              <small>{lib.queue.length ? t.plural('podcasts.episodes', lib.queue.length) : t('podcasts.up_next_none')}</small>
+            </span>
+            <span className="jx-chev" aria-hidden>›</span>
+          </button>
+        </li>
+        {canDownload() && (
+          <li>
+            <button type="button" className="jx-row" onClick={() => navigate({ view: 'podcasts', pod: 'downloads' })}>
+              <span className="jx-pod-icon" aria-hidden><IconDownload /></span>
+              <span>
+                <b>{t('podcasts.downloads')}</b>
+                <small>{Object.keys(downloads).length ? t.plural('podcasts.episodes', Object.keys(downloads).length) : t('podcasts.downloads_none')}</small>
+              </span>
+              <span className="jx-chev" aria-hidden>›</span>
+            </button>
+          </li>
+        )}
+      </ul>
+
+      <p className="jx-label">{t('podcasts.shows')}</p>
+      {lib.shows.length === 0 ? (
+        <div className="jx-card jx-pod-empty">
+          <p>{t('podcasts.empty')}</p>
+          <button type="button" className="jx-btn primary" onClick={() => navigate({ view: 'podcasts', pod: 'find' })}>
+            <IconSearch /> {t('podcasts.find')}
+          </button>
+        </div>
+      ) : (
+        <>
+          {sel.selecting && (
+            <SelectBar count={sel.picked.length} onDone={sel.done}>
+              <button type="button" className="jx-link" disabled={!sel.picked.length} onClick={() => { allPlayed(picked(), t('podcasts.marked_played')); sel.done() }}>{t('podcasts.mark_all_played')}</button>
+              <button type="button" className="jx-link jx-pod-danger" disabled={!sel.picked.length} onClick={() => { drop(picked()); sel.done() }}>{t('podcasts.unfollow')}</button>
+            </SelectBar>
+          )}
+          <SwipeGroup>
+            <ul className="jx-list">
+              {lib.shows.map((show) => {
+                const eps = episodesOf(show)
+                const fresh = newCount(lib, show, eps)
+                const latest = eps[0]?.published
+                const problem = problems[show.feedUrl]
+                return (
+                  <li key={show.id} className={sel.selecting ? `jx-pick${sel.isSelected(show.id) ? ' on' : ''}` : undefined} onTouchStart={sel.selecting ? undefined : sel.holdStart(show.id)}>
+                    <SwipeRow
+                      id={show.id}
+                      disabled={sel.selecting}
+                      frontClassName="jx-pod-front"
+                      right={{ text: t('podcasts.unfollow'), label: t('podcasts.unfollow_named', { title: show.title }), tone: 'danger', onAction: () => drop([show]) }}
+                      left={{ text: t('podcasts.swipe_played'), label: t('podcasts.mark_all_played_named', { title: show.title }), tone: 'neutral', onAction: () => allPlayed([show], t('podcasts.marked_played')) }}
+                      focusActions={[{ label: t('podcasts.select_named', { title: show.title }), onClick: () => sel.start(show.id) }]}
+                    >
+                      <button
+                        type="button"
+                        className="jx-row"
+                        onClick={() => (sel.selecting ? sel.toggle(show.id) : navigate({ view: 'podcasts', pod: 'show', showId: show.id }))}
+                        aria-pressed={sel.selecting ? sel.isSelected(show.id) : undefined}
+                      >
+                        <Art src={show.artwork} className="jx-thumb" />
+                        <span>
+                          <b>{show.title}</b>
+                          <small>{problem ? problemText(t, problem) : [show.author, latest ? t('podcasts.latest', { date: dateText(t, latest) }) : ''].filter(Boolean).join(' · ')}</small>
+                        </span>
+                        {fresh > 0 && <i className="jx-pod-badge" aria-label={t.plural('podcasts.new_count', fresh)}>{t.num(fresh)}</i>}
+                      </button>
+                    </SwipeRow>
+                  </li>
+                )
+              })}
+            </ul>
+          </SwipeGroup>
+        </>
+      )}
+      {undo.item && <UndoToast text={undo.item.text} onUndo={() => void undo.undo()} />}
+    </div>
+  )
+}
+
+// ── One show ─────────────────────────────────────────────────────────────────
+
+function ShowScreen({ id }: { id: string }) {
+  const t = useT()
+  const lib = usePodcastStore((s) => s.lib)
+  const feeds = usePodcastStore((s) => s.feeds)
+  const refreshingFeeds = usePodcastStore((s) => s.refreshingFeeds)
+  const problems = usePodcastStore((s) => s.feedProblems)
+  const markSeen = usePodcastStore((s) => s.markSeen)
+  const followFeed = usePodcastStore((s) => s.followFeed)
+  const unfollow = usePodcastStore((s) => s.unfollow)
+  const restore = usePodcastStore((s) => s.restore)
+  const refreshFeed = usePodcastStore((s) => s.refreshFeed)
+  const followed = lib.shows.find((s) => s.id === id)
+  const feed = Object.values(feeds).find((f) => f.show.id === id)
+  const feedUrl = followed?.feedUrl ?? feed?.feedUrl
+  const [unplayedOnly, setUnplayedOnly] = useState(false)
+  const [notesOpen, setNotesOpen] = useState(false)
+  const undo = useUndo<PodcastLibrary>((before) => restore(before))
+  const pull = usePullToRefresh(() => { if (feedUrl) void refreshFeed(feedUrl) })
+
+  // Opened: what is here now is no longer "new".
+  useEffect(() => {
+    if (followed && feed) markSeen(followed.feedUrl)
+  }, [followed?.feedUrl, feed?.fetchedAt]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (feedUrl && !feed) void refreshFeed(feedUrl)
+  }, [feedUrl]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!feedUrl) return <p className="jx-empty">{t('podcasts.show_gone')}</p>
+  const title = feed?.show.title ?? followed?.title ?? feedUrl
+  const episodes = feed?.episodes ?? []
+  const shown = unplayedOnly ? episodes.filter((e) => !isPlayed(lib, e.id)) : episodes
+  const unplayed = unplayedCount(lib, episodes)
+  const problem = problems[feedUrl]
+
+  return (
+    <div className="jx-page">
+      <div className="jx-pod-pull" style={{ height: `${Math.round(pull * 44)}px`, opacity: pull }} aria-hidden>
+        {pull >= 1 ? t('podcasts.release_refresh') : t('podcasts.pull_refresh')}
+      </div>
+      <div className="jx-hero jx-pod-hero">
+        <Art src={feed?.show.artwork ?? followed?.artwork} className="jx-pod-hero-art" />
+        <h1 className="jx-h1">{title}</h1>
+        {(feed?.show.author ?? followed?.author) && <p className="jx-sub">{feed?.show.author ?? followed?.author}</p>}
+        <p className="jx-sub">{[t.plural('podcasts.episodes', episodes.length), t.plural('podcasts.unplayed_count', unplayed)].join(' · ')}</p>
+      </div>
+      <div className="jx-actions">
+        {followed ? (
+          <button
+            type="button"
+            className="jx-btn"
+            onClick={() => undo.deleted(unfollow([feedUrl]))}
+          >
+            {t('podcasts.following')}
+          </button>
+        ) : (
+          <button type="button" className="jx-btn primary" onClick={() => void followFeed(feedUrl)}>
+            <IconPlus /> {t('podcasts.follow')}
+          </button>
+        )}
+        <button type="button" className={`jx-btn${unplayedOnly ? ' primary' : ''}`} aria-pressed={unplayedOnly} onClick={() => setUnplayedOnly((v) => !v)}>
+          {t('podcasts.unplayed_only')}
+        </button>
+      </div>
+      {feed?.show.description && (
+        <button type="button" className={`jx-pod-about${notesOpen ? ' open' : ''}`} onClick={() => setNotesOpen((v) => !v)} aria-expanded={notesOpen}>
+          {feed.show.description}
+        </button>
+      )}
+      {problem && <p className="jx-card">{problemText(t, problem)}</p>}
+      {refreshingFeeds[feedUrl] && !feed && <p className="jx-empty">{t('common.loading')}</p>}
+      {feed && shown.length === 0 && <p className="jx-empty">{unplayedOnly ? t('podcasts.no_unplayed') : t('podcasts.no_episodes')}</p>}
+      <EpisodeList episodes={shown.map((e) => ({ ...refOf(e, feed!.show), notes: e.notes }))} />
+      {undo.item && <UndoToast text={t.plural('podcasts.unfollowed', 1)} onUndo={() => void undo.undo()} />}
+    </div>
+  )
+}
+
+/** Rows of episodes: tap plays, ⋯ (or a hold) opens its sheet, swipes add to Up Next and mark played. */
+function EpisodeList({ episodes, showShow = false }: { episodes: (EpisodeRef & { notes?: string })[]; showShow?: boolean }) {
+  const t = useT()
+  const lib = usePodcastStore((s) => s.lib)
+  const play = usePodcastStore((s) => s.play)
+  const queueLast = usePodcastStore((s) => s.queueLast)
+  const markPlayed = usePodcastStore((s) => s.markPlayed)
+  const downloads = usePodcastStore((s) => s.downloads)
+  const downloading = usePodcastStore((s) => s.downloading)
+  const playingId = usePodcastStore((s) => (s.player.playing ? s.player.id : null))
+  const [sheet, setSheet] = useState<(EpisodeRef & { notes?: string }) | null>(null)
+  const [limit, setLimit] = useState(60)
+  const [toast, setToast] = useState<string | null>(null)
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 2500)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+  const hold = useRef<{ timer: number; fired: boolean } | null>(null)
+  const startHold = (ep: EpisodeRef) => {
+    if (hold.current) window.clearTimeout(hold.current.timer)
+    const h = { timer: 0, fired: false }
+    h.timer = window.setTimeout(() => {
+      h.fired = true
+      haptic('tap')
+      setSheet(ep)
+    }, 450)
+    hold.current = h
+  }
+  const cancelHold = () => {
+    if (hold.current) window.clearTimeout(hold.current.timer)
+  }
+
+  return (
+    <>
+      <SwipeGroup>
+        <ul className="jx-list">
+          {episodes.slice(0, limit).map((ep) => {
+            const progress = lib.progress[ep.id]
+            const played = progress?.played === true
+            const fraction = fractionPlayed(progress, ep.durationSec)
+            const left = !played && progress && ep.durationSec ? ep.durationSec - progress.sec : 0
+            const dl = downloading[ep.id]
+            const queued = lib.queue.some((q) => q.id === ep.id)
+            return (
+              <li key={ep.id} className={played ? 'jx-pod-played' : undefined}>
+                <SwipeRow
+                  id={ep.id}
+                  frontClassName="jx-pod-front"
+                  right={{ text: t('podcasts.swipe_queue'), label: t('podcasts.play_last_named', { title: ep.title }), tone: 'accent', onAction: () => { queueLast(ep); setToast(t('podcasts.added_last')) } }}
+                  left={{ text: played ? t('podcasts.swipe_unplayed') : t('podcasts.swipe_played'), label: t(played ? 'podcasts.mark_unplayed' : 'podcasts.mark_played'), tone: 'neutral', onAction: () => markPlayed([ep.id], !played) }}
+                >
+                  <div className="jx-pod-ep">
+                    <button
+                      type="button"
+                      className={`jx-row${playingId === ep.id ? ' on' : ''}`}
+                      onClick={() => {
+                        if (hold.current?.fired) return void (hold.current = null)
+                        void play(ep)
+                      }}
+                      onPointerDown={(e) => { if (e.pointerType !== 'mouse') startHold(ep) }}
+                      onPointerUp={cancelHold}
+                      onPointerLeave={cancelHold}
+                      onPointerCancel={cancelHold}
+                      onContextMenu={(e) => { e.preventDefault(); setSheet(ep) }}
+                    >
+                      {showShow && <Art src={ep.artwork} className="jx-thumb" />}
+                      <span>
+                        <b>{ep.title}</b>
+                        <small>
+                          {[
+                            showShow ? ep.showTitle : '',
+                            dateText(t, ep.published),
+                            played ? t('podcasts.played') : left > 0 ? t('podcasts.left', { time: lengthText(left) }) : lengthText(ep.durationSec),
+                            queued ? t('podcasts.up_next') : '',
+                          ].filter(Boolean).join(' · ')}
+                        </small>
+                        {fraction > 0 && fraction < 1 && <i className="jx-pod-progress" style={{ ['--p' as string]: fraction }} aria-hidden />}
+                      </span>
+                      {dl !== undefined ? (
+                        <span className="jx-pod-dl busy" aria-label={dl >= 0 ? t('podcasts.downloading', { percent: t.num(Math.round(dl * 100)) }) : t('podcasts.downloading_unknown')}>
+                          <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity=".25" strokeWidth="2.4" /><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeDasharray={`${Math.max(0.06, dl) * 56.5} 56.5`} transform="rotate(-90 12 12)" /></svg>
+                        </span>
+                      ) : downloads[ep.id] ? (
+                        <span className="jx-pod-dl" aria-label={t('podcasts.downloaded')}><IconDownloaded /></span>
+                      ) : null}
+                    </button>
+                    <button type="button" className="jx-more" onClick={() => setSheet(ep)} aria-label={t('podcasts.episode_options', { title: ep.title })}>
+                      <IconMore />
+                    </button>
+                  </div>
+                </SwipeRow>
+              </li>
+            )
+          })}
+        </ul>
+      </SwipeGroup>
+      {episodes.length > limit && (
+        <button type="button" className="jx-btn" onClick={() => setLimit((n) => n + 60)}>
+          {t.plural('native.show_more', Math.min(60, episodes.length - limit))}
+        </button>
+      )}
+      {sheet && <EpisodeSheet ep={sheet} onClose={() => setSheet(null)} />}
+      {toast && <div className="jx-undo" role="status"><span>{toast}</span></div>}
+    </>
+  )
+}
+
+function EpisodeSheet({ ep, onClose }: { ep: EpisodeRef & { notes?: string }; onClose(): void }) {
+  const t = useT()
+  const lib = usePodcastStore((s) => s.lib)
+  const play = usePodcastStore((s) => s.play)
+  const queueNext = usePodcastStore((s) => s.queueNext)
+  const queueLast = usePodcastStore((s) => s.queueLast)
+  const unqueue = usePodcastStore((s) => s.unqueue)
+  const markPlayed = usePodcastStore((s) => s.markPlayed)
+  const download = usePodcastStore((s) => s.download)
+  const deleteDownloads = usePodcastStore((s) => s.deleteDownloads)
+  const downloaded = usePodcastStore((s) => !!s.downloads[ep.id])
+  const busy = usePodcastStore((s) => s.downloading[ep.id] !== undefined)
+  const failed = usePodcastStore((s) => s.downloadFailed[ep.id] === true)
+  const played = isPlayed(lib, ep.id)
+  const queued = lib.queue.some((q) => q.id === ep.id)
+  const started = (lib.progress[ep.id]?.sec ?? 0) > 0 && !played
+  const isCurrent = lib.current?.id === ep.id
+  const act = (fn: () => void) => () => {
+    fn()
+    onClose()
+  }
+  return (
+    <BottomSheet label={ep.title} title={<span className="jx-pod-sheet-title">{ep.title}<small>{[ep.showTitle, dateText(t, ep.published), lengthText(ep.durationSec)].filter(Boolean).join(' · ')}</small></span>} onClose={onClose}>
+      <div className="jx-pod-sheet">
+        <button type="button" className="jx-btn primary" onClick={act(() => { void play(ep); navigate({ view: 'podcasts', pod: 'playing' }) })}>
+          <IconPlay /> {started ? t('podcasts.resume') : t('common.play')}
+        </button>
+        {!isCurrent && (
+          <div className="jx-actions">
+            <button type="button" className="jx-btn" onClick={act(() => queueNext(ep))}>{t('podcasts.play_next')}</button>
+            {queued ? (
+              <button type="button" className="jx-btn" onClick={act(() => unqueue([ep.id]))}>{t('podcasts.remove_from_queue')}</button>
+            ) : (
+              <button type="button" className="jx-btn" onClick={act(() => queueLast(ep))}>{t('podcasts.play_last')}</button>
+            )}
+          </div>
+        )}
+        <div className="jx-actions">
+          <button type="button" className="jx-btn" onClick={act(() => markPlayed([ep.id], !played))}>{t(played ? 'podcasts.mark_unplayed' : 'podcasts.mark_played')}</button>
+          {canDownload() && (
+            downloaded ? (
+              <button type="button" className="jx-btn" onClick={act(() => void deleteDownloads([ep.id]))}>{t('podcasts.delete_download')}</button>
+            ) : (
+              <button type="button" className="jx-btn" disabled={busy} onClick={act(() => void download(ep))}>
+                <IconDownload /> {busy ? t('podcasts.downloading_unknown') : t('podcasts.download')}
+              </button>
+            )
+          )}
+        </div>
+        {failed && <p className="jx-fine">{t('podcasts.download_failed')}</p>}
+        <p className="jx-label">{t('podcasts.show_notes')}</p>
+        <p className="jx-pod-notes">{ep.notes || t('podcasts.no_notes')}</p>
+      </div>
+    </BottomSheet>
+  )
+}
+
+// ── Find ─────────────────────────────────────────────────────────────────────
+
+function FindScreen() {
+  const t = useT()
+  const search = usePodcastStore((s) => s.search)
+  const followFeed = usePodcastStore((s) => s.followFeed)
+  const importOpml = usePodcastStore((s) => s.importOpml)
+  const exportOpml = usePodcastStore((s) => s.exportOpml)
+  const lib = usePodcastStore((s) => s.lib)
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState<FoundShow[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+  const [adding, setAdding] = useState<Record<string, boolean>>({})
+  const input = useRef<HTMLInputElement>(null)
+  const isUrl = looksLikeFeedUrl(query)
+
+  const add = async (feedUrl: string, hint?: Partial<Pick<FoundShow, 'title' | 'author' | 'artwork'>>) => {
+    setAdding((a) => ({ ...a, [feedUrl]: true }))
+    const problem = await followFeed(feedUrl, hint)
+    setAdding((a) => {
+      const next = { ...a }
+      delete next[feedUrl]
+      return next
+    })
+    setMessage(problem ? problemText(t, problem) : t('podcasts.followed', { title: usePodcastStore.getState().lib.shows.find((s) => s.feedUrl === feedUrl)?.title ?? hint?.title ?? feedUrl }))
+    if (!problem) haptic('tap')
+  }
+
+  const submit = async () => {
+    const q = query.trim()
+    if (!q) return
+    input.current?.blur()
+    setMessage(null)
+    if (isUrl) return void add(normaliseFeedUrl(q))
+    setBusy(true)
+    try {
+      setResults(await search(q))
+    } catch {
+      setResults(null)
+      setMessage(t('podcasts.search_failed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const fromFile = async (text: string) => {
+    setMessage(t('podcasts.importing'))
+    const { added, failed } = await importOpml(text)
+    if (added === 0 && failed === 0) return setMessage(t('podcasts.not_opml'))
+    setMessage([t.plural('podcasts.imported', added), failed ? t.plural('podcasts.import_failed', failed) : ''].filter(Boolean).join(' '))
+  }
+
+  const pickOpml = async () => {
+    if (hasNativeImporter()) {
+      const file = await pickTextWithNativePicker().catch(() => null)
+      if (file) void fromFile(file.text)
+    }
+  }
+
+  const save = async () => {
+    const text = exportOpml()
+    const name = 'Universal Jukebox podcasts.opml'
+    if (isNativeShell()) {
+      const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
+      await Filesystem.writeFile({ path: name, data: text, directory: Directory.Documents, encoding: Encoding.UTF8 })
+      setMessage(t('settings.saved_native', { name }))
+      return
+    }
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/x-opml' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    setMessage(t('settings.saved', { name }))
+  }
+
+  return (
+    <div className="jx-page">
+      <h1 className="jx-h1">{t('podcasts.find')}</h1>
+      <form
+        className="jx-search"
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
+      >
+        <IconSearch />
+        <input
+          ref={input}
+          type="search"
+          enterKeyHint={isUrl ? 'go' : 'search'}
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('podcasts.search_placeholder')}
+          aria-label={t('podcasts.search_label')}
+        />
+      </form>
+      {query.trim() && (
+        <button type="button" className="jx-btn primary" onClick={() => void submit()} disabled={busy || !!adding[normaliseFeedUrl(query)]}>
+          {isUrl ? <><IconPlus /> {t('podcasts.follow_feed')}</> : <><IconSearch /> {busy ? t('podcasts.searching') : t('common.search')}</>}
+        </button>
+      )}
+      <p className="jx-fine">{t('podcasts.search_note')}</p>
+      {message && <p className="jx-card" role="status">{message}</p>}
+      {results && results.length === 0 && <p className="jx-empty">{t('podcasts.no_results', { query: query.trim() })}</p>}
+      {results && results.length > 0 && (
+        <ul className="jx-list">
+          {results.map((r) => {
+            const on = isFollowing(lib, r.feedUrl)
+            return (
+              <li key={r.feedUrl}>
+                <div className="jx-pod-ep">
+                  <button
+                    type="button"
+                    className="jx-row"
+                    onClick={() => (on ? navigate({ view: 'podcasts', pod: 'show', showId: lib.shows.find((s) => s.feedUrl === r.feedUrl)!.id }) : void add(r.feedUrl, r))}
+                  >
+                    <Art src={r.artwork} className="jx-thumb" />
+                    <span>
+                      <b>{r.title}</b>
+                      <small>{[r.author, r.genre].filter(Boolean).join(' · ')}</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`jx-pod-follow${on ? ' on' : ''}`}
+                    disabled={on || !!adding[r.feedUrl]}
+                    onClick={() => void add(r.feedUrl, r)}
+                    aria-label={on ? t('podcasts.following') : t('podcasts.follow_named', { title: r.title })}
+                  >
+                    {on ? t('podcasts.following') : adding[r.feedUrl] ? '…' : t('podcasts.follow')}
+                  </button>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <p className="jx-label">{t('podcasts.opml_title')}</p>
+      <p className="jx-sub">{t('podcasts.opml_note')}</p>
+      <div className="jx-actions">
+        {hasNativeImporter() ? (
+          <button type="button" className="jx-btn" onClick={() => void pickOpml()}>{t('podcasts.import_opml')}</button>
+        ) : (
+          <label className="jx-btn">
+            {t('podcasts.import_opml')}
+            <input
+              type="file"
+              accept=".opml,.xml,text/xml,text/x-opml,application/xml"
+              className="jx-sr"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = ''
+                if (file) void file.text().then(fromFile)
+              }}
+            />
+          </label>
+        )}
+        <button type="button" className="jx-btn" disabled={lib.shows.length === 0} onClick={() => void save()}>{t('podcasts.export_opml')}</button>
+      </div>
+    </div>
+  )
+}
+
+// ── Up Next ──────────────────────────────────────────────────────────────────
+
+function UpNextScreen() {
+  const t = useT()
+  const lib = usePodcastStore((s) => s.lib)
+  const restore = usePodcastStore((s) => s.restore)
+  const unqueue = usePodcastStore((s) => s.unqueue)
+  const queueNext = usePodcastStore((s) => s.queueNext)
+  const moveQueued = usePodcastStore((s) => s.moveQueued)
+  const play = usePodcastStore((s) => s.play)
+  const undo = useUndo<{ lib: PodcastLibrary; text: string }>((x) => restore(x.lib))
+  const sel = useHoldSelect(lib.queue.map((q) => q.id), { back: false })
+  const [drag, setDrag] = useState<{ id: string; from: number; dy: number } | null>(null)
+  const rowH = useRef(64)
+  const list = useRef<HTMLUListElement>(null)
+
+  const remove = (ids: string[]) => {
+    const before = usePodcastStore.getState().lib
+    unqueue(ids)
+    undo.deleted({ lib: before, text: t.plural('podcasts.removed', ids.length) })
+  }
+
+  const target = drag ? Math.max(0, Math.min(lib.queue.length - 1, drag.from + Math.round(drag.dy / rowH.current))) : -1
+
+  const gripProps = (id: string, index: number) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      if (sel.selecting) return
+      e.preventDefault()
+      ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+      const li = (e.currentTarget as HTMLElement).closest('li')
+      if (li) rowH.current = li.getBoundingClientRect().height || 64
+      const startY = e.clientY
+      haptic('thunk')
+      setDrag({ id, from: index, dy: 0 })
+      const move = (ev: PointerEvent) => setDrag((d) => (d ? { ...d, dy: ev.clientY - startY } : d))
+      const up = (ev: PointerEvent) => {
+        window.removeEventListener('pointermove', move)
+        window.removeEventListener('pointerup', up)
+        window.removeEventListener('pointercancel', up)
+        const to = Math.max(0, Math.min(lib.queue.length - 1, index + Math.round((ev.clientY - startY) / rowH.current)))
+        if (to !== index) moveQueued(id, to)
+        setDrag(null)
+      }
+      window.addEventListener('pointermove', move)
+      window.addEventListener('pointerup', up)
+      window.addEventListener('pointercancel', up)
+    },
+  })
+
+  return (
+    <div className="jx-page">
+      <div className="jx-hero">
+        <h1 className="jx-h1">{t('podcasts.up_next')}</h1>
+        <p className="jx-sub">{lib.queue.length ? [t.plural('podcasts.episodes', lib.queue.length), totalTime(lib.queue)].filter(Boolean).join(' · ') : t('podcasts.up_next_none')}</p>
+      </div>
+      {lib.current && (
+        <>
+          <p className="jx-label">{t('podcasts.now_on')}</p>
+          <button type="button" className="jx-row jx-pod-now" onClick={() => navigate({ view: 'podcasts', pod: 'playing' })}>
+            <Art src={lib.current.artwork} className="jx-thumb" />
+            <span>
+              <b>{lib.current.title}</b>
+              <small>{lib.current.showTitle}</small>
+            </span>
+          </button>
+        </>
+      )}
+      {lib.queue.length === 0 ? (
+        <p className="jx-empty">{t('podcasts.up_next_empty')}</p>
+      ) : (
+        <>
+          <p className="jx-label">{t('podcasts.then')}</p>
+          {sel.selecting && (
+            <SelectBar count={sel.picked.length} onDone={sel.done}>
+              <button type="button" className="jx-link" disabled={!sel.picked.length} onClick={() => { [...sel.picked].reverse().forEach((id) => { const q = lib.queue.find((x) => x.id === id); if (q) queueNext(q) }); sel.done() }}>{t('podcasts.move_top')}</button>
+              <button type="button" className="jx-link jx-pod-danger" disabled={!sel.picked.length} onClick={() => { remove(sel.picked); sel.done() }}>{t('common.remove')}</button>
+            </SelectBar>
+          )}
+          <SwipeGroup>
+            <ul className="jx-list" ref={list}>
+              {lib.queue.map((q, i) => {
+                const lifted = drag?.id === q.id
+                // The others make room for the one being dragged.
+                const shift = drag && !lifted ? (i > drag.from && i <= target ? -1 : i < drag.from && i >= target ? 1 : 0) : 0
+                return (
+                  <li
+                    key={q.id}
+                    className={`${sel.selecting ? `jx-pick${sel.isSelected(q.id) ? ' on' : ''}` : ''}${lifted ? ' jx-pod-lifted' : ''}`}
+                    style={lifted ? { transform: `translateY(${drag!.dy}px)` } : shift ? { transform: `translateY(${shift * rowH.current}px)` } : undefined}
+                    onTouchStart={sel.selecting || drag ? undefined : sel.holdStart(q.id)}
+                  >
+                    <SwipeRow
+                      id={q.id}
+                      disabled={sel.selecting || !!drag}
+                      frontClassName="jx-pod-front"
+                      right={{ text: t('common.remove'), label: t('podcasts.remove_named', { title: q.title }), tone: 'danger', onAction: () => remove([q.id]) }}
+                      left={{ text: t('podcasts.move_top'), label: t('podcasts.move_top_named', { title: q.title }), tone: 'accent', onAction: () => queueNext(q) }}
+                      focusActions={[{ label: t('podcasts.select_named', { title: q.title }), onClick: () => sel.start(q.id) }]}
+                    >
+                      <div className="jx-pod-ep">
+                        <button type="button" className="jx-row" onClick={() => (sel.selecting ? sel.toggle(q.id) : void play(q))}>
+                          <Art src={q.artwork} className="jx-thumb" />
+                          <span>
+                            <b>{q.title}</b>
+                            <small>{[q.showTitle, lengthText(q.durationSec)].filter(Boolean).join(' · ')}</small>
+                          </span>
+                        </button>
+                        <span className="jx-pod-grip" {...gripProps(q.id, i)} aria-hidden>
+                          <IconGrip />
+                        </span>
+                        <span className="jx-sr">
+                          <button type="button" disabled={i === 0} onClick={() => moveQueued(q.id, i - 1)}>{t('podcasts.move_up_named', { title: q.title })}</button>
+                          <button type="button" disabled={i === lib.queue.length - 1} onClick={() => moveQueued(q.id, i + 1)}>{t('podcasts.move_down_named', { title: q.title })}</button>
+                        </span>
+                      </div>
+                    </SwipeRow>
+                  </li>
+                )
+              })}
+            </ul>
+          </SwipeGroup>
+          <p className="jx-fine">{t('podcasts.reorder_hint')}</p>
+        </>
+      )}
+      {undo.item && <UndoToast text={undo.item.text} onUndo={() => void undo.undo()} />}
+    </div>
+  )
+}
+
+// ── Downloads ────────────────────────────────────────────────────────────────
+
+function DownloadsScreen() {
+  const t = useT()
+  const downloads = usePodcastStore((s) => s.downloads)
+  const lib = usePodcastStore((s) => s.lib)
+  const deleteDownloads = usePodcastStore((s) => s.deleteDownloads)
+  const deletePlayed = usePodcastStore((s) => s.deletePlayedDownloads)
+  const index = useEpisodeIndex()
+  // A file deleted for real only once its Undo has gone.
+  const [pending, setPending] = useState<string[]>([])
+  const undo = useUndo<string[]>((ids) => setPending((p) => p.filter((id) => !ids.includes(id))))
+  useEffect(() => {
+    if (undo.item || pending.length === 0) return
+    void deleteDownloads(pending)
+    setPending([])
+  }, [undo.item]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { if (pending.length) void usePodcastStore.getState().deleteDownloads(pending) }, [pending])
+  const ids = Object.keys(downloads)
+    .filter((id) => !pending.includes(id))
+    .sort((a, b) => downloads[b].at - downloads[a].at)
+  const sel = useHoldSelect(ids, { back: false })
+  const [note, setNote] = useState<string | null>(null)
+  const playedCount = ids.filter((id) => isPlayed(lib, id)).length
+  const drop = (gone: string[]) => {
+    setPending((p) => [...p, ...gone])
+    undo.deleted(gone)
+  }
+  const episodes = ids.map((id) => index.get(id)).filter((e): e is EpisodeRef & { notes?: string } => !!e)
+
+  return (
+    <div className="jx-page">
+      <div className="jx-hero">
+        <h1 className="jx-h1">{t('podcasts.downloads')}</h1>
+        <p className="jx-sub">{ids.length ? t.plural('podcasts.episodes', ids.length) : t('podcasts.downloads_none')}</p>
+      </div>
+      {playedCount > 0 && (
+        <button
+          type="button"
+          className="jx-btn"
+          onClick={async () => {
+            const ok = await phoneConfirm({ message: t('podcasts.delete_played_confirm'), confirmLabel: t('common.delete'), danger: true })
+            if (!ok) return
+            const n = await deletePlayed()
+            setNote(t.plural('podcasts.deleted_downloads', n))
+          }}
+        >
+          {t('podcasts.delete_played_downloads')}
+        </button>
+      )}
+      {note && <p className="jx-card" role="status">{note}</p>}
+      {ids.length === 0 && <p className="jx-empty">{t('podcasts.downloads_empty')}</p>}
+      {sel.selecting && (
+        <SelectBar count={sel.picked.length} onDone={sel.done}>
+          <button type="button" className="jx-link jx-pod-danger" disabled={!sel.picked.length} onClick={() => { drop(sel.picked); sel.done() }}>{t('common.delete')}</button>
+        </SelectBar>
+      )}
+      <DownloadRows episodes={episodes} sel={sel} onDelete={drop} />
+      {undo.item && <UndoToast text={t.plural('podcasts.deleted_downloads', undo.item.length)} onUndo={() => void undo.undo()} />}
+    </div>
+  )
+}
+
+function DownloadRows({ episodes, sel, onDelete }: { episodes: (EpisodeRef & { notes?: string })[]; sel: ReturnType<typeof useHoldSelect>; onDelete(ids: string[]): void }) {
+  const t = useT()
+  const lib = usePodcastStore((s) => s.lib)
+  const play = usePodcastStore((s) => s.play)
+  const markPlayed = usePodcastStore((s) => s.markPlayed)
+  return (
+    <SwipeGroup>
+      <ul className="jx-list">
+        {episodes.map((ep) => {
+          const played = isPlayed(lib, ep.id)
+          return (
+            <li key={ep.id} className={`${sel.selecting ? `jx-pick${sel.isSelected(ep.id) ? ' on' : ''}` : ''}${played ? ' jx-pod-played' : ''}`} onTouchStart={sel.selecting ? undefined : sel.holdStart(ep.id)}>
+              <SwipeRow
+                id={ep.id}
+                disabled={sel.selecting}
+                frontClassName="jx-pod-front"
+                right={{ text: t('common.delete'), label: t('podcasts.delete_download_named', { title: ep.title }), tone: 'danger', onAction: () => onDelete([ep.id]) }}
+                left={{ text: played ? t('podcasts.swipe_unplayed') : t('podcasts.swipe_played'), label: t(played ? 'podcasts.mark_unplayed' : 'podcasts.mark_played'), tone: 'neutral', onAction: () => markPlayed([ep.id], !played) }}
+                focusActions={[{ label: t('podcasts.select_named', { title: ep.title }), onClick: () => sel.start(ep.id) }]}
+              >
+                <button type="button" className="jx-row" onClick={() => (sel.selecting ? sel.toggle(ep.id) : void play(ep))}>
+                  <Art src={ep.artwork} className="jx-thumb" />
+                  <span>
+                    <b>{ep.title}</b>
+                    <small>{[ep.showTitle, played ? t('podcasts.played') : lengthText(ep.durationSec)].filter(Boolean).join(' · ')}</small>
+                  </span>
+                </button>
+              </SwipeRow>
+            </li>
+          )
+        })}
+      </ul>
+    </SwipeGroup>
+  )
+}
+
+// ── The player ───────────────────────────────────────────────────────────────
+
+export function PodcastPlayer() {
+  const t = useT()
+  const current = usePodcastStore((s) => s.lib.current)
+  const player = usePodcastStore((s) => s.player)
+  const playError = usePodcastStore((s) => s.playError)
+  const queueLength = usePodcastStore((s) => s.lib.queue.length)
+  const toggle = usePodcastStore((s) => s.toggle)
+  const skip = usePodcastStore((s) => s.skip)
+  const seek = usePodcastStore((s) => s.seek)
+  const setSpeed = usePodcastStore((s) => s.setSpeed)
+  const markPlayed = usePodcastStore((s) => s.markPlayed)
+  const progress = usePodcastStore((s) => (current ? s.lib.progress[current.id] : undefined))
+  const speed = useSettingsStore((s) => s.podcastSpeed)
+  const index = useEpisodeIndex()
+  const [picking, setPicking] = useState(false)
+  const [scrub, setScrub] = useState<number | null>(null)
+
+  if (!current) return <p className="jx-empty">{t('podcasts.nothing_playing')}</p>
+  const loaded = player.id === current.id
+  const duration = loaded && player.durationSec > 0 ? player.durationSec : current.durationSec ?? 0
+  const at = scrub ?? (loaded ? player.currentSec : progress?.sec ?? 0)
+  const notes = index.get(current.id)?.notes
+  const playing = loaded && player.playing
+  const played = progress?.played === true
+
+  return (
+    <div className="jx-page jx-pod-player">
+      <Art src={current.artwork} className="jx-pod-player-art" />
+      <div className="jx-pod-player-titles">
+        <h1>{current.title}</h1>
+        <button type="button" className="jx-link center" onClick={() => {
+          const id = usePodcastStore.getState().lib.shows.find((s) => s.feedUrl === current.feedUrl)?.id
+          if (id) navigate({ view: 'podcasts', pod: 'show', showId: id })
+        }}>{current.showTitle}</button>
+      </div>
+      <div className="jx-pod-scrub">
+        <input
+          type="range"
+          min={0}
+          max={Math.max(1, duration)}
+          step={1}
+          value={Math.min(at, Math.max(1, duration))}
+          disabled={!duration}
+          onChange={(e) => setScrub(Number(e.target.value))}
+          onPointerUp={() => { if (scrub !== null) { seek(scrub); setScrub(null) } }}
+          onKeyUp={() => { if (scrub !== null) { seek(scrub); setScrub(null) } }}
+          onBlur={() => { if (scrub !== null) { seek(scrub); setScrub(null) } }}
+          aria-label={t('podcasts.position')}
+          aria-valuetext={t('podcasts.position_of', { at: clock(at), length: duration ? clock(duration) : '' })}
+          style={{ ['--p' as string]: duration ? Math.min(1, at / duration) : 0 }}
+        />
+        <span className="jx-pod-times" aria-hidden>
+          <span>{clock(at)}</span>
+          <span>{duration ? `−${clock(Math.max(0, duration - at))}` : ''}</span>
+        </span>
+      </div>
+      <div className="jx-pod-controls">
+        <button type="button" className="jx-pod-skip" onClick={() => (loaded ? skip(-15) : seek(Math.max(0, at - 15)))} aria-label={t('podcasts.back15')}>
+          <IconBack15 />
+        </button>
+        <button type="button" className="jx-pod-big" onClick={toggle} aria-label={playing ? t('common.pause') : t('common.play')} aria-busy={(loaded && player.loading) || undefined}>
+          {playing ? <IconPause /> : <IconPlay />}
+        </button>
+        <button type="button" className="jx-pod-skip" onClick={() => (loaded ? skip(30) : undefined)} aria-label={t('podcasts.forward30')} disabled={!loaded}>
+          <IconForward30 />
+        </button>
+      </div>
+      {playError && <p className="jx-card" role="alert">{t('podcasts.play_failed')}</p>}
+      <div className="jx-pod-modes">
+        <ModeButton
+          label={formatSpeed(speed, t.locale)}
+          on={speed !== 1}
+          ariaLabel={t('podcasts.speed_aria', { speed: formatSpeed(speed, t.locale) })}
+          onClick={() => setSpeed(nextSpeed(speed))}
+          onLongPress={() => setPicking(true)}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4.5 16a8 8 0 1 1 15 0" /><path d="m12 15 4-5" /></svg>
+        </ModeButton>
+        <SleepButton />
+        <ModeButton label={t('podcasts.up_next')} ariaLabel={t.plural('podcasts.up_next_aria', queueLength)} onClick={() => navigate({ view: 'podcasts', pod: 'upnext' })}>
+          <IconQueue />
+        </ModeButton>
+        <ModeButton label={played ? t('podcasts.swipe_unplayed') : t('podcasts.swipe_played')} on={played} ariaLabel={t(played ? 'podcasts.mark_unplayed' : 'podcasts.mark_played')} onClick={() => markPlayed([current.id], !played)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+        </ModeButton>
+      </div>
+      <p className="jx-label">{t('podcasts.show_notes')}</p>
+      <p className="jx-pod-notes">{notes || t('podcasts.no_notes')}</p>
+      {picking && (
+        <BottomSheet label={t('podcasts.speed_title')} title={t('podcasts.speed_title')} onClose={() => setPicking(false)}>
+          <div className="jx-pod-speeds">
+            {SPEEDS.map((s) => (
+              <button key={s} type="button" className={`jx-chip${s === speed ? ' on' : ''}`} aria-pressed={s === speed} onClick={() => { setSpeed(s); setPicking(false) }}>
+                {formatSpeed(s, t.locale)}
+              </button>
+            ))}
+          </div>
+        </BottomSheet>
+      )}
+    </div>
+  )
+}
+
+/** What's playing, docked above the tab bar, when it is a podcast. */
+export function PodcastMini() {
+  const t = useT()
+  const current = usePodcastStore((s) => s.lib.current)
+  const player = usePodcastStore((s) => s.player)
+  const toggle = usePodcastStore((s) => s.toggle)
+  const skip = usePodcastStore((s) => s.skip)
+  const progress = usePodcastStore((s) => (current ? s.lib.progress[current.id] : undefined))
+  if (!current) return null
+  const loaded = player.id === current.id
+  const duration = loaded && player.durationSec > 0 ? player.durationSec : current.durationSec ?? 0
+  const at = loaded ? player.currentSec : progress?.sec ?? 0
+  const playing = loaded && player.playing
+  return (
+    <div className="jx-mini">
+      <div className="jx-mini-line" style={{ transform: `scaleX(${duration ? Math.min(1, at / duration) : 0})` }} aria-hidden />
+      <button type="button" className="jx-mini-open" onClick={() => navigate({ view: 'podcasts', pod: 'playing' })} aria-label={t('podcasts.open_player', { title: current.title })}>
+        <Art src={current.artwork} className="jx-mini-cover" />
+        <span>
+          <b>{current.title}</b>
+          <small>{current.showTitle}</small>
+        </span>
+      </button>
+      <button type="button" className="jx-mini-btn" onClick={toggle} aria-label={playing ? t('common.pause') : t('common.play')} aria-busy={(loaded && player.loading) || undefined}>
+        {playing ? <IconPause /> : <IconPlay />}
+      </button>
+      <button type="button" className="jx-mini-btn" onClick={() => skip(30)} disabled={!loaded} aria-label={t('podcasts.forward30')}>
+        <IconForward30 />
+      </button>
+    </div>
+  )
+}
+
+/** The mini player's choice: the podcast while it is the thing playing (or last started). */
+export function usePodcastInMini(): boolean {
+  const musicTrack = usePlayerStore((s) => !!currentTrack(s))
+  return usePodcastStore((s) => podcastShown(s, musicTrack))
+}

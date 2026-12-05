@@ -9,6 +9,7 @@ const NAME: Record<HomeTab, MessageKey> = {
   tracks: 'native.tab_tracks',
   jukebox: 'native.tab_shelves',
   mix: 'native.tab_mix',
+  podcasts: 'native.tab_podcasts',
 }
 
 const button = 'h-10 w-10 shrink-0 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800'

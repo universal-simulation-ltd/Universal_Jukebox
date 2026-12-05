@@ -1,0 +1,542 @@
+// The Podcasts tab's state (phone app; James, 2026-12-05: "Could we add an
+// Overcast-like podcast tab to Jukebox?"). What is followed, played and queued
+// is ONE document (`lib/podcasts/library.ts`), saved on this device under
+// `LIBRARY_KEY` so a later sign-in can sync it whole. The feeds' episodes are a
+// cache (`podcasts/cache.ts`), the downloads a list of files on this phone
+// (`podcasts/downloads.ts`), the sound a player of its own
+// (`podcasts/player.ts`).
+//
+// ⚠️ THE MUSIC IS NOT TOUCHED. Podcasts are never in the library, the queue,
+// shuffle, crossfade, BPM sync or Mix. The one meeting point: starting a
+// podcast pauses the music, and music starting pauses the podcast (and takes
+// the lock screen back).
+//
+// Nothing is sent anywhere but the feeds' own hosts (to read a feed, stream or
+// download an episode, show its picture) and Apple's search.
+
+import { create } from 'zustand'
+import * as audio from '../lib/audio'
+import { usePlayerStore } from './playerStore'
+import { useSettingsStore } from './settingsStore'
+import { useSleepStore } from './sleepStore'
+import { clampSpeed } from '../lib/podcasts/speed'
+import { FeedError, parseFeed, showId, type FeedEpisode, type FeedShow } from '../lib/podcasts/rss'
+import { buildOpml, parseOpml } from '../lib/podcasts/opml'
+import { NetError, getJson, getText } from '../lib/podcasts/net'
+import { appleSearchUrl, countryOf, parseAppleSearch, type FoundShow } from '../lib/podcasts/search'
+import { deleteFeeds, loadFeeds, saveFeed, type CachedFeed } from '../lib/podcasts/cache'
+import {
+  canDownload,
+  deleteDownload,
+  downloadEpisode,
+  fileUri,
+  readDownloads,
+  writeDownloads,
+  type Downloads,
+} from '../lib/podcasts/downloads'
+import {
+  LIBRARY_KEY,
+  emptyLibrary,
+  follow as followShow,
+  isPlayed,
+  markPlayed as markLib,
+  moveInQueue,
+  newestDate,
+  queueLast as queueLastLib,
+  queueNext as queueNextLib,
+  readLibrary,
+  resumeAt,
+  savePosition,
+  setCurrent,
+  unfollow as unfollowLib,
+  unqueue as unqueueLib,
+  updateShow,
+  type EpisodeRef,
+  type PodcastLibrary,
+} from '../lib/podcasts/library'
+import { createPodcastBackend, type PodcastBackend, type PodcastPlayState, type PodcastTrack } from '../lib/podcasts/player'
+
+export type FeedProblem = NetError['kind'] | 'not-a-feed'
+
+/** Feeds are fetched again at most this often when the tab opens (pull to refresh always does). */
+const REFRESH_EVERY_MS = 15 * 60_000
+/** Feeds fetched at once. */
+const PARALLEL = 4
+/** Where-you-are is written at most this often while playing. */
+const SAVE_EVERY_SEC = 5
+
+interface PodcastState {
+  hydrated: boolean
+  lib: PodcastLibrary
+  feeds: Record<string, CachedFeed>
+  refreshing: boolean
+  refreshingFeeds: Record<string, boolean>
+  feedProblems: Record<string, FeedProblem>
+  lastRefreshAt: number
+  downloads: Downloads
+  /** Episode id → 0..1 (or -1 while the size is unknown). */
+  downloading: Record<string, number>
+  downloadFailed: Record<string, boolean>
+  player: PodcastPlayState
+  /** The episode in the player could not be played. */
+  playError: string | null
+  /** Which of music and podcast started last: the mini player shows that one. */
+  lastStarted: 'music' | 'podcast' | null
+
+  hydrate(): Promise<void>
+  refreshAll(force?: boolean): Promise<void>
+  refreshFeed(feedUrl: string): Promise<FeedProblem | null>
+  search(term: string): Promise<FoundShow[]>
+  /** Follow a show by its feed address: read first, so a bad address is said at once. */
+  followFeed(feedUrl: string, hint?: Partial<Pick<FeedShow, 'title' | 'author' | 'artwork'>>): Promise<FeedProblem | null>
+  unfollow(feedUrls: string[]): PodcastLibrary
+  /** Put a whole library back (Undo). */
+  restore(lib: PodcastLibrary): void
+  markSeen(feedUrl: string): void
+  markPlayed(ids: string[], played: boolean): void
+  play(ref: EpisodeRef): Promise<void>
+  toggle(): void
+  pause(): void
+  seek(sec: number): void
+  skip(by: number): void
+  setSpeed(speed: number): void
+  queueNext(ref: EpisodeRef): void
+  queueLast(ref: EpisodeRef): void
+  unqueue(ids: string[]): void
+  moveQueued(id: string, to: number): void
+  download(ref: EpisodeRef): Promise<boolean>
+  deleteDownloads(ids: string[]): Promise<void>
+  deletePlayedDownloads(): Promise<number>
+  importOpml(text: string): Promise<{ added: number; failed: number }>
+  exportOpml(): string
+}
+
+function readStored(): PodcastLibrary {
+  try {
+    return readLibrary(localStorage.getItem(LIBRARY_KEY))
+  } catch {
+    return emptyLibrary()
+  }
+}
+
+function persist(lib: PodcastLibrary): void {
+  try {
+    localStorage.setItem(LIBRARY_KEY, JSON.stringify(lib))
+  } catch { /* storage full or off: kept for this launch */ }
+}
+
+/** An episode as Up Next and the player keep it. */
+export function refOf(ep: FeedEpisode, show: Pick<FeedShow, 'title' | 'artwork'>): EpisodeRef {
+  const ref: EpisodeRef = { id: ep.id, feedUrl: ep.feedUrl, showTitle: show.title, title: ep.title, url: ep.url }
+  if (ep.type) ref.type = ep.type
+  if (ep.durationSec) ref.durationSec = ep.durationSec
+  const art = ep.artwork ?? show.artwork
+  if (art) ref.artwork = art
+  if (ep.published) ref.published = ep.published
+  return ref
+}
+
+const idle: PodcastPlayState = { id: null, playing: false, loading: false, currentSec: 0, durationSec: 0, active: false }
+
+let backend: PodcastBackend | null = null
+let lastSavedSec = -Infinity
+
+function problemOf(error: unknown): FeedProblem {
+  if (error instanceof FeedError) return 'not-a-feed'
+  if (error instanceof NetError) return error.kind
+  return 'offline'
+}
+
+async function fetchFeed(feedUrl: string): Promise<CachedFeed> {
+  const text = await getText(feedUrl)
+  const { show, episodes } = parseFeed(text, feedUrl)
+  return { feedUrl, show, episodes, fetchedAt: Date.now() }
+}
+
+export const usePodcastStore = create<PodcastState>((set, get) => {
+  const change = (fn: (lib: PodcastLibrary) => PodcastLibrary) => {
+    const before = get().lib
+    const lib = fn(before)
+    if (lib === before) return
+    persist(lib)
+    set({ lib })
+    // Up Next as the player should run on with it (the iPhone's engine, locked).
+    const queueChanged = lib.queue !== before.queue || lib.progress !== before.progress
+    if (queueChanged && backend && get().player.id) void sendUpNext()
+  }
+
+  const ensureBackend = (): PodcastBackend => {
+    if (backend) return backend
+    backend = createPodcastBackend({
+      state: (s) => onState(s),
+      ended: (id, next) => {
+        change((lib) => markLib(lib, [id], true, Date.now()))
+        lastSavedSec = -Infinity
+        if (next) {
+          const ref = get().lib.queue.find((q) => q.id === next)
+          if (ref) change((lib) => setCurrent(lib, ref, Date.now()))
+        }
+      },
+      error: (id, message) => {
+        if (id && id === get().lib.current?.id) set({ playError: message || 'error' })
+      },
+      wake: () => void catchUp(),
+    })
+    return backend
+  }
+
+  const onState = (s: PodcastPlayState) => {
+    const before = get().player
+    set({ player: s })
+    const current = get().lib.current
+    if (!s.id || !current || s.id !== current.id) return
+    if (s.playing && s.currentSec > 0 && Math.abs(s.currentSec - lastSavedSec) >= SAVE_EVERY_SEC) {
+      lastSavedSec = s.currentSec
+      change((lib) => savePosition(lib, s.id!, s.currentSec, s.durationSec || current.durationSec, Date.now()))
+    }
+    if (before.playing && !s.playing && s.currentSec > 0) {
+      lastSavedSec = s.currentSec
+      change((lib) => savePosition(lib, s.id!, s.currentSec, s.durationSec || current.durationSec, Date.now()))
+    }
+  }
+
+  /** The iPhone, waking: what the engine did alone (places, episodes finished, Up Next run on). */
+  const catchUp = async () => {
+    if (!backend) return
+    const drained = await backend.drain()
+    if (!drained) return
+    const now = Date.now()
+    change((lib) => {
+      let next = lib
+      for (const [id, p] of Object.entries(drained.positions)) if (p.sec > 0) next = savePosition(next, id, p.sec, p.dur || undefined, now)
+      if (drained.finished.length) next = markLib(next, drained.finished, true, now)
+      const on = get().player.id
+      if (on && on !== next.current?.id) {
+        const ref = next.queue.find((q) => q.id === on)
+        if (ref) next = setCurrent(next, ref, now)
+      }
+      return next
+    })
+    if (drained.error && drained.error.id === get().lib.current?.id) set({ playError: drained.error.message || 'error' })
+  }
+
+  const trackFor = async (ref: EpisodeRef, startAt: number): Promise<PodcastTrack> => {
+    const b = ensureBackend()
+    let url = ref.url
+    const d = get().downloads[ref.id]
+    if (d) {
+      const uri = await fileUri(d.path)
+      if (uri) {
+        if (b.wantsFileUri) url = uri
+        else {
+          const { Capacitor } = await import('@capacitor/core')
+          url = Capacitor.convertFileSrc(uri)
+        }
+      }
+    }
+    return { id: ref.id, url, title: ref.title, show: ref.showTitle, artwork: ref.artwork, startAt }
+  }
+
+  const upNextTracks = async (): Promise<PodcastTrack[]> => {
+    const lib = get().lib
+    const list = lib.queue.filter((q) => !isPlayed(lib, q.id))
+    return Promise.all(list.map((q) => trackFor(q, resumeAt(lib.progress[q.id]))))
+  }
+
+  const sendUpNext = async () => {
+    if (!backend) return
+    backend.setUpNext(await upNextTracks())
+  }
+
+  const autoDownload = (feed: CachedFeed, newerThan: number | undefined) => {
+    if (newerThan === undefined || !useSettingsStore.getState().podcastAutoDownload || !canDownload()) return
+    const { lib, downloads } = get()
+    for (const ep of feed.episodes) {
+      if ((ep.published ?? 0) <= newerThan) break
+      if (!downloads[ep.id] && !isPlayed(lib, ep.id)) void get().download(refOf(ep, feed.show))
+    }
+  }
+
+  return {
+    hydrated: false,
+    lib: readStored(),
+    feeds: {},
+    refreshing: false,
+    refreshingFeeds: {},
+    feedProblems: {},
+    lastRefreshAt: 0,
+    downloads: readDownloads(),
+    downloading: {},
+    downloadFailed: {},
+    player: idle,
+    playError: null,
+    lastStarted: null,
+
+    async hydrate() {
+      if (get().hydrated) return
+      set({ hydrated: true })
+      const cached = await loadFeeds()
+      const followed = new Set(get().lib.shows.map((s) => s.feedUrl))
+      const feeds: Record<string, CachedFeed> = {}
+      const stale: string[] = []
+      for (const f of cached) {
+        if (followed.has(f.feedUrl)) feeds[f.feedUrl] = f
+        else stale.push(f.feedUrl)
+      }
+      set({ feeds: { ...feeds, ...get().feeds } })
+      if (stale.length) void deleteFeeds(stale)
+      // The engine may have played on while the app was away.
+      if (get().lib.current) {
+        ensureBackend()
+        void catchUp()
+      }
+    },
+
+    async refreshAll(force = false) {
+      const { refreshing, lastRefreshAt, lib } = get()
+      if (refreshing || (!force && Date.now() - lastRefreshAt < REFRESH_EVERY_MS)) return
+      set({ refreshing: true })
+      const urls = lib.shows.map((s) => s.feedUrl)
+      let i = 0
+      const worker = async () => {
+        while (i < urls.length) await get().refreshFeed(urls[i++])
+      }
+      await Promise.all(Array.from({ length: Math.min(PARALLEL, urls.length) }, worker))
+      set({ refreshing: false, lastRefreshAt: Date.now() })
+    },
+
+    async refreshFeed(feedUrl) {
+      set({ refreshingFeeds: { ...get().refreshingFeeds, [feedUrl]: true } })
+      const before = get().feeds[feedUrl]
+      try {
+        const feed = await fetchFeed(feedUrl)
+        await saveFeed(feed)
+        const problems = { ...get().feedProblems }
+        delete problems[feedUrl]
+        set({ feeds: { ...get().feeds, [feedUrl]: feed }, feedProblems: problems })
+        change((lib) => updateShow(lib, feedUrl, { title: feed.show.title, author: feed.show.author, artwork: feed.show.artwork }, Date.now()))
+        autoDownload(feed, before ? newestDate(before.episodes) : undefined)
+        return null
+      } catch (error) {
+        const problem = problemOf(error)
+        set({ feedProblems: { ...get().feedProblems, [feedUrl]: problem } })
+        return problem
+      } finally {
+        const busy = { ...get().refreshingFeeds }
+        delete busy[feedUrl]
+        set({ refreshingFeeds: busy })
+      }
+    },
+
+    async search(term) {
+      const country = countryOf(typeof navigator !== 'undefined' ? navigator.language : undefined)
+      return parseAppleSearch(await getJson(appleSearchUrl(term, country)))
+    },
+
+    async followFeed(feedUrl, hint) {
+      let feed: CachedFeed
+      try {
+        feed = await fetchFeed(feedUrl)
+      } catch (error) {
+        return problemOf(error)
+      }
+      await saveFeed(feed)
+      set({ feeds: { ...get().feeds, [feedUrl]: feed } })
+      change((lib) =>
+        followShow(lib, {
+          id: showId(feedUrl),
+          feedUrl,
+          title: feed.show.title || hint?.title || feedUrl,
+          author: feed.show.author ?? hint?.author,
+          artwork: feed.show.artwork ?? hint?.artwork,
+          // What is there already is not "new"; what comes next is.
+          seenUpTo: newestDate(feed.episodes),
+        }, Date.now()),
+      )
+      return null
+    },
+
+    unfollow(feedUrls) {
+      const before = get().lib
+      change((lib) => unfollowLib(lib, feedUrls, Date.now()))
+      return before
+    },
+
+    restore(lib) {
+      persist(lib)
+      set({ lib })
+      for (const show of lib.shows) if (!get().feeds[show.feedUrl]) void get().refreshFeed(show.feedUrl)
+    },
+
+    markSeen(feedUrl) {
+      const feed = get().feeds[feedUrl]
+      const newest = feed ? newestDate(feed.episodes) : undefined
+      if (newest !== undefined) change((lib) => updateShow(lib, feedUrl, { seenUpTo: newest }, Date.now()))
+    },
+
+    markPlayed(ids, played) {
+      change((lib) => markLib(lib, ids, played, Date.now()))
+      // The episode on now, marked unplayed, starts again from the top when next played.
+      if (!played && ids.includes(get().lib.current?.id ?? '')) lastSavedSec = -Infinity
+    },
+
+    async play(ref) {
+      const b = ensureBackend()
+      const { lib, player } = get()
+      // Where the one on now got to, first.
+      if (lib.current && player.id === lib.current.id && player.currentSec > 0 && lib.current.id !== ref.id) {
+        change((l) => savePosition(l, lib.current!.id, player.currentSec, player.durationSec || lib.current!.durationSec, Date.now()))
+      }
+      if (lib.current?.id === ref.id && player.id === ref.id) {
+        if (!player.playing) get().toggle()
+        return
+      }
+      // The music stops for the podcast (and the podcast for the music: below).
+      if (usePlayerStore.getState().playing) audio.pause('podcast')
+      change((l) => setCurrent(l, ref, Date.now()))
+      set({ playError: null, lastStarted: 'podcast' })
+      lastSavedSec = -Infinity
+      const startAt = resumeAt(get().lib.progress[ref.id])
+      await b.load(await trackFor(ref, startAt), true, clampSpeed(useSettingsStore.getState().podcastSpeed), await upNextTracks())
+    },
+
+    toggle() {
+      const b = ensureBackend()
+      const { player, lib } = get()
+      if (player.playing) return b.pause()
+      if (player.id && player.id === lib.current?.id) {
+        if (usePlayerStore.getState().playing) audio.pause('podcast')
+        set({ lastStarted: 'podcast', playError: null })
+        return b.play()
+      }
+      // After a relaunch the episode is remembered but not loaded: load it.
+      if (lib.current) void get().play(lib.current)
+    },
+
+    pause() {
+      backend?.pause()
+    },
+
+    seek(sec) {
+      backend?.seek(sec)
+    },
+
+    skip(by) {
+      backend?.skip(by)
+    },
+
+    setSpeed(speed) {
+      const s = clampSpeed(speed)
+      useSettingsStore.getState().set('podcastSpeed', s)
+      backend?.setRate(s)
+    },
+
+    queueNext(ref) {
+      change((lib) => queueNextLib(lib, ref, Date.now()))
+    },
+
+    queueLast(ref) {
+      change((lib) => queueLastLib(lib, ref, Date.now()))
+    },
+
+    unqueue(ids) {
+      change((lib) => unqueueLib(lib, ids, Date.now()))
+    },
+
+    moveQueued(id, to) {
+      change((lib) => moveInQueue(lib, id, to, Date.now()))
+    },
+
+    async download(ref) {
+      if (!canDownload() || get().downloading[ref.id] !== undefined || get().downloads[ref.id]) return false
+      const failed = { ...get().downloadFailed }
+      delete failed[ref.id]
+      set({ downloading: { ...get().downloading, [ref.id]: -1 }, downloadFailed: failed })
+      try {
+        const d = await downloadEpisode(ref.id, ref.url, ref.type, (fraction) => {
+          if (get().downloading[ref.id] !== undefined) set({ downloading: { ...get().downloading, [ref.id]: fraction } })
+        })
+        const downloads = { ...get().downloads, [ref.id]: d }
+        writeDownloads(downloads)
+        set({ downloads })
+        return true
+      } catch {
+        set({ downloadFailed: { ...get().downloadFailed, [ref.id]: true } })
+        return false
+      } finally {
+        const busy = { ...get().downloading }
+        delete busy[ref.id]
+        set({ downloading: busy })
+      }
+    },
+
+    async deleteDownloads(ids) {
+      const downloads = { ...get().downloads }
+      for (const id of ids) {
+        const d = downloads[id]
+        if (!d) continue
+        delete downloads[id]
+        await deleteDownload(d.path)
+      }
+      writeDownloads(downloads)
+      set({ downloads })
+    },
+
+    async deletePlayedDownloads() {
+      const { lib, downloads, player } = get()
+      // Not the one playing now, even if it was played before.
+      const ids = Object.keys(downloads).filter((id) => isPlayed(lib, id) && !(player.playing && player.id === id))
+      await get().deleteDownloads(ids)
+      return ids.length
+    },
+
+    async importOpml(text) {
+      const shows = parseOpml(text)
+      let added = 0
+      let failed = 0
+      const todo = shows.filter((s) => !get().lib.shows.some((f) => f.feedUrl === s.feedUrl))
+      let i = 0
+      const worker = async () => {
+        while (i < todo.length) {
+          const s = todo[i++]
+          if (await get().followFeed(s.feedUrl, { title: s.title })) failed++
+          else added++
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(PARALLEL, todo.length) }, worker))
+      return { added, failed }
+    },
+
+    exportOpml() {
+      return buildOpml(get().lib.shows.map((s) => ({ feedUrl: s.feedUrl, title: s.title })))
+    },
+  }
+})
+
+// Music starting pauses the podcast and takes the lock screen back.
+usePlayerStore.subscribe((now, before) => {
+  if (!now.playing || before.playing) return
+  const s = usePodcastStore.getState()
+  if (s.lastStarted !== 'music') usePodcastStore.setState({ lastStarted: 'music' })
+  if (s.player.playing || s.player.active) backend?.yieldToMusic()
+})
+
+// The sleep timer ends a podcast as it ends the music (the iPhone's engine
+// also does it itself, locked; a second pause is harmless).
+useSleepStore.subscribe((now, before) => {
+  if (before.endsAt === null || now.endsAt !== null) return
+  if (Date.now() >= before.endsAt - 1500) usePodcastStore.getState().pause()
+})
+
+/** For the mini player: is the podcast the thing to show? */
+export function podcastShown(s: PodcastState, musicHasTrack: boolean): boolean {
+  if (!s.lib.current) return false
+  if (s.player.playing) return true
+  if (s.lastStarted === 'podcast') return true
+  return !musicHasTrack && s.lastStarted !== 'music'
+}
+
+// A speed chosen in Tune this app reaches an episode already playing.
+useSettingsStore.subscribe((now, before) => {
+  if (now.podcastSpeed !== before.podcastSpeed) backend?.setRate(clampSpeed(now.podcastSpeed))
+})

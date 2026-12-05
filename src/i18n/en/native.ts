@@ -140,6 +140,10 @@ export default {
   'tab_home_mix': 'Mix: the app opens here',
   'tab_double_tap_mix': 'Double-tap to open the app on Mix',
   'tab_now_home_mix': 'The app now opens on Mix',
+  'tab_podcasts': 'Podcasts', // tab label, keep to ~8 characters: the podcast shows and episodes
+  'tab_home_podcasts': 'Podcasts: the app opens here',
+  'tab_double_tap_podcasts': 'Double-tap to open the app on Podcasts',
+  'tab_now_home_podcasts': 'The app now opens on Podcasts',
   'mix_heading': 'Mix', // heading of the Mix tab
   'mix_hint': 'Two records at once. Hold one to stop it and turn it to scratch or find your spot; turn the edge of a playing record to nudge it faster or slower.', // under the heading
   'mix_unsupported': 'Mixing needs a newer system: this one can’t play two records under your fingers.', // when the device's browser engine lacks what mixing needs

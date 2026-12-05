@@ -37,16 +37,26 @@ describe('settings, synced', () => {
   it('reads hidden tabs saved before the eye (in their slots) with the hidden ones last, nothing lost', () => {
     const s = normaliseSettings({ tabOrder: ['jukebox', 'artists', 'albums', 'tracks', 'mix'], hiddenTabs: ['tracks', 'artists'], homeTab: 'tracks' })
     expect(s.hiddenTabs).toEqual(['tracks', 'artists'])
-    expect(s.tabOrder).toEqual(['jukebox', 'albums', 'mix', 'tracks', 'artists'])
+    // Podcasts (2026-12-05) joins an older order at the end of the shown tabs.
+    expect(s.tabOrder).toEqual(['jukebox', 'albums', 'mix', 'podcasts', 'tracks', 'artists'])
     expect(s.homeTab).toBe('tracks')
     // Read again (as the synced store does), it stays the same.
     expect(normaliseSettings(JSON.parse(JSON.stringify(s)))).toEqual(s)
   })
 
+  it('keeps the podcast settings: speed in range, automatic downloads off unless chosen', () => {
+    expect(normaliseSettings({}).podcastSpeed).toBe(1)
+    expect(normaliseSettings({}).podcastAutoDownload).toBe(false)
+    expect(normaliseSettings({ podcastSpeed: 1.5, podcastAutoDownload: true })).toMatchObject({ podcastSpeed: 1.5, podcastAutoDownload: true })
+    expect(normaliseSettings({ podcastSpeed: 12, podcastAutoDownload: 'yes' })).toMatchObject({ podcastSpeed: 3, podcastAutoDownload: false })
+    expect(DEFAULTS.podcastSpeed).toBe(1)
+    expect(DEFAULTS.podcastAutoDownload).toBe(false)
+  })
+
   it('patch writes several settings in one go', () => {
-    useSettingsStore.getState().patch({ tabOrder: ['mix', 'jukebox', 'tracks', 'albums', 'artists'], hiddenTabs: ['artists'] })
+    useSettingsStore.getState().patch({ tabOrder: ['mix', 'jukebox', 'tracks', 'albums', 'podcasts', 'artists'], hiddenTabs: ['artists'] })
     expect(useSettingsStore.getState().hiddenTabs).toEqual(['artists'])
-    expect(syncedSettings.getState().tabOrder).toEqual(['mix', 'jukebox', 'tracks', 'albums', 'artists'])
+    expect(syncedSettings.getState().tabOrder).toEqual(['mix', 'jukebox', 'tracks', 'albums', 'podcasts', 'artists'])
     useSettingsStore.getState().reset()
     expect(useSettingsStore.getState().hiddenTabs).toEqual([])
     expect(useSettingsStore.getState().tabOrder).toEqual(DEFAULTS.tabOrder)

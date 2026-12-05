@@ -16,6 +16,7 @@ const settings: Draft['settings'] = {
   'summary_opens_on_tracks': 'Si apre su Brani',
   'summary_opens_on_jukebox': 'Si apre su Jukebox',
   'summary_opens_on_mix': 'Si apre su Mix',
+  'summary_opens_on_podcasts': 'Si apre su Podcast',
   'open_library_on': 'Apri la libreria su',
   'home_artists': 'Artisti',
   'home_albums': 'Album',

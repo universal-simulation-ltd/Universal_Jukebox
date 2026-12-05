@@ -8,6 +8,7 @@ import { perTab } from '../lib/perTab'
 import { ORDER_KINDS, type OrderKind } from '../lib/order'
 import { getT, type MessageKey } from '../i18n/runtime.ts'
 import type { RequestKind } from '../lib/requests'
+import { clampSpeed, SPEED_DEFAULT } from '../lib/podcasts/speed'
 
 // Everything on the Settings page, in one store, persisted to localStorage.
 //
@@ -79,7 +80,7 @@ export type CeremonyMode = 'always' | 'album' | 'artist' | 'first' | 'off'
 export const CEREMONY_LADDER: CeremonyMode[] = ['off', 'first', 'artist', 'album', 'always']
 
 /** Which library tab the front door opens on. */
-export type HomeTab = 'albums' | 'artists' | 'tracks' | 'jukebox' | 'mix'
+export type HomeTab = 'albums' | 'artists' | 'tracks' | 'jukebox' | 'mix' | 'podcasts'
 
 /**
  * The lyrics around the record: `arc` opens on the first line big, word by
@@ -93,7 +94,7 @@ export type LyricsAroundStyle = 'arc' | 'lines' | 'orbit'
 const LYRICS_AROUND_STYLES: LyricsAroundStyle[] = ['arc', 'lines', 'orbit']
 
 /** The three lists, each with its own order and layout (`perTab`). */
-export type ListTab = Exclude<HomeTab, 'jukebox' | 'mix'>
+export type ListTab = Exclude<HomeTab, 'jukebox' | 'mix' | 'podcasts'>
 
 /**
  * What the thing turning on Now Playing is.
@@ -431,6 +432,15 @@ export interface Settings {
    * key (`jukebox:requestKind`) is read once.
    */
   requestKind: RequestKind
+  /**
+   * The Podcasts tab (phone app, James, 2026-12-05): the playback speed last
+   * chosen on the podcast player (0.8× to 3×, `lib/podcasts/speed.ts`), and
+   * whether new episodes of followed shows download by themselves. Off by
+   * default (the suite's rule for switches). Reset to defaults puts both back
+   * and never touches the shows followed or the downloads.
+   */
+  podcastSpeed: number
+  podcastAutoDownload: boolean
 }
 
 export const DEFAULTS: Settings = {
@@ -498,6 +508,8 @@ export const DEFAULTS: Settings = {
   hideErrors: true,
   hideVisualiser: false,
   requestKind: 'artist',
+  podcastSpeed: SPEED_DEFAULT,
+  podcastAutoDownload: false,
 }
 
 /** The longest fade either control offers. Also the clamp used when reading. */
@@ -737,7 +749,7 @@ function readStored(given?: Record<string, unknown>): Settings {
     ceremonyMode: CEREMONY_LADDER.includes(mode as CeremonyMode)
       ? (mode as CeremonyMode)
       : DEFAULTS.ceremonyMode,
-    homeTab: tab === 'albums' || tab === 'artists' || tab === 'tracks' || tab === 'jukebox' || tab === 'mix' ? tab : DEFAULTS.homeTab,
+    homeTab: tab === 'albums' || tab === 'artists' || tab === 'tracks' || tab === 'jukebox' || tab === 'mix' || tab === 'podcasts' ? tab : DEFAULTS.homeTab,
     // The hidden tabs after the shown ones, in the order they were hidden
     // (Tune ▸ Tabs' eye, 2026-11-20): an order saved with them in their slots
     // reads the same on the bar, and its Hidden group comes out right.
@@ -822,6 +834,8 @@ function readStored(given?: Record<string, unknown>): Settings {
     // `=== true`, for the reason `lyricsOnline` gives above.
     aboutOnline: stored.aboutOnline === true,
     requestKind: isRequestKind(stored.requestKind) ? stored.requestKind : legacyRequestKind(),
+    podcastSpeed: clampSpeed((stored as { podcastSpeed?: unknown }).podcastSpeed ?? DEFAULTS.podcastSpeed),
+    podcastAutoDownload: (stored as { podcastAutoDownload?: unknown }).podcastAutoDownload === true,
   }
 }
 
@@ -918,6 +932,8 @@ export const DEVICE_ONLY = [
   // First-run hints about this device's own gestures and buttons.
   'tipsSeen',
   'customiseSeen',
+  // Downloads fill THIS phone's storage (and may use its mobile data).
+  'podcastAutoDownload',
 ] as const satisfies readonly (keyof Settings)[]
 
 function defaultsCopy(): Settings {
@@ -1055,6 +1071,8 @@ export function settingsBlob(state: Settings): Settings {
     hideErrors: state.hideErrors,
     hideVisualiser: state.hideVisualiser,
     requestKind: state.requestKind,
+    podcastSpeed: state.podcastSpeed,
+    podcastAutoDownload: state.podcastAutoDownload,
   }
 }
 

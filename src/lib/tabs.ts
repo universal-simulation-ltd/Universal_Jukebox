@@ -14,7 +14,7 @@ import type { HomeTab } from '../stores/settingsStore'
 // BlackBook's lib/tabs.ts and this file's copies of it went; the tab names,
 // the hidden list and the opening tab stay Jukebox's.
 
-export const PHONE_TABS: readonly HomeTab[] = ['artists', 'albums', 'tracks', 'jukebox', 'mix']
+export const PHONE_TABS: readonly HomeTab[] = ['artists', 'albums', 'tracks', 'jukebox', 'mix', 'podcasts']
 
 /**
  * A stored order, made whole: unknown names dropped, each tab once, and any
@@ -23,7 +23,11 @@ export const PHONE_TABS: readonly HomeTab[] = ['artists', 'albums', 'tracks', 'j
  * (after the shown ones: `hiddenLast`).
  */
 export function normaliseOrder(raw: unknown): HomeTab[] {
-  return normaliseTabOrder(raw, PHONE_TABS)
+  const order = normaliseTabOrder(raw, PHONE_TABS)
+  // Podcasts (2026-12-05) joins an order saved before it at the END, not
+  // beside Mix: the bar someone arranged stays as it was, plus one.
+  if (Array.isArray(raw) && raw.length > 0 && !raw.includes('podcasts')) return [...order.filter((t) => t !== 'podcasts'), 'podcasts']
+  return order
 }
 
 /** A stored list of hidden tabs, made safe: known tabs only, and never all of them. */

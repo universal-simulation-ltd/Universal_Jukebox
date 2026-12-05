@@ -1,0 +1,112 @@
+/* The Podcasts tab (PodcastScreens.tsx), in the phone screens' own colours
+   (native.css: --jx-bg, --jx-row, --jx-acc …), so light and dark follow the app. */
+
+.jx-pod-art {
+  display: grid; place-items: center; overflow: hidden; flex: none;
+  border-radius: 10px; background: var(--jx-row2); color: var(--jx-mute);
+}
+.jx-pod-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jx-pod-art svg { width: 55%; height: 55%; }
+.jx-thumb.jx-pod-art { border-radius: 8px; }
+.jx-mini-cover.jx-pod-art { border-radius: 8px; }
+
+.jx-pod-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 10px; background: var(--jx-row2); color: var(--jx-acc); }
+.jx-pod-icon svg { width: 22px; height: 22px; }
+
+/* The sliding layer of a swipe row needs the page's own ground under it. */
+.jx-pod-front { background: var(--jx-bg); }
+
+.jx-pod-badge {
+  flex: none; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px;
+  display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 700;
+  background: var(--jx-fill); color: #fff; font-variant-numeric: tabular-nums;
+}
+
+.jx-pod-ep { display: flex; align-items: center; min-width: 0; }
+.jx-pod-ep > .jx-row { flex: 1; min-width: 0; }
+.jx-pod-played .jx-row b { color: var(--jx-mute); font-weight: 500; }
+.jx-pod-progress {
+  display: block; height: 3px; margin-top: 5px; border-radius: 2px; width: 100%; max-width: 160px;
+  background: linear-gradient(to right, var(--jx-acc) calc(var(--p) * 100%), var(--jx-line) 0);
+}
+.jx-pod-dl { display: grid; place-items: center; width: 28px; height: 28px; flex: none; color: var(--jx-acc); }
+.jx-pod-dl svg { width: 20px; height: 20px; }
+
+.jx-pod-follow {
+  flex: none; min-height: 34px; padding: 0 14px; margin-left: 6px; border-radius: 17px;
+  border: 1.5px solid var(--jx-acc); background: none; color: var(--jx-acc); font-weight: 650; font-size: 14px;
+}
+.jx-pod-follow.on { border-color: var(--jx-line); color: var(--jx-mute); }
+
+.jx-pod-pull {
+  display: grid; place-items: center; overflow: hidden; margin: -14px 0 0;
+  color: var(--jx-mute); font-size: 13px; transition: height 0.12s ease-out;
+}
+.jx-pod-spin { animation: jx-pod-spin 0.9s linear infinite; }
+@keyframes jx-pod-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .jx-pod-spin { animation: none; } }
+
+.jx-pod-empty { display: flex; flex-direction: column; gap: 12px; }
+.jx-pod-empty p { margin: 0; line-height: 1.45; }
+
+.jx-pod-hero { gap: 4px; }
+.jx-pod-hero-art { width: min(52vw, 220px); aspect-ratio: 1; border-radius: 16px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12), 0 18px 40px -16px rgba(0, 0, 0, 0.5); }
+.jx-pod-about {
+  border: 0; background: none; padding: 0; text-align: left; color: var(--jx-mute); font-size: 14px; line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line;
+}
+.jx-pod-about.open { display: block; }
+
+.jx-pod-selbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; }
+.jx-pod-selbar b { font-size: 15px; }
+.jx-pod-selbar-actions { display: flex; align-items: center; gap: 16px; }
+.jx-pod-selbar .jx-link { font-size: 15px; }
+.jx-pod-selbar .jx-link:disabled { opacity: 0.4; }
+.jx-pod-danger { color: var(--jx-acc); font-weight: 650; }
+
+.jx-pod-grip { display: grid; place-items: center; width: 40px; height: 52px; flex: none; color: var(--jx-mute); touch-action: none; cursor: grab; }
+.jx-pod-grip svg { width: 16px; height: 16px; }
+.jx-list > li.jx-pod-lifted { position: relative; z-index: 5; background: var(--jx-row); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25); border-radius: 12px; }
+.jx-list > li { transition: transform 0.15s ease-out; }
+.jx-list > li.jx-pod-lifted { transition: none; }
+.jx-pod-now { border-radius: 12px; background: var(--jx-row); padding: 8px 10px; }
+
+.jx-pod-sheet { display: flex; flex-direction: column; gap: 10px; padding: 4px 16px 16px; }
+.jx-pod-sheet-title { display: flex; flex-direction: column; gap: 2px; font-weight: 650; }
+.jx-pod-sheet-title small { font-weight: 400; font-size: 13px; color: var(--jx-mute); }
+.jx-pod-notes { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
+
+/* The player. */
+.jx-pod-player { align-items: stretch; gap: 16px; }
+.jx-pod-player-art { width: min(74vw, 340px); aspect-ratio: 1; align-self: center; border-radius: 18px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12), 0 22px 48px -18px rgba(0, 0, 0, 0.55); }
+.jx-pod-player-titles { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
+.jx-pod-player-titles h1 { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.25; }
+.jx-pod-scrub { display: flex; flex-direction: column; gap: 4px; }
+.jx-pod-scrub input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: none; margin: 0;
+}
+.jx-pod-scrub input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 2px;
+  background: linear-gradient(to right, var(--jx-acc) calc(var(--p) * 100%), var(--jx-line) 0);
+}
+.jx-pod-scrub input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--jx-acc); border: 0;
+}
+.jx-pod-scrub input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--jx-line); }
+.jx-pod-scrub input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--jx-acc); }
+.jx-pod-times { display: flex; justify-content: space-between; color: var(--jx-mute); font-size: 13px; font-variant-numeric: tabular-nums; }
+.jx-pod-controls { display: flex; align-items: center; justify-content: center; gap: 28px; }
+.jx-pod-skip { display: grid; place-items: center; width: 60px; height: 60px; border: 0; background: none; color: var(--jx-fg); }
+.jx-pod-skip svg { width: 40px; height: 40px; }
+.jx-pod-skip:disabled { opacity: 0.4; }
+.jx-pod-big { display: grid; place-items: center; width: 76px; height: 76px; border: 0; border-radius: 50%; background: var(--jx-fill); color: #fff; }
+.jx-pod-big svg { width: 34px; height: 34px; }
+.jx-pod-big[aria-busy] { opacity: 0.7; }
+.jx-pod-modes { display: flex; justify-content: center; gap: 4px; }
+.jx-pod-speeds { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 16px 20px; }
+.jx-pod-speeds .jx-chip { min-width: 64px; justify-content: center; min-height: 40px; font-size: 15px; }
+
+/* `.jx-row > span` is a row's text column (native.css); a picture or icon in a row is not. */
+.jx .jx-row > span.jx-pod-art.jx-pod-art, .jx .jx-row > span.jx-pod-icon.jx-pod-icon, .jx .jx-row > span.jx-pod-dl.jx-pod-dl, .jx .jx-mini-open > span.jx-pod-art.jx-pod-art {
+  display: grid; flex: none; flex-direction: initial;
+}
