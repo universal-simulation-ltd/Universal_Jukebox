@@ -72,6 +72,13 @@ export interface DeckFaceProps {
    * (`lib/sides.ts`) — the record player turns its record over. 0 = never.
    */
   turn?: number
+  /**
+   * May the jukebox's tubes meter the music's own audio? False on the podcast
+   * player (2026-12-05): the podcast plays through its own player, and the
+   * meter's Web Audio graph is a one-way door on the MUSIC's elements
+   * (`lib/audioGraph.ts`). The tubes then rest at their own glow.
+   */
+  meter?: boolean
 }
 
 export interface DeckControls {

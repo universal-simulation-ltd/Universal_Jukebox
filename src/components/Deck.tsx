@@ -536,3 +536,131 @@ function Notes({ at }: { at: NotesAnchor }) {
     </div>
   )
 }
+
+/**
+ * The podcast player's deck (James, 2026-12-05: "make the now playing screen
+ * more like the now playing of songs with the album cover of the podcast and
+ * the disc playing for the episode"). The SAME machine the music plays on (the
+ * Settings choice; under `automatic`, the episode's year picks it, as an
+ * album's does), with the episode's artwork on the medium, the pickup following
+ * the episode and the medium turning while it plays.
+ *
+ * ⚠️ NOT `Deck`. That reads the MUSIC player's store (ceremony, change-overs,
+ * side turns, the scratch) and none of it is the podcast's: this one is handed
+ * the podcast's numbers and only draws them. No ceremony, no swipe between
+ * records, no double-tap scratch; the pocket player's wheel and the cassette's
+ * rotary are back 15 s / on 30 s. A tap opens Up Next (as the music's record
+ * opens its queue), a long press the machine picker. The jukebox's tubes don't
+ * meter (`meter` in `decks/face.ts`).
+ */
+/** A swipe that isn't happening: the music's deck at rest (`DeckSlide`). */
+const RESTING = { x: 0, y: 0, scale: 1, opacity: 1, animate: false }
+
+export function PodcastDeck({
+  url, hueKey, year, size, playing, loading, currentSec, durationSec, toggle, seek, skip, onOpen, onLongPress, label,
+}: {
+  url: string | null
+  /** The fallback colour without artwork, from the show. */
+  hueKey: string
+  year?: number
+  size: number
+  playing: boolean
+  loading: boolean
+  currentSec: number
+  durationSec: number
+  toggle(): void
+  seek(sec: number): void
+  skip(by: number): void
+  onOpen(): void
+  onLongPress(): void
+  label: string
+}) {
+  const setting = useSettingsStore((s) => s.deck)
+  const eras = useSettingsStore((s) => s.deckEras)
+  const style = resolveDeck(setting, { year }, eras)
+  const reduced = usePrefersReducedMotion()
+  const Face = FACES[style] ?? FACES.vinyl
+  const { frame, notes } = SHAPES[style] ?? SHAPES.vinyl
+  const outline = useMemo(
+    () => ({ width: size, height: Math.round(size * frame.ratio), radius: frame.radius }),
+    [size, frame.ratio, frame.radius],
+  )
+  const known = Number.isFinite(durationSec) && durationSec > 0
+  const progress = known ? Math.max(0, Math.min(1, currentSec / durationSec)) : 0
+  const spinning = playing
+  // The needle on the record while it plays, and while it is being fetched.
+  const engaged = playing || loading
+  const press = useRef<number | null>(null)
+  const longPressed = useRef(false)
+  const cancel = () => {
+    if (press.current !== null) window.clearTimeout(press.current)
+    press.current = null
+  }
+  useEffect(() => cancel, [])
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={label}
+      onClick={() => {
+        if (longPressed.current) { longPressed.current = false; return }
+        onOpen()
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen() }
+      }}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return
+        cancel()
+        longPressed.current = false
+        press.current = window.setTimeout(() => {
+          press.current = null
+          longPressed.current = true
+          haptic('tap')
+          onLongPress()
+        }, LONG_PRESS_MS)
+      }}
+      onPointerUp={cancel}
+      onPointerCancel={cancel}
+      onPointerLeave={cancel}
+      onContextMenu={(e) => { e.preventDefault(); cancel(); longPressed.current = true; onLongPress() }}
+      className="relative cursor-pointer focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#E05504]"
+      style={{
+        width: size,
+        height: Math.round(size * frame.ratio),
+        borderRadius: frame.radius,
+        touchAction: 'manipulation',
+        WebkitTouchCallout: 'none',
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+      }}
+    >
+      <div className="absolute inset-0">
+        <DeckOutlineContext.Provider value={outline}>
+          <Face
+            progress={progress}
+            engaged={engaged}
+            spinning={spinning}
+            reduced={reduced}
+            url={url}
+            hue={fallbackHue(hueKey)}
+            grooves={grooveRings(known ? durationSec : 0)}
+            // At rest, so the record player draws its sleeve half off the
+            // record, with the show's artwork on it, as the music's does.
+            slide={style === 'vinyl' ? RESTING : undefined}
+            meter={false}
+            controls={{
+              playing,
+              toggle,
+              next: () => skip(30),
+              previous: () => skip(-15),
+              durationSec: known ? durationSec : 0,
+              seek: (fraction) => { if (known) seek(Math.max(0, Math.min(1, fraction)) * durationSec) },
+            }}
+          />
+        </DeckOutlineContext.Provider>
+      </div>
+      {spinning && !reduced && <Notes at={notes} />}
+    </div>
+  )
+}

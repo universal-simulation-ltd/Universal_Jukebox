@@ -73,6 +73,7 @@ const podcasts: Draft['podcasts'] = {
   'mark_unplayed': 'Dinlenmedi olarak işaretle',
   'episode_options': '{title} seçenekleri',
   'show_notes': 'Bölüm notları',
+  'hide_notes': 'Notları gizle',
   'no_notes': 'Bu bölümün notu yok.',
   'download': 'İndir',
   'downloaded': 'İndirildi',

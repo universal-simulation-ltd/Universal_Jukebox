@@ -72,6 +72,7 @@ export default {
   'mark_unplayed': 'Mark unplayed',
   'episode_options': 'Options for {title}',
   'show_notes': 'Show notes',
+  'hide_notes': 'Hide notes',
   'no_notes': 'This episode has no show notes.',
   'download': 'Download',
   'downloaded': 'Downloaded',

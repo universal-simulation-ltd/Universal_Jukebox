@@ -50,7 +50,7 @@ const ARM = {
  */
 const WINDOW = { left: '15%', right: '15%', top: '10%' }
 
-export default function JukeboxDeck({ progress, engaged, spinning, reduced, url, hue, labelFade }: DeckFaceProps) {
+export default function JukeboxDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, meter = true }: DeckFaceProps) {
   const trackAngle = ARM.TRACK_START + progress * ARM.TRACK_TRAVEL
 
   /**
@@ -68,7 +68,7 @@ export default function JukeboxDeck({ progress, engaged, spinning, reduced, url,
    * and during the ceremony the platter is up to speed with the arm still
    * parked — which is exactly when a jukebox is at its most lit.
    */
-  const tubes = useLevels<HTMLSpanElement>(2, spinning && !reduced)
+  const tubes = useLevels<HTMLSpanElement>(2, meter && spinning && !reduced)
 
   return (
     <>

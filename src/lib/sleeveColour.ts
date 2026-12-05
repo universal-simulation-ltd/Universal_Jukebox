@@ -51,9 +51,10 @@ function fromHue(hue: number): Rgb {
   return { r: Math.round(f(0) * 255), g: Math.round(f(8) * 255), b: Math.round(f(4) * 255) }
 }
 
-function read(url: string): Promise<Rgb | null> {
+function read(url: string, crossOrigin = false): Promise<Rgb | null> {
   return new Promise((resolve) => {
     const img = new Image()
+    if (crossOrigin) img.crossOrigin = 'anonymous'
     img.onload = () => {
       try {
         const canvas = document.createElement('canvas')
@@ -90,6 +91,30 @@ export function useSleeveColour(album: Album | undefined): Rgb | null {
       live = false
     }
   }, [album])
+  return colour
+}
+
+/**
+ * The colour of a picture on someone else's server: a podcast's artwork
+ * (2026-12-05). Read only where its host allows it (CORS); a host that doesn't
+ * gives the hue `key` (the show) is drawn in without art, never an error.
+ */
+export function useArtColour(url: string | null | undefined, key: string): Rgb | null {
+  const [colour, setColour] = useState<Rgb | null>(() => cache.get(`url:${url ?? key}`) ?? null)
+  useEffect(() => {
+    const id = `url:${url ?? key}`
+    const known = cache.get(id)
+    if (known) return setColour(known)
+    let live = true
+    void (url ? read(url, true) : Promise.resolve(null)).then((rgb) => {
+      const found = rgb ?? fromHue(fallbackHue(key))
+      cache.set(id, found)
+      if (live) setColour(found)
+    })
+    return () => {
+      live = false
+    }
+  }, [url, key])
   return colour
 }
 

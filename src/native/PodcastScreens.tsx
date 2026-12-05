@@ -23,6 +23,10 @@ import { usePlayerStore, currentTrack } from '../stores/playerStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { ModeButton } from '../components/ModeButton'
 import SleepButton from '../components/SleepButton'
+import FoldUp from '../components/FoldUp'
+import DeckPicker from '../components/DeckPicker'
+import { PodcastDeck } from '../components/Deck'
+import { rgba, useArtColour } from '../lib/sleeveColour'
 import { IconBack15, IconDownload, IconDownloaded, IconForward30, IconGrip, IconMore, IconPause, IconPlay, IconPlus, IconPodcast, IconQueue, IconSearch } from './icons'
 import './podcasts.css'
 
@@ -971,7 +975,13 @@ export function PodcastPlayer() {
   const speed = useSettingsStore((s) => s.podcastSpeed)
   const index = useEpisodeIndex()
   const [picking, setPicking] = useState(false)
+  const [machines, setMachines] = useState(false)
   const [scrub, setScrub] = useState<number | null>(null)
+  const [notesOpen, setNotesOpen] = useState(false)
+  const [drawer, setDrawer] = useState(false)
+  const size = usePodcastDeckSize()
+  const art = current?.artwork?.replace(/^http:\/\//i, 'https://') ?? null
+  const colour = useArtColour(art, current?.feedUrl ?? 'podcast')
 
   if (!current) return <p className="jx-empty">{t('podcasts.nothing_playing')}</p>
   const loaded = player.id === current.id
@@ -979,19 +989,61 @@ export function PodcastPlayer() {
   const at = scrub ?? (loaded ? player.currentSec : progress?.sec ?? 0)
   const notes = index.get(current.id)?.notes
   const playing = loaded && player.playing
+  const busy = loaded && player.loading
   const played = progress?.played === true
+  const year = current.published ? new Date(current.published).getFullYear() : undefined
+  const release = () => { if (scrub !== null) { seek(scrub); setScrub(null) } }
+  const share = duration ? Math.min(1, at / duration) * 100 : 0
+  const openShow = () => {
+    const id = usePodcastStore.getState().lib.shows.find((s) => s.feedUrl === current.feedUrl)?.id
+    if (id) navigate({ view: 'podcasts', pod: 'show', showId: id })
+  }
 
   return (
-    <div className="jx-page jx-pod-player">
-      <Art src={current.artwork} className="jx-pod-player-art" />
-      <div className="jx-pod-player-titles">
+    <div className="jx-playing jx-pod-stage">
+      {/* The music's ground (`NowPlaying`): the artwork's colour washed behind
+          the deck, and the artwork itself, softened, at the top and bottom. */}
+      {colour && (
+        <div
+          className="pointer-events-none fixed inset-0 -z-20"
+          style={{ background: `radial-gradient(130% 75% at 50% 42%, ${rgba(colour, 0.4)} 0%, ${rgba(colour, 0.18)} 45%, transparent 80%)` }}
+          aria-hidden
+        />
+      )}
+      {art && (
+        <div className="jx-pod-ground" aria-hidden>
+          <img src={art} alt="" referrerPolicy="no-referrer" />
+        </div>
+      )}
+
+      <div className="jx-pod-words">
         <h1>{current.title}</h1>
-        <button type="button" className="jx-link center" onClick={() => {
-          const id = usePodcastStore.getState().lib.shows.find((s) => s.feedUrl === current.feedUrl)?.id
-          if (id) navigate({ view: 'podcasts', pod: 'show', showId: id })
-        }}>{current.showTitle}</button>
+        <button type="button" className="jx-pod-show" onClick={openShow}>
+          {current.showTitle}
+          {current.published ? ` · ${dateText(t, current.published)}` : ''}
+        </button>
       </div>
-      <div className="jx-pod-scrub">
+
+      <div className="jx-pod-deckrow">
+        <PodcastDeck
+          url={art}
+          hueKey={current.feedUrl}
+          year={year}
+          size={size}
+          playing={playing}
+          loading={busy}
+          currentSec={at}
+          durationSec={duration}
+          toggle={toggle}
+          seek={seek}
+          skip={(by) => (loaded ? skip(by) : seek(Math.max(0, at + by)))}
+          onOpen={() => navigate({ view: 'podcasts', pod: 'upnext' })}
+          onLongPress={() => setMachines(true)}
+          label={t.plural('podcasts.up_next_aria', queueLength)}
+        />
+      </div>
+
+      <div className="jx-pod-transport">
         <input
           type="range"
           min={0}
@@ -1000,50 +1052,67 @@ export function PodcastPlayer() {
           value={Math.min(at, Math.max(1, duration))}
           disabled={!duration}
           onChange={(e) => setScrub(Number(e.target.value))}
-          onPointerUp={() => { if (scrub !== null) { seek(scrub); setScrub(null) } }}
-          onKeyUp={() => { if (scrub !== null) { seek(scrub); setScrub(null) } }}
-          onBlur={() => { if (scrub !== null) { seek(scrub); setScrub(null) } }}
+          onPointerUp={release}
+          onKeyUp={release}
+          onBlur={release}
           aria-label={t('podcasts.position')}
           aria-valuetext={t('podcasts.position_of', { at: clock(at), length: duration ? clock(duration) : '' })}
-          style={{ ['--p' as string]: duration ? Math.min(1, at / duration) : 0 }}
+          className="jb-scrub block h-1.5 w-full cursor-pointer appearance-none disabled:cursor-default"
+          style={{ background: `linear-gradient(to right, var(--jb-accent, #E05504) ${share}%, rgb(148 163 184 / 0.35) ${share}%)` }}
         />
-        <span className="jx-pod-times" aria-hidden>
+        <div className="jx-pod-times" aria-hidden>
           <span>{clock(at)}</span>
+          <span>{speed !== 1 ? formatSpeed(speed, t.locale) : ''}</span>
           <span>{duration ? `−${clock(Math.max(0, duration - at))}` : ''}</span>
-        </span>
+        </div>
+        <div className="jx-pod-controls">
+          <button type="button" className="jx-pod-skip" onClick={() => (loaded ? skip(-15) : seek(Math.max(0, at - 15)))} aria-label={t('podcasts.back15')}>
+            <IconBack15 />
+          </button>
+          <button type="button" className="jx-pod-big" onClick={toggle} aria-label={playing ? t('common.pause') : t('common.play')} aria-busy={busy || undefined}>
+            {busy && !playing ? (
+              <svg viewBox="0 0 20 20" className="jx-pod-spin" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M10 3a7 7 0 1 0 7 7" /></svg>
+            ) : playing ? <IconPause /> : <IconPlay />}
+          </button>
+          <button type="button" className="jx-pod-skip" onClick={() => (loaded ? skip(30) : undefined)} aria-label={t('podcasts.forward30')} disabled={!loaded}>
+            <IconForward30 />
+          </button>
+        </div>
+        {playError && <p className="jx-card" role="alert">{t('podcasts.play_failed')}</p>}
+        <div className="jx-pod-chiprow">
+          <button type="button" className="jx-pod-chip" aria-pressed={notesOpen} onClick={() => setNotesOpen((o) => !o)}>
+            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden><path d="M4 3h9a1 1 0 0 1 1 1v11.5a.5.5 0 0 1-.79.4L9 13.6l-4.21 2.3A.5.5 0 0 1 4 15.5V4a1 1 0 0 1 1-1Zm2 3a.75.75 0 0 0 0 1.5h5a.75.75 0 0 0 0-1.5H6Zm0 3a.75.75 0 0 0 0 1.5h3a.75.75 0 0 0 0-1.5H6Z" /></svg>
+            {notesOpen ? t('podcasts.hide_notes') : t('podcasts.show_notes')}
+          </button>
+        </div>
       </div>
-      <div className="jx-pod-controls">
-        <button type="button" className="jx-pod-skip" onClick={() => (loaded ? skip(-15) : seek(Math.max(0, at - 15)))} aria-label={t('podcasts.back15')}>
-          <IconBack15 />
-        </button>
-        <button type="button" className="jx-pod-big" onClick={toggle} aria-label={playing ? t('common.pause') : t('common.play')} aria-busy={(loaded && player.loading) || undefined}>
-          {playing ? <IconPause /> : <IconPlay />}
-        </button>
-        <button type="button" className="jx-pod-skip" onClick={() => (loaded ? skip(30) : undefined)} aria-label={t('podcasts.forward30')} disabled={!loaded}>
-          <IconForward30 />
-        </button>
-      </div>
-      {playError && <p className="jx-card" role="alert">{t('podcasts.play_failed')}</p>}
-      <div className="jx-pod-modes">
-        <ModeButton
-          label={formatSpeed(speed, t.locale)}
-          on={speed !== 1}
-          ariaLabel={t('podcasts.speed_aria', { speed: formatSpeed(speed, t.locale) })}
-          onClick={() => setSpeed(nextSpeed(speed))}
-          onLongPress={() => setPicking(true)}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4.5 16a8 8 0 1 1 15 0" /><path d="m12 15 4-5" /></svg>
-        </ModeButton>
-        <SleepButton />
-        <ModeButton label={t('podcasts.up_next')} ariaLabel={t.plural('podcasts.up_next_aria', queueLength)} onClick={() => navigate({ view: 'podcasts', pod: 'upnext' })}>
-          <IconQueue />
-        </ModeButton>
-        <ModeButton label={played ? t('podcasts.swipe_unplayed') : t('podcasts.swipe_played')} on={played} ariaLabel={t(played ? 'podcasts.mark_unplayed' : 'podcasts.mark_played')} onClick={() => markPlayed([current.id], !played)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-        </ModeButton>
-      </div>
-      <p className="jx-label">{t('podcasts.show_notes')}</p>
-      <p className="jx-pod-notes">{notes || t('podcasts.no_notes')}</p>
+
+      {notesOpen && <p className="jx-pod-notes">{notes || t('podcasts.no_notes')}</p>}
+
+      {/* Speed, sleep, Up Next and played: folded away under the page's end
+          and pulled up into view, as the music's shuffle and repeats are
+          (`FoldUp`). */}
+      <FoldUp open={drawer} onOpen={() => setDrawer(true)} onClose={() => setDrawer(false)}>
+        <div className="jx-pod-modes">
+          <ModeButton
+            label={formatSpeed(speed, t.locale)}
+            on={speed !== 1}
+            ariaLabel={t('podcasts.speed_aria', { speed: formatSpeed(speed, t.locale) })}
+            onClick={() => setSpeed(nextSpeed(speed))}
+            onLongPress={() => setPicking(true)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4.5 16a8 8 0 1 1 15 0" /><path d="m12 15 4-5" /></svg>
+          </ModeButton>
+          <SleepButton />
+          <ModeButton label={t('podcasts.up_next')} ariaLabel={t.plural('podcasts.up_next_aria', queueLength)} onClick={() => navigate({ view: 'podcasts', pod: 'upnext' })}>
+            <IconQueue />
+          </ModeButton>
+          <ModeButton label={played ? t('podcasts.swipe_unplayed') : t('podcasts.swipe_played')} on={played} ariaLabel={t(played ? 'podcasts.mark_unplayed' : 'podcasts.mark_played')} onClick={() => markPlayed([current.id], !played)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+          </ModeButton>
+        </div>
+      </FoldUp>
+
       {picking && (
         <BottomSheet label={t('podcasts.speed_title')} title={t('podcasts.speed_title')} onClose={() => setPicking(false)}>
           <div className="jx-pod-speeds">
@@ -1055,8 +1124,30 @@ export function PodcastPlayer() {
           </div>
         </BottomSheet>
       )}
+      {machines && <DeckPicker onClose={() => setMachines(false)} />}
     </div>
   )
+}
+
+/**
+ * The deck's width: the music's portrait rule (`clampDeck` in NowPlaying), a
+ * share of the width, kept short enough for the title above and the transport
+ * below to fit on a short phone.
+ */
+function usePodcastDeckSize(): number {
+  const measure = () => {
+    if (typeof window === 'undefined') return 280
+    const byWidth = window.innerWidth * 0.62
+    const byHeight = Math.min(window.innerHeight * 0.46, window.innerHeight - 440)
+    return Math.round(Math.max(180, Math.min(420, byWidth, byHeight)))
+  }
+  const [size, setSize] = useState(measure)
+  useEffect(() => {
+    const on = () => setSize(measure())
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return size
 }
 
 /** What's playing, docked above the tab bar, when it is a podcast. */

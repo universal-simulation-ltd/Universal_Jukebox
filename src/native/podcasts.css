@@ -77,23 +77,32 @@
 .jx-pod-notes { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
 
 /* The player. */
-.jx-pod-player { align-items: stretch; gap: 16px; }
-.jx-pod-player-art { width: min(74vw, 340px); aspect-ratio: 1; align-self: center; border-radius: 18px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12), 0 22px 48px -18px rgba(0, 0, 0, 0.55); }
-.jx-pod-player-titles { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
-.jx-pod-player-titles h1 { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.25; }
-.jx-pod-scrub { display: flex; flex-direction: column; gap: 4px; }
-.jx-pod-scrub input[type="range"] {
-  -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: none; margin: 0;
+/* The player: the music's Now Playing (2026-12-05) — the words, the deck with
+   the episode's artwork on its medium, the transport, then the drawer. */
+.jx-pod-stage { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-bottom: 8px; }
+.jx-pod-ground { position: fixed; inset: 0; z-index: -10; overflow: hidden; pointer-events: none; }
+.jx-pod-ground img {
+  width: 100%; height: 100%; object-fit: cover; transform: scale(1.1); filter: blur(14px); opacity: 0.17;
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, rgba(0, 0, 0, 0.35) 38%, rgba(0, 0, 0, 0.35) 62%, black 100%);
+  mask-image: linear-gradient(to bottom, black 0%, rgba(0, 0, 0, 0.35) 38%, rgba(0, 0, 0, 0.35) 62%, black 100%);
 }
-.jx-pod-scrub input[type="range"]::-webkit-slider-runnable-track {
-  height: 4px; border-radius: 2px;
-  background: linear-gradient(to right, var(--jx-acc) calc(var(--p) * 100%), var(--jx-line) 0);
+:root.dark .jx-pod-ground img, .dark .jx-pod-ground img { opacity: 0.24; }
+.jx-pod-words { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 6.5rem; width: 100%; text-align: center; }
+.jx-pod-words h1 { margin: 0; font-size: 22px; font-weight: 650; line-height: 1.25; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.jx-pod-show { border: 0; background: none; padding: 0; color: var(--jx-mute); font-size: 15px; }
+.jx-pod-deckrow { position: relative; display: flex; justify-content: center; width: 100vw; margin-left: calc(50% - 50vw); overflow: hidden; padding: 8px 0; }
+.jx-pod-transport { width: 100%; max-width: 24rem; padding: 0 8px; -webkit-user-select: none; user-select: none; }
+.jx-pod-transport .jx-pod-times { margin-top: 6px; }
+.jx-pod-transport .jx-pod-controls { margin-top: 10px; }
+.jx-pod-chiprow { display: flex; justify-content: center; margin-top: 14px; }
+.jx-pod-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--jx-line); background: none; color: var(--jx-mute); font-size: 13px; font-weight: 550;
 }
-.jx-pod-scrub input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--jx-acc); border: 0;
-}
-.jx-pod-scrub input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--jx-line); }
-.jx-pod-scrub input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--jx-acc); }
+.jx-pod-chip svg { width: 14px; height: 14px; }
+.jx-pod-chip[aria-pressed="true"] { color: var(--jx-acc); border-color: var(--jx-acc); }
+.jx-pod-stage .jx-pod-notes { align-self: stretch; padding: 4px 4px 0; }
+.jx-pod-big .jx-pod-spin { width: 30px; height: 30px; }
 .jx-pod-times { display: flex; justify-content: space-between; color: var(--jx-mute); font-size: 13px; font-variant-numeric: tabular-nums; }
 .jx-pod-controls { display: flex; align-items: center; justify-content: center; gap: 28px; }
 .jx-pod-skip { display: grid; place-items: center; width: 60px; height: 60px; border: 0; background: none; color: var(--jx-fg); }
@@ -102,7 +111,7 @@
 .jx-pod-big { display: grid; place-items: center; width: 76px; height: 76px; border: 0; border-radius: 50%; background: var(--jx-fill); color: #fff; }
 .jx-pod-big svg { width: 34px; height: 34px; }
 .jx-pod-big[aria-busy] { opacity: 0.7; }
-.jx-pod-modes { display: flex; justify-content: center; gap: 4px; }
+.jx-pod-modes { display: flex; justify-content: center; gap: 4px; padding: 8px 0 4px; }
 .jx-pod-speeds { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 16px 20px; }
 .jx-pod-speeds .jx-chip { min-width: 64px; justify-content: center; min-height: 40px; font-size: 15px; }
 

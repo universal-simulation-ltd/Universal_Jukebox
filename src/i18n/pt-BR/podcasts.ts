@@ -73,6 +73,7 @@ const podcasts: Draft['podcasts'] = {
   'mark_unplayed': 'Marcar como não ouvido',
   'episode_options': 'Opções de {title}',
   'show_notes': 'Notas do episódio',
+  'hide_notes': 'Ocultar notas',
   'no_notes': 'Este episódio não tem notas.',
   'download': 'Baixar',
   'downloaded': 'Baixado',
