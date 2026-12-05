@@ -59,6 +59,32 @@ export function Art({ src, fallback, className = '' }: { src?: string; fallback?
   )
 }
 
+/**
+ * Play an episode, then open the player once its sound has started (at most
+ * 0.7 s later), the show's sleeve travelling onto the deck (`lib/morph.ts`).
+ *
+ * ⚠️ IN THAT ORDER (2026-12-05, from frame-by-frame recordings in the iOS
+ * Simulator): the iPhone's engine starting the sound in the middle of the
+ * view transition ended it after ~65 ms, so the screen just cut to the
+ * player. An album's Play holds its page the same way while the record cues.
+ */
+function playThenOpen(ep: EpisodeRef): void {
+  const open = () => navigate({ view: 'podcasts', pod: 'playing' })
+  void usePodcastStore.getState().play(ep)
+  const started = (s: ReturnType<typeof usePodcastStore.getState>) => s.player.id === ep.id && s.player.playing
+  if (started(usePodcastStore.getState())) return open()
+  let done = false
+  const finish = () => {
+    if (done) return
+    done = true
+    stop()
+    window.clearTimeout(timer)
+    open()
+  }
+  const stop = usePodcastStore.subscribe((s) => { if (started(s)) finish() })
+  const timer = window.setTimeout(finish, 700)
+}
+
 function dateText(t: T, ms: number | undefined): string {
   if (!ms) return ''
   const d = new Date(ms)
@@ -367,7 +393,6 @@ function ShowScreen({ id }: { id: string }) {
   const problems = usePodcastStore((s) => s.feedProblems)
   const markSeen = usePodcastStore((s) => s.markSeen)
   const followFeed = usePodcastStore((s) => s.followFeed)
-  const play = usePodcastStore((s) => s.play)
   const refreshFeed = usePodcastStore((s) => s.refreshFeed)
   const followed = lib.shows.find((s) => s.id === id)
   const feed = Object.values(feeds).find((f) => f.show.id === id)
@@ -377,6 +402,7 @@ function ShowScreen({ id }: { id: string }) {
   const [notesOpen, setNotesOpen] = useState(false)
   // Hold the sleeve: the record slides back in and out again, as on an album's page.
   const [slides, setSlides] = useState(0)
+  const [arrivedByMorph] = useState(() => document.documentElement.classList.contains('jb-morph'))
   const pull = usePullToRefresh(() => { if (feedUrl) void refreshFeed(feedUrl) })
 
   // Opened: what is here now is no longer "new".
@@ -398,8 +424,7 @@ function ShowScreen({ id }: { id: string }) {
   const notPlayed = episodes.filter((e) => !isPlayed(lib, e.id))
   const start = (e: (typeof episodes)[number] | undefined) => {
     if (!e || !feed) return
-    void play(refOf(e, feed.show))
-    navigate({ view: 'podcasts', pod: 'playing' })
+    playThenOpen(refOf(e, feed.show))
   }
   const playLatest = () => start(episodes[0])
   const playRandom = () => start(notPlayed[Math.floor(Math.random() * notPlayed.length)])
@@ -416,19 +441,20 @@ function ShowScreen({ id }: { id: string }) {
         <button
           type="button"
           className="jx-hero-open jx-sleeve"
-          // What travels onto the podcast player's deck and back (`lib/morph.ts`).
-          data-morph="sleeve"
           onClick={playLatest}
           onContextMenu={(e) => { e.preventDefault(); setSlides((n) => n + 1) }}
           disabled={!episodes.length}
           aria-label={t('podcasts.play_latest_named', { title })}
         >
-          <span key={slides} className={`jx-sleeve-disc${slides > 0 ? ' again' : ''}`} aria-hidden>
+          {/* The cover and the record each travel to and from the podcast
+              player's (`lib/morph.ts`). Arrived that way, the record is
+              already out: no second slide. */}
+          <span key={slides} className={`jx-sleeve-disc${slides > 0 ? ' again' : arrivedByMorph ? ' still' : ''}`} data-morph="record" aria-hidden>
             <span className="relative block h-full w-full rounded-full bg-slate-900 shadow-xl dark:bg-[#12192b]">
               <VinylRecordFace url={artwork?.replace(/^http:\/\//i, 'https://') ?? null} hue={fallbackHue(feedUrl)} />
             </span>
           </span>
-          <span className="jx-sleeve-front">
+          <span className="jx-sleeve-front" data-morph="sleeve">
             <Art src={artwork} className="jx-hero-cover jx-pod-hero-cover" />
           </span>
         </button>
@@ -479,7 +505,6 @@ function ShowScreen({ id }: { id: string }) {
 function EpisodeList({ episodes, showShow = false }: { episodes: (EpisodeRef & { notes?: string })[]; showShow?: boolean }) {
   const t = useT()
   const lib = usePodcastStore((s) => s.lib)
-  const play = usePodcastStore((s) => s.play)
   const queueLast = usePodcastStore((s) => s.queueLast)
   const markPlayed = usePodcastStore((s) => s.markPlayed)
   const downloads = usePodcastStore((s) => s.downloads)
@@ -535,8 +560,7 @@ function EpisodeList({ episodes, showShow = false }: { episodes: (EpisodeRef & {
                         if (hold.current?.fired) return void (hold.current = null)
                         // Into Now Playing, as a song from an album goes (the
                         // show's sleeve travels onto the deck, `lib/morph.ts`).
-                        void play(ep)
-                        navigate({ view: 'podcasts', pod: 'playing' })
+                        playThenOpen(ep)
                       }}
                       onPointerDown={(e) => { if (e.pointerType !== 'mouse') startHold(ep) }}
                       onPointerUp={cancelHold}
@@ -1504,16 +1528,23 @@ function useChapters(id: string | undefined, feedUrl: string | undefined): Chapt
 }
 
 /**
- * The picture, once it has loaded; null while it loads or if it won't. The
- * deck draws its own coloured record without one, never a broken-image icon
- * (2026-12-05: an episode saved with its MP3 as its "artwork" did exactly
- * that). Checked once per address for the session.
+ * The picture, or null if it won't load. The deck then draws its own coloured
+ * record, never a broken-image icon (2026-12-05: an episode saved with its MP3
+ * as its "artwork" did exactly that).
+ *
+ * ⚠️ OPTIMISTIC: the address is used from the first render and dropped only
+ * once it has failed. Waiting for the check first swapped the record and its
+ * sleeve for new elements a few frames after the player opened, and Safari
+ * ends a view transition whose elements are replaced: the show page's sleeve
+ * travelling onto the deck was cut off after ~70 ms (`lib/morph.ts`, seen
+ * frame by frame in the iOS Simulator). Checked once per address a session.
  */
 const imageChecks = new Map<string, Promise<boolean>>()
+const badImages = new Set<string>()
 function useLoadableImage(url: string | null): string | null {
-  const [ok, setOk] = useState<string | null>(null)
+  const [, setFailed] = useState(0)
   useEffect(() => {
-    if (!url) return setOk(null)
+    if (!url || badImages.has(url)) return
     let check = imageChecks.get(url)
     if (!check) {
       check = new Promise<boolean>((resolve) => {
@@ -1526,10 +1557,14 @@ function useLoadableImage(url: string | null): string | null {
       imageChecks.set(url, check)
     }
     let live = true
-    void check.then((good) => { if (live) setOk(good ? url : null) })
+    void check.then((good) => {
+      if (good || !live) return
+      badImages.add(url)
+      setFailed((n) => n + 1)
+    })
     return () => { live = false }
   }, [url])
-  return ok === url ? url : null
+  return url && !badImages.has(url) ? url : null
 }
 
 /**

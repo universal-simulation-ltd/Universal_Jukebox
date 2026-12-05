@@ -470,9 +470,20 @@ body {
 html.jb-morph [data-morph='sleeve'] {
   view-transition-name: jb-sleeve;
 }
-::view-transition-group(jb-sleeve) {
+/* The record on its own, where a deck sends its parts separately (the podcast
+   player ↔ the show page, 2026-12-05): sleeve onto cover, record onto record. */
+html.jb-morph [data-morph='record'] {
+  view-transition-name: jb-record;
+}
+::view-transition-group(jb-sleeve),
+::view-transition-group(jb-record) {
   animation-duration: 520ms;
   animation-timing-function: cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+::view-transition-old(jb-record),
+::view-transition-new(jb-record) {
+  height: 100%;
+  animation-duration: 520ms;
 }
 ::view-transition-old(jb-sleeve),
 ::view-transition-new(jb-sleeve) {

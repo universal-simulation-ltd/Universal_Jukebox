@@ -65,7 +65,7 @@ function groupFade(slide: NonNullable<DeckFaceProps['slide']>): React.CSSPropert
   }
 }
 
-export default function VinylDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, slide, grooves, underArm, controls, turn = 0, sleeveUrl }: DeckFaceProps) {
+export default function VinylDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, slide, grooves, underArm, controls, turn = 0, sleeveUrl, morphParts = false, sleeveSettled = false }: DeckFaceProps) {
   // While the arm is in a hand it goes where the hand puts it, not where the
   // music is — see `ArmGrab`.
   const [held, setHeld] = useState<number | null>(null)
@@ -87,7 +87,7 @@ export default function VinylDeck({ progress, engaged, spinning, reduced, url, h
           sleeve stays and only the record goes (`sameSleeve`). */}
       <div className="absolute inset-0" style={slide ? groupFade(slide) : undefined}>
       <div className="absolute inset-0" style={slide ? { ...slideOuter(slide), opacity: slide.sameSleeve ? slide.opacity : 1 } : undefined}>
-      <div className="absolute inset-0" style={slide ? slideInner(slide) : undefined}>
+      <div className="absolute inset-0" style={slide ? slideInner(slide) : undefined} data-morph={morphParts ? 'record' : undefined}>
       {/* ⚠️ THE SHADOW STAYS STILL (James, 2026-09-11: "There's a strange shadow
           that appears only as it rotates past"). A box-shadow turns with its
           element, so on the spinning disc the drop shadow orbited it — above the
@@ -178,6 +178,8 @@ export default function VinylDeck({ progress, engaged, spinning, reduced, url, h
                 url={sleeveUrl ?? url}
                 hue={hue}
                 reduced={reduced}
+                settled={sleeveSettled}
+                morph={morphParts ? 'sleeve' : undefined}
               />
             </div>
           </div>

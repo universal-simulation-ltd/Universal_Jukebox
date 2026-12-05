@@ -447,6 +447,8 @@ html.dark .jx .jb-sleeve-disc { background-color: #232c40; box-shadow: 0 0 0 1px
   40%, 52% { transform: translateX(calc(var(--s) * -0.34)) rotate(-40deg); }
 }
 @media (prefers-reduced-motion: reduce) { .jx-sleeve-disc, .jx-sleeve-disc.again { animation: none; } }
+/* Arrived by the morph from the podcast player: the record is already out. */
+.jx-sleeve-disc.still { animation: none; }
 .jx-hero-open.jx-sleeve:active .jx-hero-cover { transform: none; }
 .jx-hero-open.jx-sleeve:active .jx-sleeve-front { transform: scale(0.98); }
 .jx-hero .jx-link { text-align: center; }

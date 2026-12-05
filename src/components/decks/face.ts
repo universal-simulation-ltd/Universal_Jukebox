@@ -84,6 +84,15 @@ export interface DeckFaceProps {
    * podcast's show on the sleeve, the episode on the label (2026-12-05).
    */
   sleeveUrl?: string | null
+  /**
+   * The record player's sleeve and record each travel on their own between
+   * this deck and a page's sleeve (`lib/morph.ts`): the sleeve onto the page's
+   * cover, the record onto the record behind it (2026-12-05, the podcast
+   * player; the whole deck crossfading into a sleeve showed a ghost tonearm).
+   */
+  morphParts?: boolean
+  /** The sleeve is already half off: no slide (arrived by that morph). */
+  sleeveSettled?: boolean
 }
 
 export interface DeckControls {

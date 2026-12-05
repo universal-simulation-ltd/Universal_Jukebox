@@ -589,6 +589,11 @@ export function PodcastDeck({
   )
   const known = Number.isFinite(durationSec) && durationSec > 0
   const progress = known ? Math.max(0, Math.min(1, currentSec / durationSec)) : 0
+  // The record player's sleeve and record travel on their own to and from the
+  // show page (`morphParts`); any other machine travels whole.
+  const parts = style === 'vinyl'
+  // Arrived by that morph: the sleeve is already where it lands, no slide off.
+  const [settled] = useState(() => typeof document !== 'undefined' && document.documentElement.classList.contains('jb-morph'))
   const spinning = playing
   // The needle on the record while it plays, and while it is being fetched.
   const engaged = playing || loading
@@ -626,8 +631,9 @@ export function PodcastDeck({
       onPointerCancel={cancel}
       onPointerLeave={cancel}
       onContextMenu={(e) => { e.preventDefault(); cancel(); longPressed.current = true; onLongPress() }}
-      // The machine the show's page sleeve travels onto and grows back out of (`lib/morph.ts`).
-      data-morph="sleeve"
+      // The machine the show's page sleeve travels onto and grows back out of
+      // (`lib/morph.ts`), when it isn't the record player (whose parts do).
+      data-morph={parts ? undefined : 'sleeve'}
       className="relative cursor-pointer focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#E05504]"
       style={{
         width: size,
@@ -653,6 +659,8 @@ export function PodcastDeck({
             // record, with the show's artwork on it, as the music's does.
             slide={style === 'vinyl' ? RESTING : undefined}
             sleeveUrl={sleeveUrl}
+            morphParts={parts}
+            sleeveSettled={settled}
             meter={false}
             controls={{
               playing,

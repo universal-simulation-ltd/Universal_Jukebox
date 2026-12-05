@@ -97,8 +97,10 @@ export const SLEEVE_HALF_MS = 620
  * from that one time so the hand-over between them is unseen. Read once, at
  * mount — a later render must not move a slide already under way.
  */
-export function HalfSleeve({ since, album, url, hue, reduced = false, settled = false }: {
+export function HalfSleeve({ since, album, url, hue, reduced = false, settled = false, morph }: {
   since?: number
+  /** Its `data-morph` name, when it travels on its own (`lib/morph.ts`). */
+  morph?: string
   /** Already half off — a record of the same album has come in under it. */
   settled?: boolean
   album?: Album
@@ -115,6 +117,7 @@ export function HalfSleeve({ since, album, url, hue, reduced = false, settled = 
   return (
     <div
       className="pointer-events-none absolute inset-0"
+      data-morph={morph}
       style={
         reduced || settled
           ? { transform: 'translateX(-50%)' }
