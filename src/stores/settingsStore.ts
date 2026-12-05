@@ -274,6 +274,12 @@ export interface Settings {
    */
   modeOrder: ModeKey[]
   /**
+   * The buttons that start a new line in the drawer (James, 2026-12-05: "2 on
+   * the first line, 3 on the second line, for instance. Don't force them to
+   * fit a grid"). Read through `drawerLines`; none = one line that wraps.
+   */
+  modeBreaks: ModeKey[]
+  /**
    * The row's "Customise" button has been used once, so it is gone for good
    * (James, 2026-09-28: "doesn't show again … they now know where to go").
    */
@@ -481,6 +487,7 @@ export const DEFAULTS: Settings = {
   hiddenModes: ['repeatAll', 'repeatOne', 'output', 'quiet', 'loud', 'keepAwake', 'sleep'],
   // Empty = MODE_KEYS' order: always read through `sanitiseModeOrder`.
   modeOrder: [],
+  modeBreaks: [],
   customiseSeen: false,
   fadeInSec: 0,
   fadeOutSec: 0,
@@ -633,6 +640,28 @@ export function sanitiseModeOrder(value: unknown): ModeKey[] {
     out.splice(before ? out.indexOf(before) + 1 : 0, 0, key)
   })
   return out
+}
+/**
+ * The drawer's buttons in their lines: `shown` (in order) cut before each one
+ * in `breaks`. A break on a button that isn't shown here counts for nothing.
+ */
+export function drawerLines(shown: readonly ModeKey[], breaks: readonly ModeKey[]): ModeKey[][] {
+  const lines: ModeKey[][] = []
+  shown.forEach((key, i) => {
+    if (i === 0 || breaks.includes(key)) lines.push([key])
+    else lines[lines.length - 1].push(key)
+  })
+  return lines
+}
+/**
+ * The breaks for `lines` (empty lines dropped), keeping those on buttons the
+ * lines don't hold: the other player's own buttons keep their place.
+ */
+export function linesToBreaks(lines: readonly (readonly ModeKey[])[], breaks: readonly ModeKey[]): ModeKey[] {
+  const held = new Set(lines.flat())
+  const kept = breaks.filter((key) => !held.has(key))
+  const starts = lines.filter((line) => line.length).slice(1).map((line) => line[0])
+  return MODE_KEYS.filter((key) => kept.includes(key) || starts.includes(key))
 }
 function sanitiseModes(value: unknown): ModeKey[] {
   if (!Array.isArray(value)) return [...DEFAULTS.hiddenModes]
@@ -832,6 +861,9 @@ function readStored(given?: Record<string, unknown>): Settings {
     hiddenModes: sanitiseModes(stored.hiddenModes),
     // Nothing stored stays the default (empty = MODE_KEYS' order).
     modeOrder: ((o: unknown) => (Array.isArray(o) && o.length ? sanitiseModeOrder(o) : []))((stored as { modeOrder?: unknown }).modeOrder),
+    modeBreaks: Array.isArray((stored as { modeBreaks?: unknown }).modeBreaks)
+      ? MODE_KEYS.filter((key) => ((stored as { modeBreaks: unknown[] }).modeBreaks).includes(key))
+      : [],
     customiseSeen: stored.customiseSeen === true,
     fadeInSec: clamp(stored.fadeInSec, 0, MAX_FADE_SEC, DEFAULTS.fadeInSec),
     fadeOutSec: clamp(stored.fadeOutSec, 0, MAX_FADE_SEC, DEFAULTS.fadeOutSec),
@@ -1100,6 +1132,7 @@ export function settingsBlob(state: Settings): Settings {
     levelDb: state.levelDb,
     hiddenModes: state.hiddenModes,
     modeOrder: state.modeOrder,
+    modeBreaks: state.modeBreaks,
     customiseSeen: state.customiseSeen,
     fadeInSec: state.fadeInSec,
     fadeOutSec: state.fadeOutSec,

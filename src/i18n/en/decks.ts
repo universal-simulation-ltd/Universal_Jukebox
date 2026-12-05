@@ -183,8 +183,9 @@ export default {
   'edit_add_one': 'Add {button}', // screen reader text; {button} is a button’s word, e.g. Shuffle
   'edit_remove': 'Take away {button}', // screen reader text; {button} is a button’s word, e.g. Shuffle
   'edit_done': 'Done', // ends editing the row
-  'edit_drag_hint': 'Drag buttons to arrange them, or tap − and +.',
+  'edit_drag_hint': 'Drag buttons to arrange them, on as many lines as you like, or tap − and +.',
   'edit_in': 'In the drawer',
   'edit_out': 'Not shown',
   'edit_none_out': 'Drag a button here to hide it',
+  'edit_new_line': 'Drop here to start a new line',
 } as const

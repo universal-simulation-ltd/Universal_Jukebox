@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { DEFAULTS, DEVICE_ONLY, MODE_KEYS, deviceDeck, normaliseSettings, sanitiseModeOrder, syncedSettings, useSettingsStore } from './settingsStore'
+import { DEFAULTS, DEVICE_ONLY, MODE_KEYS, deviceDeck, drawerLines, linesToBreaks, normaliseSettings, sanitiseModeOrder, syncedSettings, useSettingsStore } from './settingsStore'
 import { useRequestsStore } from './requestsStore'
 
 // The settings store on the SDK's synced store (createSyncedSettings, 0.232):
@@ -157,5 +157,20 @@ describe('the drawer buttons’ order', () => {
     // repeatAll comes straight after shuffle, as in MODE_KEYS.
     expect(order.indexOf('repeatAll')).toBe(order.indexOf('shuffle') + 1)
     expect(sanitiseModeOrder(undefined)).toEqual([...MODE_KEYS])
+  })
+})
+
+describe('the drawer buttons’ lines', () => {
+  it('cuts the shown buttons before each break, and ignores breaks on buttons not shown', () => {
+    expect(drawerLines(['player', 'speed', 'sleep', 'upNext', 'played'], ['sleep', 'shuffle'])).toEqual([
+      ['player', 'speed'],
+      ['sleep', 'upNext', 'played'],
+    ])
+    expect(drawerLines(['player', 'speed'], [])).toEqual([['player', 'speed']])
+    // A break on the first button makes no empty line.
+    expect(drawerLines(['player', 'speed'], ['player'])).toEqual([['player', 'speed']])
+  })
+  it('writes lines back as breaks, keeping breaks on buttons this player does not hold', () => {
+    expect(linesToBreaks([['player'], [], ['speed', 'sleep']], ['shuffle', 'upNext'])).toEqual(['shuffle', 'speed', 'upNext'])
   })
 })

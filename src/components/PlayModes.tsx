@@ -13,7 +13,7 @@ import ModeGlyph from './ModeGlyph'
 import { Fragment, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { haptic } from '../lib/haptics'
 import { currentTrack, usePlayerStore, type Repeat } from '../stores/playerStore'
-import { MODE_LABELS, modesFor, sanitiseModeOrder, useSettingsStore, type ModeKey, type PlayerKind } from '../stores/settingsStore'
+import { MODE_LABELS, drawerLines, linesToBreaks, modesFor, sanitiseModeOrder, useSettingsStore, type ModeKey, type PlayerKind } from '../stores/settingsStore'
 import { usePodcastStore } from '../stores/podcastStore'
 import { formatSpeed, nextSpeed } from '../lib/podcasts/speed'
 import { navigate } from '../lib/route'
@@ -75,6 +75,7 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
   const setRepeat = usePlayerStore((s) => s.setRepeat)
   const hidden = useSettingsStore((s) => s.hiddenModes)
   const order = useSettingsStore((s) => s.modeOrder)
+  const breaks = useSettingsStore((s) => s.modeBreaks)
   const customiseSeen = useSettingsStore((s) => s.customiseSeen)
   const setSetting = useSettingsStore((s) => s.set)
   const [editing, setEditing] = useState(false)
@@ -148,30 +149,39 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
       </ModeButton>
     ) : null,
   }
-  const ordered = sanitiseModeOrder(order).filter(shows)
+  // In the lines chosen (`modeBreaks`); a button that draws nothing here
+  // leaves its line, and a line left empty goes.
+  const lines = drawerLines(sanitiseModeOrder(order).filter(shows), breaks)
+    .map((line) => line.filter((key) => button[key]))
+    .filter((line) => line.length)
+  const lineClass = 'flex flex-wrap justify-center gap-x-1 gap-y-3 sm:gap-x-5'
 
   return (
     <>
     <div
       {...holdHandlers}
-      className="mt-5 flex flex-wrap justify-center gap-x-1 gap-y-3 select-none sm:gap-x-5 [-webkit-touch-callout:none]"
+      className="mt-5 flex flex-col gap-y-3 select-none [-webkit-touch-callout:none]"
     >
-      {ordered.map((key) => (button[key] ? <Fragment key={key}>{button[key]}</Fragment> : null))}
-      {/* "Customise" (James, 2026-09-28): shows where the row is set up, then
-          goes for good once used — "they now know where to go". It is not one
-          of the row's own buttons, so it cannot be hidden from Settings. */}
-      {!customiseSeen && (
-        <ModeButton
-          label={t('decks.customise')}
-          ariaLabel={t('decks.customise_aria')}
-          onClick={() => {
-            setSetting('customiseSeen', true)
-            openSettingsAt('buttons')
-          }}
-        >
-          <SlidersGlyph />
-        </ModeButton>
-      )}
+      {(lines.length ? lines : [[]]).map((line, i, all) => (
+        <div key={`line-${i}`} className={lineClass}>
+          {line.map((key) => <Fragment key={key}>{button[key]}</Fragment>)}
+          {/* "Customise" (James, 2026-09-28): shows where the row is set up, then
+              goes for good once used — "they now know where to go". It is not one
+              of the row's own buttons, so it cannot be hidden from Settings. */}
+          {i === all.length - 1 && !customiseSeen && (
+            <ModeButton
+              label={t('decks.customise')}
+              ariaLabel={t('decks.customise_aria')}
+              onClick={() => {
+                setSetting('customiseSeen', true)
+                openSettingsAt('buttons')
+              }}
+            >
+              <SlidersGlyph />
+            </ModeButton>
+          )}
+        </div>
+      ))}
     </div>
     {/* The hold above is invisible until somebody tries it, so say so, quietly
         (James, 2026-11-11: "In the now playing quick actions have a discrete
@@ -198,30 +208,41 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
  */
 type Zone = 'in' | 'out'
 interface Drag { key: ModeKey; from: Zone; x: number; y: number; started: boolean; sx: number; sy: number }
-interface Drop { zone: Zone; index: number }
+/** `line` past the last is the "new line" strip under them. */
+interface Drop { zone: Zone; line: number; index: number }
 
 function EditRow({ kind, onDone }: { kind: PlayerKind; onDone(): void }) {
   const t = useT()
   const hidden = useSettingsStore((s) => s.hiddenModes)
   const order = useSettingsStore((s) => s.modeOrder)
+  const breaks = useSettingsStore((s) => s.modeBreaks)
   const setSetting = useSettingsStore((s) => s.set)
   // Only what means something on this player; the rest keep their setting.
   const applies = new Set(modesFor(kind))
   const full = sanitiseModeOrder(order)
   const shown = full.filter((key) => applies.has(key) && !hidden.includes(key))
   const rest = full.filter((key) => applies.has(key) && hidden.includes(key))
+  const lines = drawerLines(shown, breaks)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [drop, setDrop] = useState<Drop | null>(null)
 
-  /** Into the drawer at `index` (of the drawer as it is without `key`). */
-  const placeIn = (key: ModeKey, index: number) => {
-    const without = shown.filter((k) => k !== key)
-    const next = [...without.slice(0, index), key, ...without.slice(index)]
-    setSetting('modeOrder', [...next, ...full.filter((k) => !next.includes(k))])
+  /** The drawer as `next` (lines; empty ones go), in order and in lines. */
+  const write = (next: ModeKey[][], keptBreaks: readonly ModeKey[] = breaks) => {
+    const flat = next.flat()
+    setSetting('modeOrder', [...flat, ...full.filter((k) => !flat.includes(k))])
+    setSetting('modeBreaks', linesToBreaks(next, keptBreaks))
+  }
+  /** Into line `line` at `index` (of that line without `key`); past the last line = a new line. */
+  const placeIn = (key: ModeKey, line: number, index: number) => {
+    const next = lines.map((l) => l.filter((k) => k !== key))
+    if (line >= next.length) next.push([key])
+    else next[line].splice(index, 0, key)
+    write(next)
     if (hidden.includes(key)) setSetting('hiddenModes', hidden.filter((k) => k !== key))
   }
   const takeOut = (key: ModeKey) => {
     if (shown.length <= 1 || hidden.includes(key)) return
+    write(lines.map((l) => l.filter((k) => k !== key)), breaks.filter((k) => k !== key))
     setSetting('hiddenModes', [...hidden, key])
   }
 
@@ -230,26 +251,41 @@ function EditRow({ kind, onDone }: { kind: PlayerKind; onDone(): void }) {
     const el = document.elementFromPoint(x, y)
     const zone = el?.closest<HTMLElement>('[data-zone]')
     if (!zone) return null
-    const z = zone.dataset.zone as Zone
-    if (z === 'out') return { zone: 'out', index: 0 }
-    const tiles = [...zone.querySelectorAll<HTMLElement>('[data-tile]')].filter((tile) => tile.dataset.tile !== key)
+    if (zone.dataset.zone === 'out') return { zone: 'out', line: 0, index: 0 }
+    // The line under the finger, else the nearest one up or down.
+    const rows = [...zone.querySelectorAll<HTMLElement>('[data-line]')]
+    if (!rows.length) return null
+    let row = rows[0]
+    let best = Infinity
+    for (const r of rows) {
+      const box = r.getBoundingClientRect()
+      const d = y < box.top ? box.top - y : y > box.bottom ? y - box.bottom : 0
+      if (d < best) {
+        best = d
+        row = r
+      }
+    }
+    if (row.dataset.line === 'new') return { zone: 'in', line: lines.length, index: 0 }
+    const line = Number(row.dataset.line)
+    const tiles = [...row.querySelectorAll<HTMLElement>('[data-tile]')].filter((tile) => tile.dataset.tile !== key)
     let index = tiles.length
     for (let i = 0; i < tiles.length; i++) {
       const r = tiles[i].getBoundingClientRect()
-      const sameLine = y >= r.top - 8 && y <= r.bottom + 8
-      if ((sameLine && x < r.left + r.width / 2) || y < r.top - 8) {
+      const sameRow = y >= r.top - 8 && y <= r.bottom + 8
+      if ((sameRow && x < r.left + r.width / 2) || y < r.top - 8) {
         index = i
         break
       }
     }
-    return { zone: 'in', index }
+    return { zone: 'in', line, index }
   }
 
-  /** A tap: take it away from the drawer, or add it at the end. */
+  /** A tap: take it away from the drawer, or add it at the end of the last line. */
   const tap = (key: ModeKey, from: Zone) => {
     if (from === 'in') return takeOut(key)
     haptic('tap')
-    placeIn(key, shown.length)
+    const last = Math.max(0, lines.length - 1)
+    placeIn(key, last, lines[last]?.length ?? 0)
   }
   const tileHandlers = (key: ModeKey, from: Zone) => ({
     onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -267,7 +303,7 @@ function EditRow({ kind, onDone }: { kind: PlayerKind; onDone(): void }) {
     onPointerUp: () => {
       if (!drag || drag.key !== key) return
       if (drag.started) {
-        if (drop?.zone === 'in') placeIn(key, drop.index)
+        if (drop?.zone === 'in') placeIn(key, drop.line, drop.index)
         else if (drop?.zone === 'out' && from === 'in') takeOut(key)
       } else tap(key, from)
       setDrag(null)
@@ -285,20 +321,24 @@ function EditRow({ kind, onDone }: { kind: PlayerKind; onDone(): void }) {
   })
 
   const dragging = drag?.started ? drag.key : null
-  const shownWithout = dragging ? shown.filter((k) => k !== dragging) : shown
-  // Where the dragged one would land: a gap before that tile, or after the last.
+  const target = dragging && drop?.zone === 'in' ? drop : null
+  // Where the dragged one would land: a gap before a tile, after the last of
+  // its line, or (a line with no other tile, or the new line) a ring alone.
   let gapAt: { key: ModeKey; side: 'before' | 'after' } | null = null
-  if (dragging && drop?.zone === 'in' && shownWithout.length) {
-    gapAt = drop.index < shownWithout.length
-      ? { key: shownWithout[drop.index], side: 'before' }
-      : { key: shownWithout[shownWithout.length - 1], side: 'after' }
+  let ringIn: number | null = null
+  if (target) {
+    const others = (lines[target.line] ?? []).filter((k) => k !== dragging)
+    if (!others.length) ringIn = target.line
+    else gapAt = target.index < others.length ? { key: others[target.index], side: 'before' } : { key: others[others.length - 1], side: 'after' }
   }
+  const ring = <span aria-hidden className="pointer-events-none h-11 w-16 rounded-full border-2 border-dashed border-[#E05504]/70 sm:w-20" />
 
   // ⚠️ While a drag is on, NO button moves in the page: the dragged one stays
   // where it was (out of the flow, invisible) and the gap is a margin on a
-  // neighbour, not an element of its own. Unmounting the dragged button, or
-  // React moving it among its siblings, loses Safari's pointer capture and the
-  // ghost hangs where the finger was (both seen in the iOS Simulator).
+  // neighbour, not an element of its own (a ring is only ever added after the
+  // tiles). Unmounting the dragged button, or React moving it among its
+  // siblings, loses Safari's pointer capture and the ghost hangs where the
+  // finger was (both seen in the iOS Simulator).
   const tile = (key: ModeKey, zone: Zone) => (
     <EditTile
       key={key}
@@ -312,18 +352,39 @@ function EditRow({ kind, onDone }: { kind: PlayerKind; onDone(): void }) {
       onTap={() => tap(key, zone)}
     />
   )
+  const lineClass = 'relative flex min-h-[64px] w-full flex-wrap items-start justify-center gap-x-1 gap-y-3 rounded-xl sm:gap-x-5'
 
   return (
     <div className="mt-5 flex flex-col items-center select-none [-webkit-touch-callout:none]" role="group" aria-label={t('decks.edit_title')}>
       <p className="max-w-xs px-4 text-center text-[12.5px] text-slate-600 dark:text-slate-400">{t('decks.edit_drag_hint')}</p>
       <p className="mt-4 text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{t('decks.edit_in')}</p>
+      {/* The drawer as it will look, line by line (James, 2026-12-05: "2 on
+          the first line, 3 on the second line, for instance"). */}
       <div
         data-zone="in"
-        className={`relative mt-2 flex min-h-[84px] w-full max-w-md flex-wrap justify-center gap-x-1 gap-y-3 rounded-2xl border border-dashed p-2 sm:gap-x-5 ${
-          dragging && drop?.zone === 'in' ? 'border-[#E05504]' : 'border-transparent'
+        className={`relative mt-2 flex w-full max-w-md flex-col gap-y-3 rounded-2xl border border-dashed p-2 ${
+          target ? 'border-[#E05504]' : 'border-transparent'
         }`}
       >
-        {shown.map((key) => tile(key, 'in'))}
+        {lines.map((line, i) => (
+          <div key={`line-${i}`} data-line={i} className={`${lineClass} ${target?.line === i ? 'bg-[#E05504]/5' : ''}`}>
+            {line.map((key) => tile(key, 'in'))}
+            {ringIn === i && ring}
+          </div>
+        ))}
+        {/* While dragging: drop below the lines to start another. */}
+        {dragging && (
+          <div
+            data-line="new"
+            className={`${lineClass} items-center border border-dashed ${
+              target && target.line >= lines.length ? 'border-[#E05504] bg-[#E05504]/5' : 'border-slate-300/70 dark:border-slate-700/70'
+            }`}
+          >
+            {target && target.line >= lines.length ? ring : (
+              <span className="self-center text-[12px] text-slate-500 dark:text-slate-400">{t('decks.edit_new_line')}</span>
+            )}
+          </div>
+        )}
       </div>
       <p className="mt-4 text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{t('decks.edit_out')}</p>
       <div

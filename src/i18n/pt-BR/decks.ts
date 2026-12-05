@@ -170,10 +170,11 @@ const decks: Draft['decks'] = {
   'edit_add_one': 'Adicionar {button}',
   'edit_remove': 'Tirar {button}',
   'edit_done': 'Pronto',
-  'edit_drag_hint': 'Arraste os botões para organizá-los, ou toque em − e +.',
+  'edit_drag_hint': 'Arraste os botões para organizá-los, em quantas linhas quiser, ou toque em − e +.',
   'edit_in': 'Na gaveta',
   'edit_out': 'Ocultos',
   'edit_none_out': 'Arraste um botão aqui para ocultá-lo',
+  'edit_new_line': 'Solte aqui para começar uma nova linha',
 }
 
 export default decks

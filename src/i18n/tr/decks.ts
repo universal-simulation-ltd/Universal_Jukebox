@@ -158,10 +158,11 @@ const decks: Draft['decks'] = {
   'edit_add_one': '{button} ekle',
   'edit_remove': '{button} kaldır',
   'edit_done': 'Bitti',
-  'edit_drag_hint': 'Düğmeleri düzenlemek için sürükleyin ya da − ve + simgelerine dokunun.',
+  'edit_drag_hint': 'Düğmeleri istediğiniz kadar satıra düzenlemek için sürükleyin ya da − ve + simgelerine dokunun.',
   'edit_in': 'Çekmecede',
   'edit_out': 'Gizli',
   'edit_none_out': 'Gizlemek için bir düğmeyi buraya sürükleyin',
+  'edit_new_line': 'Yeni bir satır başlatmak için buraya bırakın',
 }
 
 export default decks
