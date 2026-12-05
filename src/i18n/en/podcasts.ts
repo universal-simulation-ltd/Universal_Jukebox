@@ -13,6 +13,8 @@ export default {
   'hide_about': 'Hide about',
   'open_show': 'Open {title}', // the podcast player's record: opens the show's page
   'play_latest': 'Play latest',
+  'latest_played': 'Latest played',
+  'latest_played_aria': 'Latest episode, already played. Play it again',
   'play_latest_named': 'Play the latest episode of {title}',
   'play_random': 'Play random',
   'play_random_aria': 'Play a random unplayed episode',

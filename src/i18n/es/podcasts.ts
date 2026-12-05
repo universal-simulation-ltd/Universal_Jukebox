@@ -14,6 +14,8 @@ const podcasts: Draft['podcasts'] = {
   'hide_about': 'Ocultar información',
   'open_show': 'Abrir {title}', // the podcast player's record: opens the show's page
   'play_latest': 'Reproducir el último',
+  'latest_played': 'Último escuchado',
+  'latest_played_aria': 'Último episodio, ya escuchado. Reproducirlo otra vez',
   'play_latest_named': 'Reproducir el último episodio de {title}',
   'play_random': 'Reproducir al azar',
   'play_random_aria': 'Reproducir un episodio sin escuchar al azar',

@@ -442,6 +442,19 @@ export default function NativeApp() {
       setSetting('homeTab', target)
       setHomeFlash(target)
     }
+    // Its tab again, deeper in: up one level a tap (James, 2026-12-05: "now
+    // playing on podcast, click podcast tab, takes you to that podcast then
+    // again would be the main podcasts list").
+    if (tab === target && target === 'podcasts' && route.view === 'podcasts' && route.pod) {
+      const pods = usePodcastStore.getState()
+      const feedUrl = pods.lib.current?.feedUrl
+      const showId = route.pod === 'playing' && feedUrl
+        ? pods.lib.shows.find((s) => s.feedUrl === feedUrl)?.id
+          ?? Object.entries(pods.exploring).find(([, e]) => e.feedUrl === feedUrl)?.[0]
+        : undefined
+      navigate(showId ? { view: 'podcasts', pod: 'show', showId } : { view: 'podcasts' })
+      return
+    }
     if (tab === target && route.view === target) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       // Already on the tab: open its search (James, 2026-10-17). A double

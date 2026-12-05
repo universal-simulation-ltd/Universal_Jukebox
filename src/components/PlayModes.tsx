@@ -95,9 +95,39 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
   useEffect(() => {
     if (fold === false) setEditing(false)
   }, [fold])
+  // A tap anywhere outside it is done too (James, 2026-12-05: "if you tap
+  // anywhere above the drawer (as if it was done button)"). A tap, not a
+  // scroll; the tab bar and mini player keep their own taps; and the tap that
+  // ends it is spent on that, so it doesn't also press what was under it.
+  const editBox = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!editing || fold === null) return
+    let down: { x: number; y: number } | null = null
+    const outside = (target: EventTarget | null) =>
+      target instanceof Element && !editBox.current?.contains(target) && !target.closest('.jx-tabs, .jx-dock')
+    const onDown = (e: PointerEvent) => { down = outside(e.target) ? { x: e.clientX, y: e.clientY } : null }
+    const onUp = (e: PointerEvent) => {
+      const at = down
+      down = null
+      if (!at || Math.hypot(e.clientX - at.x, e.clientY - at.y) > HOLD_SLOP) return
+      const swallow = (c: MouseEvent) => {
+        c.preventDefault()
+        c.stopPropagation()
+      }
+      document.addEventListener('click', swallow, { capture: true, once: true })
+      window.setTimeout(() => document.removeEventListener('click', swallow, { capture: true }), 400)
+      setEditing(false)
+    }
+    document.addEventListener('pointerdown', onDown, true)
+    document.addEventListener('pointerup', onUp, true)
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true)
+      document.removeEventListener('pointerup', onUp, true)
+    }
+  }, [editing, fold])
   // Music: nothing queued, nothing to change the order of. A podcast's drawer always shows.
   if (kind === 'music' && queued === 0) return null
-  if (editing) return <EditRow kind={kind} onDone={fold === null ? () => setEditing(false) : undefined} />
+  if (editing) return <div ref={editBox}><EditRow kind={kind} onDone={fold === null ? () => setEditing(false) : undefined} /></div>
   const cancelHold = () => {
     if (hold.current) window.clearTimeout(hold.current.timer)
     hold.current = null

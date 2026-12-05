@@ -28,6 +28,7 @@ import { PullHint } from './LibraryScreens'
 import { markTipSeen } from '../lib/tips'
 import { ResumeChooser, useMiniHold } from './ResumeChooser'
 import FoldUp from '../components/FoldUp'
+import { PlayedGlyph } from '../components/PodcastModeGlyphs'
 import DeckPicker from '../components/DeckPicker'
 import { PodcastDeck } from '../components/Deck'
 import { rgba, useArtColour } from '../lib/sleeveColour'
@@ -435,6 +436,7 @@ function ShowScreen({ id }: { id: string }) {
     playThenOpen(refOf(e, feed.show))
   }
   const playLatest = () => start(episodes[0])
+  const latestPlayed = !!episodes[0] && isPlayed(lib, episodes[0].id)
   const playRandom = () => start(notPlayed[Math.floor(Math.random() * notPlayed.length)])
 
   return (
@@ -474,10 +476,20 @@ function ShowScreen({ id }: { id: string }) {
           Unfollow and the unplayed filter live on the Podcasts page now (a
           swipe right on the show). A show not followed yet keeps Follow. */}
       <div className="jx-actions">
-        <button type="button" className="jx-btn primary" onClick={playLatest} disabled={!episodes.length}>
-          <IconPlay /> {t('podcasts.play_latest')}
-        </button>
-        <button type="button" className="jx-btn" onClick={playRandom} disabled={!notPlayed.length} aria-label={t('podcasts.play_random_aria')}>
+        {/* The newest already heard (James, 2026-12-05: "the play latest button
+            should show that it's already been listened to"): a tick and
+            "Latest played", no longer the main button. A tap still plays it. */}
+        {latestPlayed ? (
+          <button type="button" className="jx-btn" onClick={playLatest} aria-label={t('podcasts.latest_played_aria')}>
+            <PlayedGlyph /> {t('podcasts.latest_played')}
+          </button>
+        ) : (
+          <button type="button" className="jx-btn primary" onClick={playLatest} disabled={!episodes.length}>
+            <IconPlay /> {t('podcasts.play_latest')}
+          </button>
+        )}
+        {/* With the latest heard, Play random (any unplayed) is the main one. */}
+        <button type="button" className={`jx-btn${latestPlayed && notPlayed.length ? ' primary' : ''}`} onClick={playRandom} disabled={!notPlayed.length} aria-label={t('podcasts.play_random_aria')}>
           <IconShuffle /> {t('podcasts.play_random')}
         </button>
       </div>

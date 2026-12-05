@@ -14,6 +14,8 @@ const podcasts: Draft['podcasts'] = {
   'hide_about': 'Bilgiyi gizle',
   'open_show': '{title} programını aç', // the podcast player's record: opens the show's page
   'play_latest': 'En yeniyi oynat',
+  'latest_played': 'En yeni dinlendi',
+  'latest_played_aria': 'En yeni bölüm zaten dinlendi. Yeniden oynat',
   'play_latest_named': '{title} programının en yeni bölümünü oynat',
   'play_random': 'Rastgele oynat',
   'play_random_aria': 'Dinlenmemiş rastgele bir bölüm oynat',
