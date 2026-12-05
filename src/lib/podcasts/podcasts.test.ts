@@ -1,0 +1,332 @@
+import { describe, expect, it } from 'vitest'
+import { FeedError, episodeId, parseDate, parseDuration, parseFeed, plainText, showId } from './rss'
+import { buildOpml, parseOpml } from './opml'
+import { appleSearchUrl, countryOf, looksLikeFeedUrl, normaliseFeedUrl, parseAppleSearch } from './search'
+import { SPEEDS, clampSpeed, formatSpeed, nextSpeed } from './speed'
+import {
+  LIBRARY_VERSION,
+  emptyLibrary,
+  follow,
+  fractionPlayed,
+  isPlayed,
+  markPlayed,
+  moveInQueue,
+  newCount,
+  nextInQueue,
+  queueLast,
+  queueNext,
+  readLibrary,
+  resumeAt,
+  savePosition,
+  setCurrent,
+  unfollow,
+  unplayedCount,
+  unqueue,
+  type EpisodeRef,
+} from './library'
+import { decodeEntities, parseXml } from './xml'
+import { levelOf, routeFromHash } from '../route'
+
+const FEED = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rss>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>The Example &amp; Friends Show</title>
+    <link>https://example.com/show</link>
+    <itunes:author>Sam Host</itunes:author>
+    <itunes:image href="https://example.com/art.jpg"/>
+    <description><![CDATA[<p>A show about <b>examples</b>.</p>]]></description>
+    <item>
+      <title>Episode 1: The Start</title>
+      <guid isPermaLink="false">ep-1</guid>
+      <pubDate>Mon, 02 Jun 2025 09:00:00 +0000</pubDate>
+      <enclosure url="https://cdn.example.com/1.mp3" length="12345678" type="audio/mpeg"/>
+      <itunes:duration>1:02:03</itunes:duration>
+      <description>&lt;p&gt;First line&lt;br/&gt;second line&lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;&lt;ul&gt;&lt;li&gt;one&lt;/li&gt;&lt;/ul&gt;</description>
+    </item>
+    <item>
+      <title>Episode 2</title>
+      <guid>ep-2</guid>
+      <pubDate>Tue, 03 Jun 2025 09:00:00 GMT</pubDate>
+      <enclosure url="/2.m4a" type="audio/x-m4a"/>
+      <itunes:duration>3600</itunes:duration>
+      <itunes:image href="https://example.com/ep2.jpg"/>
+      <content:encoded><![CDATA[<p>Notes &amp; links: it&rsquo;s here.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>A blog post, no audio</title>
+      <guid>post</guid>
+    </item>
+    <item>
+      <title>Duplicate of 2</title>
+      <guid>ep-2</guid>
+      <enclosure url="https://cdn.example.com/2b.mp3" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>`
+
+const FEED_URL = 'https://feeds.example.com/show.xml'
+
+describe('the XML reader', () => {
+  it('reads elements, attributes, CDATA and entities', () => {
+    const root = parseXml('<a x="1 &amp; 2"><b>t&lt;x&gt; &#8217;s &#x41;</b><c/><![CDATA[<raw>]]></a>')!
+    expect(root.name).toBe('a')
+    expect(root.attrs.x).toBe('1 & 2')
+    expect(root.children[0]).toEqual({ name: 'b', attrs: {}, children: ['t<x> ’s A'] })
+    expect(root.children[2]).toBe('<raw>')
+  })
+
+  it('shrugs at broken markup instead of throwing', () => {
+    expect(parseXml('')).toBeNull()
+    expect(parseXml('<a><b>unclosed</a>')?.name).toBe('a')
+    expect(decodeEntities('&bogus; &#xZZ;')).toBe('&bogus; &#xZZ;')
+  })
+})
+
+describe('reading a podcast feed', () => {
+  const { show, episodes } = parseFeed(FEED, FEED_URL)
+
+  it('reads the show', () => {
+    expect(show).toMatchObject({
+      id: showId(FEED_URL),
+      feedUrl: FEED_URL,
+      title: 'The Example & Friends Show',
+      author: 'Sam Host',
+      artwork: 'https://example.com/art.jpg',
+      description: 'A show about examples.',
+    })
+  })
+
+  it('keeps only episodes with audio, once each, newest first', () => {
+    expect(episodes.map((e) => e.guid)).toEqual(['ep-2', 'ep-1'])
+  })
+
+  it('reads an episode: enclosure, length, duration, date, id', () => {
+    const one = episodes[1]
+    expect(one).toMatchObject({
+      id: episodeId(FEED_URL, 'ep-1'),
+      title: 'Episode 1: The Start',
+      url: 'https://cdn.example.com/1.mp3',
+      type: 'audio/mpeg',
+      bytes: 12345678,
+      durationSec: 3723,
+      published: Date.UTC(2025, 5, 2, 9),
+    })
+    // A relative enclosure is made absolute against the feed.
+    expect(episodes[0].url).toBe('https://feeds.example.com/2.m4a')
+    expect(episodes[0].artwork).toBe('https://example.com/ep2.jpg')
+  })
+
+  it('turns show notes into plain text, never markup', () => {
+    expect(episodes[1].notes).toBe('First line\nsecond line\n• one')
+    expect(episodes[0].notes).toBe('Notes & links: it’s here.')
+  })
+
+  it('refuses something that is not a feed', () => {
+    expect(() => parseFeed('<html><body>hi</body></html>', FEED_URL)).toThrow(FeedError)
+    expect(() => parseFeed('not xml at all', FEED_URL)).toThrow(FeedError)
+  })
+
+  it('reads the shapes durations and dates come in', () => {
+    expect(parseDuration('45:30')).toBe(2730)
+    expect(parseDuration('1:00:00')).toBe(3600)
+    expect(parseDuration('125.6')).toBe(126)
+    expect(parseDuration('')).toBeUndefined()
+    expect(parseDuration('about an hour')).toBeUndefined()
+    expect(parseDate('Wed, 04 Jun 2025 10:00:00 BST')).toBe(Date.UTC(2025, 5, 4, 10))
+    expect(parseDate('2025-06-04T10:00:00Z')).toBe(Date.UTC(2025, 5, 4, 10))
+    expect(parseDate('nonsense')).toBeUndefined()
+  })
+
+  it('cuts very long notes', () => {
+    expect(plainText('x'.repeat(50), 10)).toBe('xxxxxxxxx…')
+  })
+
+  it('gives stable ids', () => {
+    expect(episodeId(FEED_URL, 'ep-1')).toBe(episodeId(` ${FEED_URL} `, 'ep-1'))
+    expect(episodeId(FEED_URL, 'ep-1')).not.toBe(episodeId(FEED_URL, 'ep-2'))
+    expect(showId(FEED_URL)).toMatch(/^s[0-9a-z]+$/)
+  })
+})
+
+describe('OPML', () => {
+  it('reads the shows from an Overcast-style export, nested or not', () => {
+    const text = `<?xml version="1.0"?><opml version="1.0"><head><title>Overcast</title></head><body>
+      <outline text="feeds">
+        <outline type="rss" text="Show A" title="Show A" xmlUrl="https://a.example/feed" htmlUrl="https://a.example"/>
+        <outline type="rss" text="Show B &amp; Co" xmlUrl="https://b.example/rss"/>
+        <outline type="rss" text="Again" xmlUrl="https://a.example/feed"/>
+        <outline type="link" text="A page" url="https://not-a-feed.example"/>
+      </outline></body></opml>`
+    expect(parseOpml(text)).toEqual([
+      { feedUrl: 'https://a.example/feed', title: 'Show A' },
+      { feedUrl: 'https://b.example/rss', title: 'Show B & Co' },
+    ])
+    expect(parseOpml('<rss/>')).toEqual([])
+  })
+
+  it('writes a file that reads back the same', () => {
+    const shows = [{ feedUrl: 'https://a.example/feed?x=1&y=2', title: 'Quotes "and" <brackets>' }, { feedUrl: 'https://b.example/rss' }]
+    const text = buildOpml(shows, new Date(Date.UTC(2026, 0, 1)))
+    expect(text).toContain('<dateCreated>Thu, 01 Jan 2026 00:00:00 GMT</dateCreated>')
+    expect(parseOpml(text)).toEqual([shows[0], { feedUrl: 'https://b.example/rss', title: 'https://b.example/rss' }])
+  })
+})
+
+describe('finding shows', () => {
+  it('builds the Apple search address', () => {
+    const url = new URL(appleSearchUrl(' the daily ', 'gb'))
+    expect(url.origin + url.pathname).toBe('https://itunes.apple.com/search')
+    expect(url.searchParams.get('media')).toBe('podcast')
+    expect(url.searchParams.get('entity')).toBe('podcast')
+    expect(url.searchParams.get('term')).toBe('the daily')
+    expect(url.searchParams.get('country')).toBe('GB')
+    expect(new URL(appleSearchUrl('x')).searchParams.has('country')).toBe(false)
+    expect(countryOf('en-GB')).toBe('GB')
+    expect(countryOf('pt_BR')).toBe('BR')
+    expect(countryOf('fr')).toBeUndefined()
+  })
+
+  it('reads Apple’s answer, keeping shows with a feed', () => {
+    const found = parseAppleSearch({
+      resultCount: 3,
+      results: [
+        { collectionId: 1, collectionName: 'One', artistName: 'Host', feedUrl: 'https://one.example/feed', artworkUrl600: 'https://img/600.jpg', primaryGenreName: 'News' },
+        { collectionId: 2, collectionName: 'No feed' },
+        { collectionId: 3, collectionName: 'Same feed', feedUrl: 'https://one.example/feed' },
+      ],
+    })
+    expect(found).toEqual([{ collectionId: 1, title: 'One', author: 'Host', feedUrl: 'https://one.example/feed', artwork: 'https://img/600.jpg', genre: 'News' }])
+    expect(parseAppleSearch('{"results":[]}')).toEqual([])
+    expect(parseAppleSearch('not json')).toEqual([])
+  })
+
+  it('tells a pasted feed address from search words', () => {
+    expect(looksLikeFeedUrl('https://feeds.example.com/x.xml')).toBe(true)
+    expect(looksLikeFeedUrl('feeds.example.com/x')).toBe(true)
+    expect(looksLikeFeedUrl('the rest is history')).toBe(false)
+    expect(normaliseFeedUrl('feed://x.example/rss')).toBe('https://x.example/rss')
+    expect(normaliseFeedUrl('x.example/rss')).toBe('https://x.example/rss')
+  })
+})
+
+describe('playback speed', () => {
+  it('stays between 0.8× and 3×, 1× when unknown', () => {
+    expect(clampSpeed(undefined)).toBe(1)
+    expect(clampSpeed('2')).toBe(2)
+    expect(clampSpeed(0.2)).toBe(0.8)
+    expect(clampSpeed(9)).toBe(3)
+    expect(clampSpeed(1.234)).toBe(1.23)
+    expect(SPEEDS[0]).toBe(0.8)
+    expect(SPEEDS[SPEEDS.length - 1]).toBe(3)
+  })
+
+  it('steps up and wraps round', () => {
+    expect(nextSpeed(1)).toBe(1.1)
+    expect(nextSpeed(1.15)).toBe(1.2)
+    expect(nextSpeed(3)).toBe(0.8)
+  })
+
+  it('is written in the language’s number style', () => {
+    expect(formatSpeed(1.5, 'en-GB')).toBe('1.5×')
+    expect(formatSpeed(1.5, 'de')).toBe('1,5×')
+  })
+})
+
+const ref = (id: string, extra: Partial<EpisodeRef> = {}): EpisodeRef => ({ id, feedUrl: FEED_URL, showTitle: 'Show', title: `Episode ${id}`, url: `https://cdn/${id}.mp3`, ...extra })
+
+describe('the podcast library document', () => {
+  it('reads anything as a whole, versioned library', () => {
+    expect(readLibrary(undefined)).toEqual(emptyLibrary())
+    expect(readLibrary('not json')).toEqual(emptyLibrary())
+    expect(readLibrary([1, 2])).toEqual(emptyLibrary())
+    const lib = readLibrary({
+      version: 99,
+      shows: [{ id: 's1', feedUrl: 'https://a/feed', title: 'A', followedAt: 5 }, { id: 's1', feedUrl: 'https://a/feed' }, { nonsense: true }],
+      progress: { e1: { sec: 12.5, durationSec: 100, at: 3 }, e2: 'broken' },
+      queue: [ref('q1'), { id: 'bad' }, ref('q1'), ref('now')],
+      current: ref('now'),
+      updatedAt: 7,
+      extra: 'ignored',
+    })
+    expect(lib.version).toBe(LIBRARY_VERSION)
+    expect(lib.shows).toEqual([{ id: 's1', feedUrl: 'https://a/feed', title: 'A', followedAt: 5 }])
+    expect(lib.progress).toEqual({ e1: { sec: 12.5, durationSec: 100, at: 3 } })
+    // Each episode once, and never the one on now.
+    expect(lib.queue.map((q) => q.id)).toEqual(['q1'])
+    expect(lib.current?.id).toBe('now')
+    // What it writes reads back the same.
+    expect(readLibrary(JSON.stringify(lib))).toEqual(lib)
+  })
+
+  it('follows (newest at the top, once) and unfollows', () => {
+    let lib = follow(emptyLibrary(), { id: 'a', feedUrl: 'https://a', title: 'A' }, 10)
+    lib = follow(lib, { id: 'b', feedUrl: 'https://b', title: 'B' }, 20)
+    lib = follow(lib, { id: 'a', feedUrl: 'https://a', title: 'A renamed' }, 30)
+    expect(lib.shows.map((s) => [s.title, s.followedAt])).toEqual([['B', 20], ['A renamed', 10]])
+    expect(lib.updatedAt).toBe(30)
+    expect(unfollow(lib, ['https://b'], 40).shows.map((s) => s.id)).toEqual(['a'])
+  })
+
+  it('remembers where you are, and marks played near the end', () => {
+    let lib = savePosition(emptyLibrary(), 'e', 600, 3600, 1)
+    expect(lib.progress.e).toEqual({ sec: 600, durationSec: 3600, at: 1 })
+    // A tiny move is not a write.
+    expect(savePosition(lib, 'e', 600.4, 3600, 2)).toBe(lib)
+    expect(resumeAt(lib.progress.e)).toBe(597)
+    expect(fractionPlayed(lib.progress.e)).toBeCloseTo(600 / 3600)
+    lib = savePosition(lib, 'e', 3590, 3600, 3)
+    expect(isPlayed(lib, 'e')).toBe(true)
+    expect(resumeAt(lib.progress.e)).toBe(0)
+    expect(fractionPlayed(lib.progress.e)).toBe(1)
+    lib = markPlayed(lib, ['e'], false, 4)
+    expect(lib.progress.e).toBeUndefined()
+    expect(resumeAt(undefined)).toBe(0)
+  })
+
+  it('keeps Up Next: next, last, move, remove, and the one on now never in it', () => {
+    let lib = setCurrent(emptyLibrary(), ref('now'), 1)
+    lib = queueLast(lib, ref('a'), 2)
+    lib = queueLast(lib, ref('b'), 3)
+    lib = queueNext(lib, ref('c'), 4)
+    expect(lib.queue.map((q) => q.id)).toEqual(['c', 'a', 'b'])
+    expect(queueNext(lib, ref('now'), 5)).toBe(lib)
+    lib = queueNext(lib, ref('b'), 6)
+    expect(lib.queue.map((q) => q.id)).toEqual(['b', 'c', 'a'])
+    lib = moveInQueue(lib, 'b', 2, 7)
+    expect(lib.queue.map((q) => q.id)).toEqual(['c', 'a', 'b'])
+    lib = unqueue(lib, ['a'], 8)
+    expect(lib.queue.map((q) => q.id)).toEqual(['c', 'b'])
+    // Playing a queued one takes it out of the queue.
+    lib = setCurrent(lib, ref('b'), 9)
+    expect(lib.current?.id).toBe('b')
+    expect(lib.queue.map((q) => q.id)).toEqual(['c'])
+    // Marking played takes it out too, and the next skips played ones.
+    lib = queueLast(lib, ref('d'), 10)
+    lib = markPlayed(lib, ['c'], true, 11)
+    expect(nextInQueue(lib)?.id).toBe('d')
+  })
+
+  it('counts new and unplayed episodes', () => {
+    let lib = follow(emptyLibrary(), { id: 's', feedUrl: FEED_URL, title: 'S', seenUpTo: 100 }, 50)
+    const show = lib.shows[0]
+    const eps = [{ id: 'x', published: 300 }, { id: 'y', published: 200 }, { id: 'z', published: 50 }]
+    expect(newCount(lib, show, eps)).toBe(2)
+    lib = markPlayed(lib, ['x'], true, 60)
+    expect(newCount(lib, show, eps)).toBe(1)
+    expect(unplayedCount(lib, eps)).toBe(2)
+  })
+})
+
+describe('the Podcasts tab’s pages', () => {
+  it('reads and ranks its addresses', () => {
+    expect(routeFromHash('#/podcasts')).toEqual({ view: 'podcasts' })
+    expect(routeFromHash('#/podcasts/find')).toEqual({ view: 'podcasts', pod: 'find' })
+    expect(routeFromHash('#/podcasts/show/s1a%2Fb')).toEqual({ view: 'podcasts', pod: 'show', showId: 's1a/b' })
+    expect(routeFromHash('#/podcasts/nonsense')).toEqual({ view: 'podcasts' })
+    expect(levelOf('#/podcasts')).toBe(0)
+    expect(levelOf('#/podcasts/show/x')).toBe(1)
+    expect(levelOf('#/podcasts/upnext')).toBeGreaterThan(levelOf('#/podcasts/show/x'))
+    expect(levelOf('#/podcasts/playing')).toBe(2)
+  })
+})

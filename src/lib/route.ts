@@ -6,7 +6,7 @@
 // this file needing to know about it, and makes an album a link somebody can
 // send to themselves. `Universal_Video/src/lib/route.ts` is the same shape.
 
-export type View = 'albums' | 'artists' | 'tracks' | 'jukebox' | 'mix' | 'album' | 'artist' | 'playing' | 'queue' | 'about' | 'settings' | 'tidy' | 'help'
+export type View = 'albums' | 'artists' | 'tracks' | 'jukebox' | 'mix' | 'podcasts' | 'album' | 'artist' | 'playing' | 'queue' | 'about' | 'settings' | 'tidy' | 'help'
 
 export interface Route {
   view: View
@@ -43,7 +43,18 @@ export interface Route {
    * popup"). Without it, 'help' is the list of articles.
    */
   article?: string
+  /**
+   * A page of the Podcasts tab (phone app), when `view` is 'podcasts':
+   * `#/podcasts/show/<id>`, `/find`, `/upnext`, `/downloads`, `/playing`.
+   * Without it, the tab itself.
+   */
+  pod?: PodcastPage
+  /** The show's id (`showId`), when `pod` is 'show'. */
+  showId?: string
 }
+
+export type PodcastPage = 'show' | 'find' | 'upnext' | 'downloads' | 'playing'
+const POD_PAGES: readonly PodcastPage[] = ['find', 'upnext', 'downloads', 'playing']
 
 /**
  * ⚠️ Our own `pushState` does NOT fire `popstate`. Miss this event and the URL
@@ -79,6 +90,13 @@ export function routeFromHash(rawHash: string): Route {
   if (hash === 'tracks') return { view: 'tracks' }
   if (hash === 'jukebox') return { view: 'jukebox' }
   if (hash === 'mix') return { view: 'mix' }
+  if (hash === 'podcasts') return { view: 'podcasts' }
+  if (hash.startsWith('podcasts/show/')) return { view: 'podcasts', pod: 'show', showId: safeDecode(hash.slice('podcasts/show/'.length)) }
+  if (hash.startsWith('podcasts/')) {
+    const page = hash.slice('podcasts/'.length) as PodcastPage
+    if (POD_PAGES.includes(page)) return { view: 'podcasts', pod: page }
+    return { view: 'podcasts' }
+  }
   if (hash === 'playing') return { view: 'playing' }
   if (hash === 'queue') return { view: 'queue' }
   if (hash === 'about') return { view: 'about' }
@@ -108,6 +126,10 @@ export function navigate(route: Route): void {
         ? `#/artist/${encodeURIComponent(route.artist)}${route.songs ? '/songs' : ''}`
         : route.view === 'help' && route.article
           ? `#/help/${encodeURIComponent(route.article)}`
+          : route.view === 'podcasts' && route.pod
+            ? route.pod === 'show'
+              ? `#/podcasts/show/${encodeURIComponent(route.showId ?? '')}`
+              : `#/podcasts/${route.pod}`
           : route.genre && GENRE_VIEWS.has(route.view)
           ? `#/${route.view}/genre/${encodeURIComponent(route.genre)}`
           : `#/${route.view}`
@@ -162,8 +184,12 @@ export function goHome(): void {
 export type Level = number
 
 export function levelOf(hash: string): Level {
-  const { view, genre, article } = routeFromHash(hash)
+  const { view, genre, article, pod } = routeFromHash(hash)
   if (view === 'playing') return 2
+  // The Podcasts tab's pages: a show, Find, Downloads off the tab; Up Next a
+  // little above them; the podcast player above everything there, as Now
+  // Playing is.
+  if (view === 'podcasts' && pod) return pod === 'playing' ? 2 : pod === 'upnext' ? 1.1 : 1
   // The queue is a page off Now Playing (the phone app: tap the record), so
   // back from it is the record.
   if (view === 'queue') return 3
