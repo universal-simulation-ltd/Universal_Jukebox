@@ -172,6 +172,22 @@ export interface EngineBackend {
   mediaElements(): [HTMLAudioElement, HTMLAudioElement]
 }
 
+let registered: unknown = null
+
+/**
+ * The engine plugin, registered once (Capacitor warns on a second
+ * registration) — for this file and the Podcasts tab's player
+ * (`podcasts/player.ts`). Wrapped in an object: a promise resolved with the
+ * plugin itself would call its native "then" (see `ready` below).
+ */
+export async function enginePlugin<T>(): Promise<{ plugin: T }> {
+  if (!registered) {
+    const { registerPlugin } = await import('@capacitor/core')
+    registered = registered ?? registerPlugin(ENGINE_PLUGIN)
+  }
+  return { plugin: registered as T }
+}
+
 /** The engine for this page, or null where there is none (web, Android, tests). */
 export function startEngine(hooks: EngineHooks): EngineBackend | null {
   if (!engineWanted()) return null
@@ -222,8 +238,7 @@ function createBackend(hooks: EngineHooks): EngineBackend {
   // `nativeFile.ts` records).
   let plugin: EnginePlugin | null = null
   const ready: Promise<void> = (async () => {
-    const { registerPlugin } = await import('@capacitor/core')
-    plugin = registerPlugin<EnginePlugin>(ENGINE_PLUGIN)
+    plugin = (await enginePlugin<EnginePlugin>()).plugin
   })()
   let chain: Promise<unknown> = ready
 

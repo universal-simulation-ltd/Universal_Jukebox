@@ -34,6 +34,15 @@ public class JukeboxEnginePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "showRoutePicker", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setLibrary", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setResume", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "podcastLoad", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "podcastPlay", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "podcastPause", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "podcastSeek", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "podcastSkip", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "podcastRate", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "podcastUpNext", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "podcastStop", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "podcastState", returnType: CAPPluginReturnPromise),
     ]
 
     private var engine: JukeboxEngine { JukeboxEngine.shared }
@@ -267,4 +276,52 @@ public class JukeboxEnginePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private var routePicker: AVRoutePickerView?
+
+    // MARK: - Podcasts (`src/lib/podcasts/player.ts`; events `podcast`, `podcastEnded`, `podcastError`)
+
+    private func podcastEntries(_ call: CAPPluginCall, _ key: String) -> [PodcastEntry] {
+        (call.getArray(key) ?? []).compactMap { PodcastEntry($0 as? [String: Any]) }
+    }
+
+    @objc func podcastLoad(_ call: CAPPluginCall) {
+        guard let entry = PodcastEntry(call.getObject("entry")) else {
+            call.reject("No episode was sent.", "BAD_ARGS")
+            return
+        }
+        let autoplay = call.getBool("autoplay") ?? true
+        let rate = call.getDouble("rate") ?? 1
+        let upNext = podcastEntries(call, "upNext")
+        onMain(call) { self.engine.podcastLoad(entry, autoplay: autoplay, rate: rate, upNext: upNext) }
+    }
+
+    @objc func podcastPlay(_ call: CAPPluginCall) { onMain(call) { self.engine.podcastPlay() } }
+    @objc func podcastPause(_ call: CAPPluginCall) { onMain(call) { self.engine.podcastPause() } }
+    @objc func podcastStop(_ call: CAPPluginCall) { onMain(call) { self.engine.podcastStop() } }
+
+    @objc func podcastSeek(_ call: CAPPluginCall) {
+        let seconds = call.getDouble("seconds") ?? 0
+        onMain(call) { self.engine.podcastSeek(seconds) }
+    }
+
+    @objc func podcastSkip(_ call: CAPPluginCall) {
+        let by = call.getDouble("by") ?? 0
+        onMain(call) { self.engine.podcastSkip(by) }
+    }
+
+    @objc func podcastRate(_ call: CAPPluginCall) {
+        let rate = call.getDouble("rate") ?? 1
+        onMain(call) { self.engine.podcastRate(rate) }
+    }
+
+    @objc func podcastUpNext(_ call: CAPPluginCall) {
+        let upNext = podcastEntries(call, "entries")
+        onMain(call) { self.engine.podcastUpNext(upNext) }
+    }
+
+    @objc func podcastState(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let snapshot = self.engine.podcastSnapshot(drain: true)
+            call.resolve(JSTypes.coerceDictionaryToJSObject(snapshot) ?? [:])
+        }
+    }
 }

@@ -300,6 +300,16 @@ final class JukeboxEngine: NSObject {
     private var previewVolume = 1.0
     private var clips: [AVAudioPlayer] = []
 
+    // MARK: - Podcasts (the extension at the end of this file)
+
+    /// The Podcasts tab's player: a third AVPlayer, apart from the two decks,
+    /// so nothing about the music (queue, crossfade, levels) ever touches it.
+    let podcast = PodcastDeck()
+    /// The podcast owns the lock screen and its buttons (skip 15 / 30) while on.
+    var podcastMode = false
+    /// A call or Siri stopped the podcast, and it should come back after.
+    var podcastInterrupted = false
+
     // MARK: - Switching on
 
     /// Take the audio session and the lock screen. Idempotent.
@@ -370,6 +380,9 @@ final class JukeboxEngine: NSObject {
     /// Put a song on the active deck: the CUT (`audio.load`). `fromPage`: the
     /// page asked, so this is the song its last plan said it had moved to.
     func load(_ e: Entry, autoplay: Bool, fadeInOverride: Double?, startAt: Double, level: Double?, fromPage: Bool = false) {
+        // Music starting takes over from a podcast (a song merely put on the
+        // deck, paused, does not).
+        if autoplay { leavePodcast() }
         if fromPage { dropPageMove(for: e) }
         finishRetirement()
         cancelPending()
@@ -436,6 +449,7 @@ final class JukeboxEngine: NSObject {
     func play() {
         let d = decks[active]
         guard d.entry != nil else { return }
+        leavePodcast()
         interruptedPlaying = false
         if d.ended {
             d.ended = false
@@ -512,6 +526,8 @@ final class JukeboxEngine: NSObject {
         apply(active)
         publishNowPlaying()
         emitState(force: true)
+        // A podcast playing still needs the session.
+        if podcastMode && podcast.wants { return }
         // Nothing left to play: let whatever the person was listening to before
         // carry on.
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -605,6 +621,7 @@ final class JukeboxEngine: NSObject {
         guard !entries.isEmpty else { return false }
         let at = max(0, min(at, entries.count - 1))
         enable()
+        leavePodcast()
         if !configured, let a = m["audio"] as? [String: Any] {
             configure(volume: num(a["volume"]), muted: a["muted"] as? Bool, fadeIn: num(a["fadeInSec"]),
                       fadeOut: num(a["fadeOutSec"]), outputGain: num(a["outputGain"]))
@@ -1329,6 +1346,10 @@ final class JukeboxEngine: NSObject {
         guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
         DispatchQueue.main.async { [self] in
+            if podcastMode {
+                podcastInterruption(type, options: note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt)
+                return
+            }
             switch type {
             case .began:
                 interruptedPlaying = wantsPlaying
@@ -1367,6 +1388,10 @@ final class JukeboxEngine: NSObject {
         DispatchQueue.main.async { [self] in
             emit?("route", ["away": Self.routedAway()])
             if reason == .oldDeviceUnavailable {
+                if podcastMode, podcast.wants {
+                    podcastPause()
+                    return
+                }
                 if wantsPlaying {
                     pause()
                     changed("device out")
@@ -1385,6 +1410,7 @@ final class JukeboxEngine: NSObject {
         CommandLog.note("engine: media services were reset")
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
         DispatchQueue.main.async { [self] in
+            if podcast.wants { podcastPause() }
             if wantsPlaying { pause() }
             changed("reset")
         }
@@ -1416,7 +1442,12 @@ final class JukeboxEngine: NSObject {
             guard let seek = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
             return self?.command("seekto", position: seek.positionTime) ?? .commandFailed
         }
-        // A music player's side buttons are the tracks, not ±10 s.
+        // A music player's side buttons are the tracks, not ±10 s. A podcast's
+        // are back 15 s and on 30 s (`setPodcastCommands`).
+        centre.skipForwardCommand.preferredIntervals = [30]
+        centre.skipBackwardCommand.preferredIntervals = [15]
+        centre.skipForwardCommand.addTarget { [weak self] _ in self?.command("skipforward", position: nil) ?? .commandFailed }
+        centre.skipBackwardCommand.addTarget { [weak self] _ in self?.command("skipbackward", position: nil) ?? .commandFailed }
         centre.skipForwardCommand.isEnabled = false
         centre.skipBackwardCommand.isEnabled = false
     }
@@ -1427,6 +1458,10 @@ final class JukeboxEngine: NSObject {
     /// once — the page could not.
     private func command(_ action: String, position: Double?) -> MPRemoteCommandHandlerStatus {
         CommandLog.note("engine command \(action) app=\(UIApplication.shared.applicationState.rawValue)")
+        // A podcast's buttons are answered here, awake or not: the page only
+        // hears how it went (`podcast` events), so the two can never disagree.
+        if podcastMode { return podcastCommand(action, position: position) }
+        if action == "skipforward" || action == "skipbackward" { return .commandFailed }
         if appActive {
             var data: [String: Any] = ["action": action]
             if let p = position { data["position"] = p }
@@ -1450,6 +1485,10 @@ final class JukeboxEngine: NSObject {
     /// the engine is on (`NowPlayingPlugin` hands its artwork over instead).
     private func publishNowPlaying() {
         guard enabled else { return }
+        if podcastMode {
+            publishPodcastNowPlaying()
+            return
+        }
         let centre = MPNowPlayingInfoCenter.default()
         guard let e = decks[active].entry else {
             centre.nowPlayingInfo = nil
@@ -1858,3 +1897,419 @@ enum BoostTap {
     return x < 0 ? -y : y
 }
 
+
+// MARK: - Podcasts
+
+/// One episode, as the Podcasts tab sends it (`podcastEngine` in
+/// `src/lib/podcasts/player.ts`): a remote https address, or a downloaded file.
+struct PodcastEntry {
+    let id: String
+    let url: URL
+    let title: String
+    let show: String
+    let artwork: URL?
+    /// Where to start, seconds (its saved place).
+    let startAt: Double
+
+    init?(_ o: [String: Any]?) {
+        guard let o = o, let id = o["id"] as? String, !id.isEmpty,
+              let raw = o["url"] as? String, let url = URL(string: raw) else { return nil }
+        self.id = id
+        self.url = url
+        title = o["title"] as? String ?? ""
+        show = o["show"] as? String ?? ""
+        artwork = (o["artwork"] as? String).flatMap { URL(string: $0) }
+        startAt = max(0, num(o["startAt"]) ?? 0)
+    }
+}
+
+/// The podcast's own player and what it has to tell the page on waking.
+final class PodcastDeck {
+    let player: AVPlayer = {
+        let p = AVPlayer()
+        p.automaticallyWaitsToMinimizeStalling = true
+        return p
+    }()
+    var entry: PodcastEntry?
+    /// Up Next, to run on with while the page is asleep.
+    var upNext: [PodcastEntry] = []
+    var rate: Float = 1
+    var wants = false
+    var ready = false
+    /// Episode id → where it got to (`sec`, `dur`), for the page to save.
+    var positions: [String: [String: Double]] = [:]
+    /// Episodes heard to the end, in order, for the page to mark played.
+    var finished: [String] = []
+    var error: [String: String]?
+    var statusObservation: NSKeyValueObservation?
+    var observers: [NSObjectProtocol] = []
+    var timeObserver: Any?
+    var artwork: MPMediaItemArtwork?
+    var artworkFor: URL?
+    var lastEmit: CFTimeInterval = 0
+}
+
+extension JukeboxEngine {
+    private var podcastPosition: Double {
+        let at = podcast.player.currentTime().seconds
+        return at.isFinite ? max(0, at) : 0
+    }
+
+    private var podcastDuration: Double {
+        let d = podcast.player.currentItem?.duration.seconds ?? 0
+        return d.isFinite && d > 0 ? d : 0
+    }
+
+    /// Lock screen: skip 15 / 30 for a podcast, previous / next for music.
+    private func setPodcastCommands(_ on: Bool) {
+        let centre = MPRemoteCommandCenter.shared()
+        centre.skipForwardCommand.isEnabled = on
+        centre.skipBackwardCommand.isEnabled = on
+        centre.nextTrackCommand.isEnabled = !on
+        centre.previousTrackCommand.isEnabled = !on
+    }
+
+    private func enterPodcast() {
+        if podcast.timeObserver == nil {
+            podcast.timeObserver = podcast.player.addPeriodicTimeObserver(
+                forInterval: CMTime(seconds: 1, preferredTimescale: 600), queue: .main
+            ) { [weak self] _ in self?.podcastTick() }
+        }
+        guard !podcastMode else { return }
+        podcastMode = true
+        setPodcastCommands(true)
+    }
+
+    /// Music is starting: the podcast pauses where it is and gives back the
+    /// lock screen. Its episode stays loaded, to carry on later.
+    func leavePodcast() {
+        guard podcastMode else { return }
+        notePodcastPosition()
+        podcast.player.pause()
+        podcast.wants = false
+        podcastInterrupted = false
+        podcastMode = false
+        setPodcastCommands(false)
+        emitPodcast(force: true)
+    }
+
+    func podcastLoad(_ e: PodcastEntry, autoplay: Bool, rate: Double, upNext: [PodcastEntry]) {
+        enable()
+        if wantsPlaying { pause() }
+        enterPodcast()
+        notePodcastPosition()
+        let p = podcast
+        detachPodcastItem()
+        p.entry = e
+        p.upNext = upNext
+        p.rate = Float(max(0.5, min(3, rate)))
+        p.ready = false
+        p.error = nil
+        let item = AVPlayerItem(url: e.url)
+        item.audioTimePitchAlgorithm = .timeDomain
+        observePodcast(item)
+        p.player.replaceCurrentItem(with: item)
+        p.player.volume = sleepEndsAt == nil ? 1 : p.player.volume
+        p.wants = autoplay
+        if autoplay {
+            activateSession()
+            // From the start at once; from a saved place once the item can seek.
+            if e.startAt <= 0 { p.player.playImmediately(atRate: p.rate) }
+        }
+        loadPodcastArtwork(e)
+        publishPodcastNowPlaying()
+        emitPodcast(force: true)
+    }
+
+    func podcastPlay() {
+        let p = podcast
+        guard p.entry != nil else { return }
+        if wantsPlaying { pause() }
+        enterPodcast()
+        podcastInterrupted = false
+        p.wants = true
+        if sleepEndsAt == nil { p.player.volume = 1 }
+        activateSession()
+        if p.ready { p.player.playImmediately(atRate: p.rate) }
+        publishPodcastNowPlaying()
+        emitPodcast(force: true)
+    }
+
+    func podcastPause() {
+        let p = podcast
+        notePodcastPosition()
+        p.wants = false
+        p.player.pause()
+        publishPodcastNowPlaying()
+        emitPodcast(force: true)
+    }
+
+    func podcastSeek(_ seconds: Double) {
+        let p = podcast
+        guard p.player.currentItem != nil else { return }
+        var to = max(0, seconds)
+        if podcastDuration > 0 { to = min(to, max(0, podcastDuration - 0.5)) }
+        p.player.seek(to: CMTime(seconds: to, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
+            guard let self = self else { return }
+            self.notePodcastPosition()
+            self.publishPodcastNowPlaying()
+            self.emitPodcast(force: true)
+        }
+    }
+
+    func podcastSkip(_ by: Double) {
+        podcastSeek(podcastPosition + by)
+    }
+
+    func podcastRate(_ rate: Double) {
+        let p = podcast
+        p.rate = Float(max(0.5, min(3, rate)))
+        if p.wants, p.ready { p.player.rate = p.rate }
+        publishPodcastNowPlaying()
+        emitPodcast(force: true)
+    }
+
+    func podcastUpNext(_ entries: [PodcastEntry]) {
+        podcast.upNext = entries
+    }
+
+    func podcastStop() {
+        notePodcastPosition()
+        let p = podcast
+        p.player.pause()
+        detachPodcastItem()
+        p.player.replaceCurrentItem(with: nil)
+        p.entry = nil
+        p.wants = false
+        p.upNext = []
+        let was = podcastMode
+        podcastMode = false
+        setPodcastCommands(false)
+        if was { publishNowPlaying() }
+        emitPodcast(force: true)
+    }
+
+    /// Where it is, and what the page has not heard yet. `drain` hands the
+    /// lists over (the page saves them) and forgets them here.
+    func podcastSnapshot(drain: Bool) -> [String: Any] {
+        let p = podcast
+        var s: [String: Any] = [
+            "mode": podcastMode,
+            "playing": p.wants && p.entry != nil,
+            "loading": p.wants && (!p.ready || p.player.timeControlStatus == .waitingToPlayAtSpecifiedRate),
+            "currentSec": podcastPosition,
+            "durationSec": podcastDuration,
+            "rate": Double(p.rate),
+        ]
+        if let e = p.entry { s["id"] = e.id }
+        if drain {
+            notePodcastPosition()
+            s["positions"] = p.positions
+            s["finished"] = p.finished
+            if let error = p.error { s["error"] = error }
+            p.positions = [:]
+            p.finished = []
+            p.error = nil
+        }
+        return s
+    }
+
+    private func notePodcastPosition() {
+        let p = podcast
+        guard let e = p.entry, p.ready else { return }
+        p.positions[e.id] = ["sec": podcastPosition, "dur": podcastDuration]
+    }
+
+    /// Four things a second would be wasted on a podcast: once a second, the
+    /// place is noted, the sleep timer checked, and the page told (if awake).
+    private func podcastTick() {
+        let p = podcast
+        guard p.entry != nil else { return }
+        if p.wants { notePodcastPosition() }
+        if p.wants, let ends = sleepEndsAt {
+            let left = ends.timeIntervalSinceNow
+            p.player.volume = Float(EngineMaths.sleepGain(left, fade: sleepFadeSec))
+            if left <= 0 {
+                CommandLog.note("engine: sleep timer ended the podcast")
+                sleepEndsAt = nil
+                sleepEnded = true
+                podcastPause()
+                p.player.volume = 1
+                changed("sleep")
+            }
+        } else if sleepEndsAt == nil, p.player.volume != 1 {
+            p.player.volume = 1
+        }
+        emitPodcast()
+    }
+
+    private func observePodcast(_ item: AVPlayerItem) {
+        let p = podcast
+        p.statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
+            DispatchQueue.main.async { self?.podcastStatus(item) }
+        }
+        let centre = NotificationCenter.default
+        p.observers.append(centre.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
+            self?.podcastEnded(item)
+        })
+        p.observers.append(centre.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main) { [weak self] note in
+            let error = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error
+            self?.podcastFailed(item, error)
+        })
+    }
+
+    private func detachPodcastItem() {
+        let p = podcast
+        p.statusObservation?.invalidate()
+        p.statusObservation = nil
+        for o in p.observers { NotificationCenter.default.removeObserver(o) }
+        p.observers = []
+    }
+
+    private func podcastStatus(_ item: AVPlayerItem) {
+        let p = podcast
+        guard item === p.player.currentItem else { return }
+        switch item.status {
+        case .readyToPlay:
+            guard !p.ready else { return }
+            p.ready = true
+            let start = p.entry?.startAt ?? 0
+            if start > 0 {
+                p.player.seek(to: CMTime(seconds: start, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
+                    guard let self = self else { return }
+                    if p.wants { p.player.playImmediately(atRate: p.rate) }
+                    self.publishPodcastNowPlaying()
+                    self.emitPodcast(force: true)
+                }
+            } else {
+                if p.wants { p.player.playImmediately(atRate: p.rate) }
+                publishPodcastNowPlaying()
+                emitPodcast(force: true)
+            }
+        case .failed:
+            podcastFailed(item, item.error)
+        default:
+            break
+        }
+    }
+
+    private func podcastFailed(_ item: AVPlayerItem, _ error: Error?) {
+        let p = podcast
+        guard item === p.player.currentItem, let e = p.entry else { return }
+        CommandLog.note("engine: podcast failed \(error?.localizedDescription ?? "unknown")")
+        p.error = ["id": e.id, "message": error?.localizedDescription ?? ""]
+        p.wants = false
+        p.player.pause()
+        publishPodcastNowPlaying()
+        emitPodcast(force: true)
+        emit?("podcastError", ["id": e.id, "message": error?.localizedDescription ?? ""])
+    }
+
+    /// The end of an episode: it is played, and Up Next carries on, page or no page.
+    private func podcastEnded(_ item: AVPlayerItem) {
+        let p = podcast
+        guard item === p.player.currentItem, let e = p.entry else { return }
+        p.positions.removeValue(forKey: e.id)
+        p.finished.append(e.id)
+        let keepGoing = p.wants
+        if let next = p.upNext.first {
+            p.upNext.removeFirst()
+            podcastLoad(next, autoplay: keepGoing, rate: Double(p.rate), upNext: p.upNext)
+        } else {
+            p.wants = false
+            p.player.pause()
+            publishPodcastNowPlaying()
+            emitPodcast(force: true)
+        }
+        emit?("podcastEnded", ["id": e.id, "next": p.entry?.id ?? NSNull()])
+        changed("podcast")
+    }
+
+    private func podcastInterruption(_ type: AVAudioSession.InterruptionType, options: UInt?) {
+        switch type {
+        case .began:
+            podcastInterrupted = podcast.wants
+            if podcast.wants {
+                notePodcastPosition()
+                podcast.wants = false
+                publishPodcastNowPlaying()
+                emitPodcast(force: true)
+            }
+        case .ended:
+            let resume = options.map { AVAudioSession.InterruptionOptions(rawValue: $0).contains(.shouldResume) }
+            let ours = podcastInterrupted
+            podcastInterrupted = false
+            if ours, resume != false { podcastPlay() }
+        @unknown default:
+            break
+        }
+    }
+
+    private func podcastCommand(_ action: String, position: Double?) -> MPRemoteCommandHandlerStatus {
+        switch action {
+        case "play": podcastPlay()
+        case "pause": podcastPause()
+        case "toggle": if podcast.wants { podcastPause() } else { podcastPlay() }
+        case "skipforward", "nexttrack": podcastSkip(30)
+        case "skipbackward", "previoustrack": podcastSkip(-15)
+        case "seekto": if let p = position { podcastSeek(p) }
+        default: return .commandFailed
+        }
+        return .success
+    }
+
+    private func emitPodcast(force: Bool = false) {
+        guard UIApplication.shared.applicationState == .active else { return }
+        let now = CACurrentMediaTime()
+        guard force || now - podcast.lastEmit >= 0.5 else { return }
+        podcast.lastEmit = now
+        emit?("podcast", podcastSnapshot(drain: false))
+    }
+
+    func publishPodcastNowPlaying() {
+        let centre = MPNowPlayingInfoCenter.default()
+        let p = podcast
+        guard let e = p.entry else {
+            centre.nowPlayingInfo = nil
+            centre.playbackState = .stopped
+            return
+        }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: e.title,
+            MPMediaItemPropertyArtist: e.show,
+            MPMediaItemPropertyAlbumTitle: e.show,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: podcastPosition,
+            MPNowPlayingInfoPropertyPlaybackRate: p.wants ? Double(p.rate) : 0.0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: Double(p.rate),
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
+        ]
+        if podcastDuration > 0 { info[MPMediaItemPropertyPlaybackDuration] = podcastDuration }
+        if let art = p.artwork, p.artworkFor == e.artwork { info[MPMediaItemPropertyArtwork] = art }
+        centre.nowPlayingInfo = info
+        centre.playbackState = p.wants ? .playing : .paused
+    }
+
+    /// The show's (or episode's) picture for the lock screen, fetched from its host.
+    private func loadPodcastArtwork(_ e: PodcastEntry) {
+        let p = podcast
+        guard let url = e.artwork, p.artworkFor != url else { return }
+        p.artwork = nil
+        p.artworkFor = nil
+        let load: (Data) -> Void = { [weak self] data in
+            guard let image = UIImage(data: data) else { return }
+            DispatchQueue.main.async {
+                guard let self = self, self.podcast.entry?.artwork == url else { return }
+                self.podcast.artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+                self.podcast.artworkFor = url
+                if self.podcastMode { self.publishPodcastNowPlaying() }
+            }
+        }
+        if url.isFileURL {
+            DispatchQueue.global(qos: .utility).async { if let data = try? Data(contentsOf: url) { load(data) } }
+            return
+        }
+        URLSession.shared.dataTask(with: url) { data, _, _ in
+            if let data = data { load(data) }
+        }.resume()
+    }
+}

@@ -97,6 +97,14 @@
 	     also be `.playback`, which `AppDelegate.swift` sets. A bare declaration
 	     here still stops at the lock screen, because the default `.ambient`-ish
 	     session Capacitor gets is not allowed to keep playing. -->
+	<!-- Podcasts: some feeds still give their episodes as plain http
+	     addresses. This lets AVPlayer stream those (media only); every other
+	     request the app makes stays https. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoadsForMedia</key>
+		<true/>
+	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

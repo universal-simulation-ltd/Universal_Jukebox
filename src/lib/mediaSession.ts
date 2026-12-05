@@ -237,6 +237,9 @@ function admitted(action: string, via: CommandVia): boolean {
  * Media Session's — so the two routes can never disagree about what "next" does.
  */
 export function dispatchAction(action: string, position?: number): void {
+  // While a podcast holds the lock screen (Android: `podcasts/player.ts`
+  // answers the same plugin's buttons itself), the music's handlers stay out.
+  if (commandOverride?.()) return
   const handlers = current
   if (!handlers) return
   if (!admitted(action, 'native')) return
@@ -261,6 +264,13 @@ export function dispatchAction(action: string, position?: number): void {
       if (typeof position === 'number') handlers.onSeekTo(position)
       break
   }
+}
+
+let commandOverride: (() => boolean) | null = null
+
+/** Set by the Podcasts tab's player: true while the lock screen's buttons are the podcast's. */
+export function setCommandOverride(fn: (() => boolean) | null): void {
+  commandOverride = fn
 }
 
 /**
