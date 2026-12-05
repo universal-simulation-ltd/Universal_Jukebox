@@ -103,6 +103,7 @@
 .jx-pod-deckrow { position: relative; display: flex; justify-content: center; width: 100vw; margin-left: calc(50% - 50vw); overflow: hidden; padding: 8px 0; }
 .jx-pod-transport { width: 100%; max-width: 24rem; padding: 10px 8px 0; -webkit-user-select: none; user-select: none; }
 .jx-pod-transport .jx-pod-times { margin-top: 10px; align-items: center; }
+.jx-pod-speedrow { display: flex; justify-content: flex-end; margin-bottom: 8px; font-size: 13px; color: var(--jx-mute); }
 .jx-pod-transport .jx-pod-controls { margin-top: 26px; }
 .jx-pod-chiprow { display: flex; justify-content: center; margin-top: 26px; }
 .jx-pod-chip {

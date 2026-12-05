@@ -1386,6 +1386,13 @@ export function PodcastPlayer() {
       </div>
 
       <div className="jx-pod-transport">
+        {/* The speed chooser, just above the scrubber at its right end (James,
+            2026-12-05). A tap opens the choices; the drawer's button only steps it. */}
+        <div className="jx-pod-speedrow">
+          <button type="button" className="jx-pod-speed" onClick={() => setPicking(true)} aria-label={t('podcasts.speed_title')}>
+            {formatSpeed(speed, t.locale)}
+          </button>
+        </div>
         <input
           type="range"
           min={0}
@@ -1404,10 +1411,6 @@ export function PodcastPlayer() {
         />
         <div className="jx-pod-times">
           <span aria-hidden>{clock(at)}</span>
-          {/* The speed chooser: a tap on the speed (the drawer's button only steps it). */}
-          <button type="button" className="jx-pod-speed" onClick={() => setPicking(true)} aria-label={t('podcasts.speed_title')}>
-            {formatSpeed(speed, t.locale)}
-          </button>
           <span aria-hidden>{duration ? `−${clock(Math.max(0, duration - at))}` : ''}</span>
         </div>
         <div className="jx-pod-controls">
