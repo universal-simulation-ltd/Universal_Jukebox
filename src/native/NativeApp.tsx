@@ -363,6 +363,16 @@ export default function NativeApp() {
       requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, 0)))
       return
     }
+    // ⚠️ NOT when the sleeve is travelling back up to this page (`lib/morph.ts`,
+    // `jb-morph-open`): it lands in the page's header, so the page opens at
+    // its top. Put back where the list was scrolled to, the header was above
+    // the screen and the sleeve flew up out of sight (James, 2026-12-05:
+    // "Scroll down the list of episodes … tap the artwork and it doesn't seem
+    // right when it jumps up").
+    if (document.documentElement.classList.contains('jb-morph-open')) {
+      window.scrollTo(0, 0)
+      return
+    }
     if (arrivedByHistory()) {
       const y = scrollMemory.get(hashKey())
       if (y !== undefined) {
