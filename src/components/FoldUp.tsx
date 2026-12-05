@@ -66,6 +66,8 @@ import { markTipSeen, useHintTurn } from '../lib/tips'
 
 /** How far the finger travels before the row pops open, or shut. */
 const POP_AT = 24
+/** The strip along the bottom of the glass that belongs to the phone's own swipe up (home, app switcher). */
+const SYSTEM_EDGE = 48
 /** How long the opening takes — and so how long the page is moved along with it. */
 const OPEN_MS = 240
 /** Near enough the end of the page to count as at it: a fractional scroll, a hair of bounce. */
@@ -271,7 +273,15 @@ export default function FoldUp({
       // ⚠️ Never while `held`: the close would be refused, the swipe swallowed
       // all the same, and the page could not be scrolled back up at all.
       const ready = open ? !held && showing() : atEnd()
-      startY = !onSwiper && e.touches.length === 1 && ready ? e.touches[0].clientY : null
+      // ⚠️ NOT THE PHONE'S OWN SWIPE (James, 2026-12-05: "When swiping up from
+      // the bottom to show all apps or go to your home screen, it reveals the
+      // hidden drawer at the same time"). A swipe that starts on the bottom
+      // edge, or on the tab bar and mini player docked there, is the system's
+      // home / app-switcher gesture or the dock's, never the drawer's.
+      const y = e.touches[0]?.clientY ?? 0
+      const onDock = e.target instanceof Element && e.target.closest('.jx-dock, .jx-tabs') !== null
+      const fromEdge = y >= window.innerHeight - SYSTEM_EDGE
+      startY = !onSwiper && !onDock && !fromEdge && e.touches.length === 1 && ready ? y : null
       startX = e.touches[0]?.clientX ?? 0
       decided = false
       popped = false
