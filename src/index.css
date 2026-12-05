@@ -467,14 +467,16 @@ body {
    travels: up into the header on the way in, back down onto the deck on the
    way out (the same movement played the other way). `contain`, so a landscape
    cassette and a square sleeve are never stretched into each other's shape. */
-html.jb-morph [data-morph='sleeve'] {
+html.jb-morph [data-morph='sleeve']:not([data-morph-off]) {
   view-transition-name: jb-sleeve;
 }
 /* The record on its own, where a deck sends its parts separately (the podcast
    player ↔ the show page, 2026-12-05): sleeve onto cover, record onto record. */
-html.jb-morph [data-morph='record'] {
+html.jb-morph [data-morph='record']:not([data-morph-off]) {
   view-transition-name: jb-record;
 }
+/* (`data-morph-off`: out of sight on the screen being left, so it doesn't
+   travel and its partner fades in in place, `lib/morph.ts`.) */
 ::view-transition-group(jb-sleeve),
 ::view-transition-group(jb-record) {
   animation-duration: 520ms;

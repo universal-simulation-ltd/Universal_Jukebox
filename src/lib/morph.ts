@@ -103,6 +103,12 @@ function morphTo(from: Route, next: Route, set: (route: Route) => void): void {
     return
   }
   const root = document.documentElement
+  // ⚠️ A sleeve mostly out of sight doesn't travel (James, 2026-12-05: "when
+  // scrolled down the album slides in from the top, it looks strange, it
+  // should just fade in or appear in place"). Scrolled down a show's episodes,
+  // its header is above the screen; unnamed, the deck it would have flown onto
+  // just fades in with the page. Measured on the screen being left.
+  const off = offScreenParts()
   // A second tap mid-morph skips the first to its end; only the newest morph
   // may take the classes off again.
   const mine = ++morphs
@@ -119,11 +125,33 @@ function morphTo(from: Route, next: Route, set: (route: Route) => void): void {
     const stuck = window.setTimeout(() => transition.skipTransition(), MORPH_MS + 1000)
     const done = () => {
       window.clearTimeout(stuck)
+      for (const el of off) el.removeAttribute('data-morph-off')
       if (mine === morphs) root.classList.remove('jb-morph', 'jb-morph-open', 'jb-morph-close')
     }
     transition.finished.then(done, done)
   } catch {
+    for (const el of off) el.removeAttribute('data-morph-off')
     root.classList.remove('jb-morph', 'jb-morph-open', 'jb-morph-close')
     set(next)
   }
+}
+
+/**
+ * The travelling parts (`data-morph`) less than half in view, below the top
+ * bar and above the bottom of the screen, marked `data-morph-off` so they get
+ * no `view-transition-name` (`index.css`) and their partners fade in in place.
+ */
+function offScreenParts(): Element[] {
+  const top = document.querySelector('.jx-top')?.getBoundingClientRect().bottom ?? 0
+  const bottom = window.innerHeight
+  const off: Element[] = []
+  for (const el of document.querySelectorAll('[data-morph]')) {
+    const r = el.getBoundingClientRect()
+    const seen = Math.max(0, Math.min(r.bottom, bottom) - Math.max(r.top, top))
+    if (r.height > 0 && seen < r.height / 2) {
+      el.setAttribute('data-morph-off', '')
+      off.push(el)
+    }
+  }
+  return off
 }
