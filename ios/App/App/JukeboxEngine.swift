@@ -1990,6 +1990,7 @@ extension JukeboxEngine {
         podcastInterrupted = false
         podcastMode = false
         setPodcastCommands(false)
+        WidgetShare.restoreMusic()
         emitPodcast(force: true)
     }
 
@@ -2085,7 +2086,10 @@ extension JukeboxEngine {
         let was = podcastMode
         podcastMode = false
         setPodcastCommands(false)
-        if was { publishNowPlaying() }
+        if was {
+            WidgetShare.restoreMusic()
+            publishNowPlaying()
+        }
         emitPodcast(force: true)
     }
 
@@ -2287,6 +2291,14 @@ extension JukeboxEngine {
         if let art = p.artwork, p.artworkFor == e.artwork { info[MPMediaItemPropertyArtwork] = art }
         centre.nowPlayingInfo = info
         centre.playbackState = p.wants ? .playing : .paused
+        // The widget follows the lock screen for podcasts too (2026-12-05):
+        // the episode and its picture, and "Now playing" with its own bar.
+        let picture = p.artworkFor == e.artwork ? p.artwork?.image(at: CGSize(width: 360, height: 360)) : nil
+        WidgetShare.savePodcast(title: e.title, show: e.show, still: picture)
+        // The widget runs its bar at 1×; at 1.5× the episode ends sooner, so
+        // both ends are given in real seconds.
+        let speed = Double(max(p.rate, 0.5))
+        WidgetShare.playback(playing: p.wants, elapsed: podcastPosition / speed, duration: podcastDuration / speed)
     }
 
     /// The show's (or episode's) picture for the lock screen, fetched from its host.

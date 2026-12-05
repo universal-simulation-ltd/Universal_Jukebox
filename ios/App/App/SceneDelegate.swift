@@ -125,6 +125,8 @@ enum WidgetLink {
     static func receive(_ url: URL) -> Bool {
         guard url.scheme == "unisim-jukebox", url.host == "widget" else { return false }
         if url.lastPathComponent == "resume" { ShortcutsBridge.receive("play") }
+        // The last podcast episode (the widget showed one): `src/lib/shortcuts.ts`.
+        if url.lastPathComponent == "resume-podcast" { ShortcutsBridge.receive("podcast") }
         return true
     }
 }

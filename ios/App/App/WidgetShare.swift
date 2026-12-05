@@ -37,7 +37,34 @@ enum WidgetShare {
     /// `tonearm`: the picture is a record (LP or single), so the widget lays
     /// its arm across it while the song plays and lifts it off when paused.
     static func save(title: String, artist: String, album: String, still: UIImage, tonearm: Bool) {
-        let key = "\(title)|\(artist)|\(album)|\(tonearm)"
+        lastMusic = (title, artist, album, still, tonearm)
+        write(title: title, artist: artist, album: album, still: still, tonearm: tonearm, podcast: false)
+    }
+
+    // ── Podcasts ────────────────────────────────────────────────────────────
+    // (James, 2026-12-05: "The widget needs to be updated for now playing
+    // podcasts".) The engine's podcast player reports its episode here, the
+    // way the page reports a song: the episode, its show, and its picture once
+    // fetched (nil until then: the widget draws its own record). `kind` tells
+    // the widget a tap on "Resume listening" means the podcast, not the music.
+    // When music takes over again, `restoreMusic` puts the last song back, as
+    // the page sends a song only when it changes.
+
+    private static var lastMusic: (String, String, String, UIImage, Bool)?
+
+    /// Main thread.
+    static func savePodcast(title: String, show: String, still: UIImage?) {
+        write(title: title, artist: show, album: "", still: still, tonearm: false, podcast: true)
+    }
+
+    /// Main thread. The music is back on the lock screen: so is it on the widget.
+    static func restoreMusic() {
+        guard let (title, artist, album, still, tonearm) = lastMusic else { return }
+        write(title: title, artist: artist, album: album, still: still, tonearm: tonearm, podcast: false)
+    }
+
+    private static func write(title: String, artist: String, album: String, still: UIImage?, tonearm: Bool, podcast: Bool) {
+        let key = "\(title)|\(artist)|\(album)|\(tonearm)|\(podcast)|\(still != nil)"
         // A track that is shown twice (the page re-sends on a change-over)
         // would spend a widget reload for nothing.
         if key == last { return }
@@ -45,12 +72,13 @@ enum WidgetShare {
         DispatchQueue.global(qos: .utility).async {
             // The widget draws it at most ~150 pt, and the item is read on
             // every reload: 360 px keeps it to a few tens of KB.
-            let sleeve = scaled(still, to: 360).jpegData(compressionQuality: 0.8)?.base64EncodedString()
+            let sleeve = still.flatMap { scaled($0, to: 360).jpegData(compressionQuality: 0.8)?.base64EncodedString() }
             let saved: [String: Any] = [
                 "title": title, "artist": artist, "album": album,
                 "at": Date().timeIntervalSince1970,
                 "sleeve": sleeve ?? "",
                 "tonearm": tonearm,
+                "kind": podcast ? "podcast" : "music",
             ]
             guard store(saved, as: account) else { return }
             WidgetCenter.shared.reloadAllTimelines()

@@ -33,6 +33,7 @@ import { PodcastDeck } from '../components/Deck'
 import { rgba, useArtColour } from '../lib/sleeveColour'
 import { chapterAt, chaptersFromNotes, linkTimes, parseJsonChapters, type Chapter } from '../lib/podcasts/chapters'
 import { getJson } from '../lib/podcasts/net'
+import { initArtCache, useArt } from '../lib/podcasts/artCache'
 import { VinylRecordFace } from '../components/decks/VinylRecord'
 import { fallbackHue } from '../lib/art'
 import { IconShuffle, IconBack15, IconDownload, IconDownloaded, IconForward30, IconGrip, IconMore, IconPause, IconPlay, IconPlus, IconPodcast, IconQueue, IconSearch } from './icons'
@@ -47,14 +48,20 @@ type T = ReturnType<typeof useT>
  * (the phone refuses plain http). `fallback` (the show's picture) is tried when
  * `src` is missing or won't load, before the drawn podcast mark.
  */
+// The kept pictures, read into memory as soon as the app starts (`artCache.ts`).
+if (typeof window !== 'undefined') void initArtCache()
+
 export function Art({ src, fallback, className = '' }: { src?: string; fallback?: string; className?: string }) {
   const [broken, setBroken] = useState(0)
   useEffect(() => setBroken(0), [src, fallback])
   const tries = [src, fallback].filter((u): u is string => !!u && !!u.trim()).map((u) => u.replace(/^http:\/\//i, 'https://'))
-  const url = tries[broken]
+  const source = tries[broken]
+  // The phone's own small copy once kept (`artCache.ts`), else the address.
+  // Keyed by the SOURCE, so the copy arriving changes the picture in place.
+  const url = useArt(source)
   return (
     <span className={`jx-pod-art ${className}`} aria-hidden>
-      {url ? <img key={url} src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken((n) => n + 1)} /> : <IconPodcast />}
+      {url ? <img key={source} src={url} alt="" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken((n) => n + 1)} /> : <IconPodcast />}
     </span>
   )
 }
@@ -404,6 +411,7 @@ function ShowScreen({ id }: { id: string }) {
   const [slides, setSlides] = useState(0)
   const [arrivedByMorph] = useState(() => document.documentElement.classList.contains('jb-morph'))
   const pull = usePullToRefresh(() => { if (feedUrl) void refreshFeed(feedUrl) })
+  const heroArt = useArt(feed?.show.artwork ?? followed?.artwork ?? exploring?.artwork)
 
   // Opened: what is here now is no longer "new".
   useEffect(() => {
@@ -451,7 +459,7 @@ function ShowScreen({ id }: { id: string }) {
               already out: no second slide. */}
           <span key={slides} className={`jx-sleeve-disc${slides > 0 ? ' again' : arrivedByMorph ? ' still' : ''}`} data-morph="record" aria-hidden>
             <span className="relative block h-full w-full rounded-full bg-slate-900 shadow-xl dark:bg-[#12192b]">
-              <VinylRecordFace url={artwork?.replace(/^http:\/\//i, 'https://') ?? null} hue={fallbackHue(feedUrl)} />
+              <VinylRecordFace url={heroArt} hue={fallbackHue(feedUrl)} />
             </span>
           </span>
           <span className="jx-sleeve-front" data-morph="sleeve">
@@ -1268,11 +1276,10 @@ export function PodcastPlayer() {
   const size = usePodcastDeckSize()
   // The drawer's Keep awake holds the screen on while this player is open, as on the music's.
   useKeepAwake(useSettingsStore((s) => s.keepAwake))
-  const https = (u: string | undefined) => u?.replace(/^http:\/\//i, 'https://') ?? null
   // The episode's picture, else its show's, else none (the deck's own colours).
   const showArt = usePodcastStore((s) => (current ? s.lib.shows.find((sh) => sh.feedUrl === current.feedUrl)?.artwork : undefined))
-  const episodeArt = useLoadableImage(https(current?.artwork))
-  const fallbackArt = useLoadableImage(https(showArt))
+  const episodeArt = useLoadableImage(useArt(current?.artwork))
+  const fallbackArt = useLoadableImage(useArt(showArt))
   const art = episodeArt ?? fallbackArt
   // On the record player the sleeve is the SHOW and the label the EPISODE
   // (James, 2026-12-05), each standing in for the other when it is missing.
@@ -1542,11 +1549,26 @@ function useChapters(id: string | undefined, feedUrl: string | undefined): Chapt
  * frame by frame in the iOS Simulator). Checked once per address a session.
  */
 const imageChecks = new Map<string, Promise<boolean>>()
-const badImages = new Set<string>()
+/**
+ * Address → when it failed. ⚠️ NOT FOR GOOD: one failure (a bad signal, a slow
+ * host) kept the picture off the player for the rest of the session, which is
+ * how pictures "sometimes disappear" (2026-12-05). It is tried again a minute
+ * on; a kept copy (`blob:`) never needs the check.
+ */
+const badImages = new Map<string, number>()
+const BAD_FOR_MS = 60_000
+const isBad = (url: string) => {
+  const at = badImages.get(url)
+  if (at === undefined) return false
+  if (Date.now() - at < BAD_FOR_MS) return true
+  badImages.delete(url)
+  imageChecks.delete(url)
+  return false
+}
 function useLoadableImage(url: string | null): string | null {
   const [, setFailed] = useState(0)
   useEffect(() => {
-    if (!url || badImages.has(url)) return
+    if (!url || url.startsWith('blob:') || isBad(url)) return
     let check = imageChecks.get(url)
     if (!check) {
       check = new Promise<boolean>((resolve) => {
@@ -1561,12 +1583,12 @@ function useLoadableImage(url: string | null): string | null {
     let live = true
     void check.then((good) => {
       if (good || !live) return
-      badImages.add(url)
+      badImages.set(url, Date.now())
       setFailed((n) => n + 1)
     })
     return () => { live = false }
   }, [url])
-  return url && !badImages.has(url) ? url : null
+  return url && !isBad(url) ? url : null
 }
 
 /**

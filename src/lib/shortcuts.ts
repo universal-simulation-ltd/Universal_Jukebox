@@ -1,3 +1,4 @@
+import { usePodcastStore } from '../stores/podcastStore'
 import { pluginRegistered } from './nativePlugins'
 import type { VoiceRequest } from './voiceSearch'
 import { decideCollection, decideSearch, decideShortcut, type CollectionRequest, type Decision } from './voicePlan'
@@ -29,6 +30,9 @@ export function installShortcuts(): void {
       const action = data.action
       if (action === 'search') whenLibraryReady(() => playFromSearch(data))
       else if (action === 'collection') whenLibraryReady(() => playCollection(data))
+      // The widget's "Resume listening" when it showed a podcast episode: that
+      // episode, from where it got to (no music library needed).
+      else if (action === 'podcast') resumePodcast()
       else if (action) whenLibraryReady(() => runShortcut(action))
     })
   })()
@@ -42,6 +46,23 @@ export function installShortcuts(): void {
 interface ShortcutEvent extends VoiceRequest, CollectionRequest {
   action?: string
   shuffle?: boolean
+}
+
+function resumePodcast(): void {
+  const go = () => {
+    const s = usePodcastStore.getState()
+    const episode = s.lib.current
+    if (!episode || (s.player.playing && s.player.id === episode.id)) return
+    void s.play(episode)
+  }
+  // A cold launch: the podcast library may not be read yet.
+  if (usePodcastStore.getState().lib.current) return go()
+  const stop = usePodcastStore.subscribe((s) => {
+    if (!s.lib.current) return
+    stop()
+    go()
+  })
+  window.setTimeout(stop, 10_000)
 }
 
 function whenLibraryReady(run: () => void): void {

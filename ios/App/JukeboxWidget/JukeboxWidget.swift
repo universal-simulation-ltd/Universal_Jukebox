@@ -76,7 +76,8 @@ private enum ResumeStore {
             artist: saved["artist"] as? String ?? "",
             album: saved["album"] as? String ?? "",
             sleeve: sleeve,
-            tonearm: saved["tonearm"] as? Bool ?? false))
+            tonearm: saved["tonearm"] as? Bool ?? false,
+            podcast: saved["kind"] as? String == "podcast"))
     }
 }
 
@@ -87,6 +88,8 @@ struct Song {
     let sleeve: UIImage?
     /// The picture is a record, so the widget draws the arm on it.
     var tonearm = false
+    /// A podcast episode (`artist` is its show): "Resume listening" carries on with it.
+    var podcast = false
 }
 
 struct Playing {
@@ -103,7 +106,8 @@ struct ResumeEntry: TimelineEntry {
 
     /// Playing: just open the app. Otherwise carry on from where it stopped.
     var link: URL {
-        URL(string: song == nil || playing != nil ? "unisim-jukebox://widget/open" : "unisim-jukebox://widget/resume")!
+        if song == nil || playing != nil { return URL(string: "unisim-jukebox://widget/open")! }
+        return URL(string: song?.podcast == true ? "unisim-jukebox://widget/resume-podcast" : "unisim-jukebox://widget/resume")!
     }
 }
 
