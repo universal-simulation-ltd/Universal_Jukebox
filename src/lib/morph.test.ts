@@ -21,3 +21,17 @@ describe('morphWay — Now Playing ↔ the playing album', () => {
     expect(morphWay(playing, { view: 'queue' }, 'a')).toBeNull()
   })
 })
+
+describe('morphWay — the podcast player ↔ the playing show', () => {
+  const player = { view: 'podcasts', pod: 'playing' } as const
+  const show = (showId: string) => ({ view: 'podcasts', pod: 'show', showId }) as const
+  it('travels between the player and the show it is playing, both ways', () => {
+    expect(morphWay(show('s1'), player, undefined, 's1')).toBe('close')
+    expect(morphWay(player, show('s1'), undefined, 's1')).toBe('open')
+  })
+  it('not for another show, nor with nothing playing', () => {
+    expect(morphWay(show('s2'), player, undefined, 's1')).toBeNull()
+    expect(morphWay(player, show('s1'), undefined, undefined)).toBeNull()
+    expect(morphWay({ view: 'podcasts', pod: 'upnext' }, player, undefined, 's1')).toBeNull()
+  })
+})

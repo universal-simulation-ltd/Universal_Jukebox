@@ -557,9 +557,11 @@ function Notes({ at }: { at: NotesAnchor }) {
 const RESTING = { x: 0, y: 0, scale: 1, opacity: 1, animate: false }
 
 export function PodcastDeck({
-  url, hueKey, year, size, playing, loading, currentSec, durationSec, toggle, seek, skip, onOpen, onLongPress, label,
+  url, sleeveUrl, hueKey, year, size, playing, loading, currentSec, durationSec, toggle, seek, skip, onOpen, onLongPress, label,
 }: {
   url: string | null
+  /** The record player's sleeve: the show's picture (the label is the episode's). */
+  sleeveUrl?: string | null
   /** The fallback colour without artwork, from the show. */
   hueKey: string
   year?: number
@@ -624,6 +626,8 @@ export function PodcastDeck({
       onPointerCancel={cancel}
       onPointerLeave={cancel}
       onContextMenu={(e) => { e.preventDefault(); cancel(); longPressed.current = true; onLongPress() }}
+      // The machine the show's page sleeve travels onto and grows back out of (`lib/morph.ts`).
+      data-morph="sleeve"
       className="relative cursor-pointer focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#E05504]"
       style={{
         width: size,
@@ -648,6 +652,7 @@ export function PodcastDeck({
             // At rest, so the record player draws its sleeve half off the
             // record, with the show's artwork on it, as the music's does.
             slide={style === 'vinyl' ? RESTING : undefined}
+            sleeveUrl={sleeveUrl}
             meter={false}
             controls={{
               playing,

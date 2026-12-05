@@ -65,7 +65,7 @@ function groupFade(slide: NonNullable<DeckFaceProps['slide']>): React.CSSPropert
   }
 }
 
-export default function VinylDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, slide, grooves, underArm, controls, turn = 0 }: DeckFaceProps) {
+export default function VinylDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, slide, grooves, underArm, controls, turn = 0, sleeveUrl }: DeckFaceProps) {
   // While the arm is in a hand it goes where the hand puts it, not where the
   // music is — see `ArmGrab`.
   const [held, setHeld] = useState<number | null>(null)
@@ -173,9 +173,9 @@ export default function VinylDeck({ progress, engaged, spinning, reduced, url, h
               }}
             >
               <HalfSleeve
-                key={`${url ?? hue}|${slide.sleeveAt ?? 0}`}
+                key={`${(sleeveUrl ?? url) ?? hue}|${slide.sleeveAt ?? 0}`}
                 since={slide.sleeveAt}
-                url={url}
+                url={sleeveUrl ?? url}
                 hue={hue}
                 reduced={reduced}
               />

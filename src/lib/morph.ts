@@ -25,15 +25,33 @@
 import { flushSync } from 'react-dom'
 import { appMovedRecently, forgetAppMove, type Route } from './route'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
+import { usePodcastStore } from '../stores/podcastStore'
+import { showId } from './podcasts/rss'
 
 export type MorphWay = 'open' | 'close'
 
 /** Which way the sleeve travels between these two screens, if it does. Pure. */
-export function morphWay(from: Route, to: Route, playingAlbumId: string | undefined): MorphWay | null {
-  if (!playingAlbumId) return null
-  if (from.view === 'playing' && to.view === 'album' && to.albumId === playingAlbumId) return 'open'
-  if (from.view === 'album' && from.albumId === playingAlbumId && to.view === 'playing') return 'close'
+export function morphWay(from: Route, to: Route, playingAlbumId: string | undefined, playingShowId?: string): MorphWay | null {
+  if (playingAlbumId) {
+    if (from.view === 'playing' && to.view === 'album' && to.albumId === playingAlbumId) return 'open'
+    if (from.view === 'album' && from.albumId === playingAlbumId && to.view === 'playing') return 'close'
+  }
+  // The same between the podcast player and the page of the show it is
+  // playing (James, 2026-12-05: "follow the same pattern as the music"): the
+  // show's sleeve travels down onto the deck, and back up.
+  if (playingShowId) {
+    const player = (r: Route) => r.view === 'podcasts' && r.pod === 'playing'
+    const show = (r: Route) => r.view === 'podcasts' && r.pod === 'show' && r.showId === playingShowId
+    if (player(from) && show(to)) return 'open'
+    if (show(from) && player(to)) return 'close'
+  }
   return null
+}
+
+/** The show of the episode in the podcast player, as its page's id. */
+function playingShow(): string | undefined {
+  const feedUrl = usePodcastStore.getState().lib.current?.feedUrl
+  return feedUrl ? showId(feedUrl) : undefined
 }
 
 let morphs = 0
@@ -69,7 +87,8 @@ export function showRoute(shown: { current: Route }, next: Route, set: (route: R
   // queue changes (`playTracks` calls `showTheDeck` first), so at this moment
   // that album isn't the one playing yet. Asked again a microtask later, once
   // the queue is in, it is, and the cover travels down onto its own record.
-  if (from.view === 'album' && next.view === 'playing') queueMicrotask(() => {
+  const toAPlayer = (from.view === 'album' && next.view === 'playing') || (from.view === 'podcasts' && from.pod === 'show' && next.view === 'podcasts' && next.pod === 'playing')
+  if (toAPlayer) queueMicrotask(() => {
     // Unless something else went on screen in the meantime.
     if (shown.current === next) morphTo(from, next, set)
   })
@@ -78,7 +97,7 @@ export function showRoute(shown: { current: Route }, next: Route, set: (route: R
 
 function morphTo(from: Route, next: Route, set: (route: Route) => void): void {
   const doc = document as ViewTransitionDoc
-  const way = morphWay(from, next, currentTrack(usePlayerStore.getState())?.albumId)
+  const way = morphWay(from, next, currentTrack(usePlayerStore.getState())?.albumId, playingShow())
   if (!way || typeof doc.startViewTransition !== 'function' || reducedMotion() || document.hidden) {
     set(next)
     return

@@ -79,6 +79,11 @@ export interface DeckFaceProps {
    * (`lib/audioGraph.ts`). The tubes then rest at their own glow.
    */
   meter?: boolean
+  /**
+   * The record player's sleeve picture, when it is not the record's label: a
+   * podcast's show on the sleeve, the episode on the label (2026-12-05).
+   */
+  sleeveUrl?: string | null
 }
 
 export interface DeckControls {

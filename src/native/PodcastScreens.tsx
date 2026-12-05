@@ -414,6 +414,8 @@ function ShowScreen({ id }: { id: string }) {
         <button
           type="button"
           className="jx-hero-open jx-sleeve"
+          // What travels onto the podcast player's deck and back (`lib/morph.ts`).
+          data-morph="sleeve"
           onClick={playLatest}
           onContextMenu={(e) => { e.preventDefault(); setSlides((n) => n + 1) }}
           disabled={!episodes.length}
@@ -521,7 +523,10 @@ function EpisodeList({ episodes, showShow = false }: { episodes: (EpisodeRef & {
                       className={`jx-row${playingId === ep.id ? ' on' : ''}`}
                       onClick={() => {
                         if (hold.current?.fired) return void (hold.current = null)
+                        // Into Now Playing, as a song from an album goes (the
+                        // show's sleeve travels onto the deck, `lib/morph.ts`).
                         void play(ep)
+                        navigate({ view: 'podcasts', pod: 'playing' })
                       }}
                       onPointerDown={(e) => { if (e.pointerType !== 'mouse') startHold(ep) }}
                       onPointerUp={cancelHold}
@@ -1163,7 +1168,6 @@ export function PodcastPlayer() {
   const current = usePodcastStore((s) => s.lib.current)
   const player = usePodcastStore((s) => s.player)
   const playError = usePodcastStore((s) => s.playError)
-  const queueLength = usePodcastStore((s) => s.lib.queue.length)
   const toggle = usePodcastStore((s) => s.toggle)
   const skip = usePodcastStore((s) => s.skip)
   const seek = usePodcastStore((s) => s.seek)
@@ -1200,6 +1204,9 @@ export function PodcastPlayer() {
   const episodeArt = useLoadableImage(https(current?.artwork))
   const fallbackArt = useLoadableImage(https(showArt))
   const art = episodeArt ?? fallbackArt
+  // On the record player the sleeve is the SHOW and the label the EPISODE
+  // (James, 2026-12-05), each standing in for the other when it is missing.
+  const sleeveArt = fallbackArt ?? episodeArt
   const colour = useArtColour(art, current?.feedUrl ?? 'podcast')
 
   if (!current) return <p className="jx-empty">{t('podcasts.nothing_playing')}</p>
@@ -1246,6 +1253,7 @@ export function PodcastPlayer() {
       <div className="jx-pod-deckrow">
         <PodcastDeck
           url={art}
+          sleeveUrl={sleeveArt}
           hueKey={current.feedUrl}
           year={year}
           size={size}
@@ -1256,9 +1264,14 @@ export function PodcastPlayer() {
           toggle={toggle}
           seek={seek}
           skip={(by) => (loaded ? skip(by) : seek(Math.max(0, at + by)))}
-          onOpen={() => navigate({ view: 'podcasts', pod: 'upnext' })}
+          // Back to the show's page, its sleeve growing out of the deck, as a
+          // record opens its album (Up Next is in the drawer below).
+          onOpen={() => {
+            const show = usePodcastStore.getState().lib.shows.find((sh) => sh.feedUrl === current.feedUrl)
+            navigate(show ? { view: 'podcasts', pod: 'show', showId: show.id } : { view: 'podcasts', pod: 'upnext' })
+          }}
           onLongPress={() => setMachines(true)}
-          label={t.plural('podcasts.up_next_aria', queueLength)}
+          label={t('podcasts.open_show', { title: current.showTitle })}
         />
       </div>
 
