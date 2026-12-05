@@ -12,6 +12,7 @@ import LoveButton from './LoveButton'
 import ModeGlyph from './ModeGlyph'
 import { Fragment, useContext, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { FoldOpen } from './foldOpen'
+import { revealExpanded } from '@unisim/sdk'
 import { haptic } from '../lib/haptics'
 import { currentTrack, usePlayerStore, type Repeat } from '../stores/playerStore'
 import { MODE_LABELS, drawerLines, linesToBreaks, modesFor, sanitiseModeOrder, useSettingsStore, type ModeKey, type PlayerKind } from '../stores/settingsStore'
@@ -56,6 +57,8 @@ import { useT } from '../i18n'
 const HOLD_MS = 500
 /** Movement that makes a press a scroll instead. */
 const HOLD_SLOP = 10
+/** In the editor, how long a button is held before it can be dragged. */
+const DRAG_HOLD_MS = 350
 
 /**
  * What the podcast player hands the shared drawer (2026-12-05): what Played
@@ -212,9 +215,10 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
  * still takes away (−) or adds (+, at the end). The last button can't go: a
  * row of nothing has nothing to hold to bring them back.
  *
- * ⚠️ Pointer events with capture, the tile's `touch-action: none` so the page
- * doesn't scroll under the finger; the ghost that follows it takes no pointer,
- * so the drop is found with `elementFromPoint`.
+ * ⚠️ Pointer events with capture. A button is dragged only after a hold
+ * (`DRAG_HOLD_MS`); before that the page scrolls as usual, and once held a
+ * non-passive touchmove keeps it still. The ghost that follows the finger
+ * takes no pointer, so the drop is found with `elementFromPoint`.
  */
 type Zone = 'in' | 'out'
 interface Drag { key: ModeKey; from: Zone; x: number; y: number; started: boolean; sx: number; sy: number }
@@ -236,6 +240,25 @@ function EditRow({ kind, onDone }: { kind: PlayerKind; onDone?: () => void }) {
   const lines = drawerLines(shown, breaks)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [drop, setDrop] = useState<Drop | null>(null)
+
+  // Opened by a hold: scroll so the whole editor shows, the drawer and Not
+  // shown, above the tab bar (James, 2026-12-05). The SDK's least-movement
+  // reveal: no move if it already shows, its top kept on screen if it is
+  // taller than the screen.
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const el = root.current
+      if (!el) return
+      let covered = 0
+      document.querySelectorAll<HTMLElement>('.jx-tabs, .jx-dock').forEach((bar) => {
+        const r = bar.getBoundingClientRect()
+        if (r.height > 0 && r.top < window.innerHeight) covered = Math.max(covered, window.innerHeight - r.top)
+      })
+      revealExpanded(el, null, { bottomOffset: covered + 12 })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
 
   /** The drawer as `next` (lines; empty ones go), in order and in lines. */
   const write = (next: ModeKey[][], keptBreaks: readonly ModeKey[] = breaks) => {
@@ -298,36 +321,77 @@ function EditRow({ kind, onDone }: { kind: PlayerKind; onDone?: () => void }) {
     const last = Math.max(0, lines.length - 1)
     placeIn(key, last, lines[last]?.length ?? 0)
   }
+  // ⚠️ A HOLD, THEN A DRAG (James, 2026-12-05: "Make them have to long tap
+  // and drag the icons to rearrange drawer otherwise it's too easy to do by
+  // accident"). A press that moves before `DRAG_HOLD_MS` is the page
+  // scrolling, never a drag (the tiles allow panning); one held still lifts
+  // the button, with a haptic, and only then does it follow the finger. While
+  // it does, a non-passive touchmove on the document stops the page scrolling
+  // under it. A quick tap is still − / +.
+  const press = useRef<{ key: ModeKey; from: Zone; sx: number; sy: number; x: number; y: number; timer: number; armed: boolean; moved: boolean } | null>(null)
+  const armed = useRef(false)
+  useEffect(() => {
+    const hold = (e: TouchEvent) => { if (armed.current && e.cancelable) e.preventDefault() }
+    document.addEventListener('touchmove', hold, { passive: false })
+    return () => {
+      document.removeEventListener('touchmove', hold)
+      if (press.current) window.clearTimeout(press.current.timer)
+    }
+  }, [])
+  const letGo = () => {
+    if (press.current) window.clearTimeout(press.current.timer)
+    press.current = null
+    armed.current = false
+    setDrag(null)
+    setDrop(null)
+  }
   const tileHandlers = (key: ModeKey, from: Zone) => ({
     onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
       if (e.button > 0) return
       e.currentTarget.setPointerCapture(e.pointerId)
-      setDrag({ key, from, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, started: false })
+      if (press.current) window.clearTimeout(press.current.timer)
+      const p = { key, from, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, timer: 0, armed: false, moved: false }
+      p.timer = window.setTimeout(() => {
+        if (press.current !== p) return
+        p.armed = true
+        armed.current = true
+        haptic('thunk')
+        setDrag({ key, from, x: p.x, y: p.y, sx: p.sx, sy: p.sy, started: true })
+        setDrop(dropAt(p.x, p.y, key))
+      }, DRAG_HOLD_MS)
+      press.current = p
     },
     onPointerMove: (e: ReactPointerEvent<HTMLButtonElement>) => {
-      if (!drag || drag.key !== key) return
-      const started = drag.started || Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8
-      if (started && !drag.started) haptic('tap')
-      setDrag({ ...drag, x: e.clientX, y: e.clientY, started })
-      if (started) setDrop(dropAt(e.clientX, e.clientY, key))
+      const p = press.current
+      if (!p || p.key !== key) return
+      p.x = e.clientX
+      p.y = e.clientY
+      if (!p.armed) {
+        // Moved before the hold: a scroll. No drag, and no tap on release.
+        if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > HOLD_SLOP) {
+          window.clearTimeout(p.timer)
+          p.moved = true
+        }
+        return
+      }
+      setDrag((d) => (d ? { ...d, x: e.clientX, y: e.clientY } : d))
+      setDrop(dropAt(e.clientX, e.clientY, key))
     },
     onPointerUp: () => {
-      if (!drag || drag.key !== key) return
-      if (drag.started) {
+      const p = press.current
+      if (!p || p.key !== key) return
+      if (p.armed) {
         if (drop?.zone === 'in') placeIn(key, drop.line, drop.index)
         else if (drop?.zone === 'out' && from === 'in') takeOut(key)
-      } else tap(key, from)
-      setDrag(null)
-      setDrop(null)
+      } else if (!p.moved) tap(key, from)
+      letGo()
     },
     onPointerCancel: () => {
-      setDrag(null)
-      setDrop(null)
+      if (press.current?.key === key) letGo()
     },
     onLostPointerCapture: () => {
       // The finger went somewhere it can't be followed: drop nothing.
-      setDrag((d) => (d && d.key === key ? null : d))
-      setDrop(null)
+      if (press.current?.key === key) letGo()
     },
   })
 
@@ -366,7 +430,7 @@ function EditRow({ kind, onDone }: { kind: PlayerKind; onDone?: () => void }) {
   const lineClass = 'relative flex min-h-[64px] w-full flex-wrap items-start justify-center gap-x-1 gap-y-3 rounded-xl sm:gap-x-5'
 
   return (
-    <div className="mt-5 flex flex-col items-center select-none [-webkit-touch-callout:none]" role="group" aria-label={t('decks.edit_title')}>
+    <div ref={root} className="mt-5 flex flex-col items-center select-none [-webkit-touch-callout:none]" role="group" aria-label={t('decks.edit_title')}>
       {/* No "how to" line (suite rule, 2026-12-05): dragging and − / + work the usual way. */}
       <p className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{t('decks.edit_in')}</p>
       {/* The drawer as it will look, line by line (James, 2026-12-05: "2 on
@@ -465,7 +529,9 @@ function EditTile({ mode, sign, disabled = false, ariaLabel, dragHandlers, onTap
       // or the swipe back (both leave `data-swipe-x` touches alone): a drag
       // down to Not shown closed the drawer mid-drag.
       data-swipe-x="drag"
-      style={lifted ? { touchAction: 'none', position: 'absolute', opacity: 0 } : { touchAction: 'none' }}
+      // Panning allowed: a press that moves at once scrolls the page; the
+      // hold, then the drag, stops it (`EditRow`).
+      style={lifted ? { touchAction: 'manipulation', position: 'absolute', opacity: 0 } : { touchAction: 'manipulation' }}
       className={`group relative flex w-16 flex-col items-center gap-1.5 focus:outline-none aria-disabled:opacity-60 sm:w-20 ${
         gap === 'before' ? 'ml-[68px] sm:ml-[100px]' : gap === 'after' ? 'mr-[68px] sm:mr-[100px]' : ''
       }`}
