@@ -452,10 +452,18 @@ function ShowScreen({ id }: { id: string }) {
           </button>
         </div>
       )}
+      {/* The description behind a button (James, 2026-12-05: "Instead of
+          description have a about this podcast button to reveal it"). */}
       {feed?.show.description && (
-        <button type="button" className={`jx-pod-about${notesOpen ? ' open' : ''}`} onClick={() => setNotesOpen((v) => !v)} aria-expanded={notesOpen}>
-          {feed.show.description}
-        </button>
+        <>
+          <div className="jx-pod-chiprow">
+            <button type="button" className="jx-pod-chip" aria-expanded={notesOpen} aria-pressed={notesOpen} onClick={() => setNotesOpen((v) => !v)}>
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden><path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 3.5a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Zm1.2 9.5H8.8v-1.2h.6V10h-.6V8.8h1.8v5h.6V15Z" /></svg>
+              {notesOpen ? t('podcasts.hide_about') : t('podcasts.about_show')}
+            </button>
+          </div>
+          {notesOpen && <p className="jx-pod-notes jx-pod-about-text">{feed.show.description}</p>}
+        </>
       )}
       {problem && <p className="jx-card">{problemText(t, problem)}</p>}
       {refreshingFeeds[feedUrl] && !feed && <p className="jx-empty">{t('common.loading')}</p>}

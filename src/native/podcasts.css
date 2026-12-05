@@ -175,3 +175,5 @@
 .jx-pod-pin { display: inline-flex; vertical-align: -2px; margin-right: 5px; color: var(--jx-acc); }
 .jx-pod-pin .jx-pin-glyph { width: 14px; height: 14px; }
 .jx-pod-sheet .jx-btn .jx-pin-glyph { width: 17px; height: 17px; }
+.jx-pod-hero ~ .jx-pod-chiprow { margin-top: 14px; }
+.jx-pod-about-text { margin-top: 10px; }
