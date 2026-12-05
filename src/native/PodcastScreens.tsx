@@ -15,7 +15,7 @@ import { haptic } from '../lib/haptics'
 import { isNativeShell, nativePlatform } from '../lib/nativeFile'
 import { hasNativeImporter, pickTextWithNativePicker } from '../lib/nativeImport'
 import { canDownload } from '../lib/podcasts/downloads'
-import { fractionPlayed, isFollowing, isPlayed, newCount, unplayedCount, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
+import { fractionPlayed, isFollowing, isPlayed, isUnplayed, newCount, unplayedCount, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
 import { appleLookupUrl, appleTopUrls, countryOf, looksLikeFeedUrl, normaliseFeedUrl, parseAppleSearch, parseAppleTop, pickSuggestions, type ChartShow, type FoundShow } from '../lib/podcasts/search'
 import { SPEEDS, formatSpeed } from '../lib/podcasts/speed'
 import { podcastShown, refOf, usePodcastStore, type FeedProblem } from '../stores/podcastStore'
@@ -361,8 +361,8 @@ function ShowScreen({ id }: { id: string }) {
   if (!feedUrl) return <p className="jx-empty">{t('podcasts.show_gone')}</p>
   const title = feed?.show.title ?? followed?.title ?? feedUrl
   const episodes = feed?.episodes ?? []
-  const shown = unplayedOnly ? episodes.filter((e) => !isPlayed(lib, e.id)) : episodes
-  const unplayed = unplayedCount(lib, episodes)
+  const shown = unplayedOnly ? episodes.filter((e) => isUnplayed(lib, followed, e)) : episodes
+  const unplayed = unplayedCount(lib, followed, episodes)
   const problem = problems[feedUrl]
 
   return (

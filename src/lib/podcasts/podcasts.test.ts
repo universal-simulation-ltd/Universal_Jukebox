@@ -9,6 +9,7 @@ import {
   follow,
   fractionPlayed,
   isPlayed,
+  isUnplayed,
   markPlayed,
   moveInQueue,
   newCount,
@@ -315,7 +316,24 @@ describe('the podcast library document', () => {
     expect(newCount(lib, show, eps)).toBe(2)
     lib = markPlayed(lib, ['x'], true, 60)
     expect(newCount(lib, show, eps)).toBe(1)
-    expect(unplayedCount(lib, eps)).toBe(2)
+    // Followed at 50: z (published 50) is the back catalogue, y is new.
+    expect(unplayedCount(lib, show, eps)).toBe(1)
+    expect(unplayedCount(lib, undefined, eps)).toBe(2)
+  })
+
+  it('counts only episodes since following as unplayed, unless started or queued', () => {
+    let lib = follow(emptyLibrary(), { id: 's', feedUrl: FEED_URL, title: 'S' }, 1000)
+    const show = lib.shows[0]
+    const old = { id: 'old', published: 500 }
+    const older = { id: 'older', published: 400 }
+    const fresh = { id: 'fresh', published: 2000 }
+    expect([old, older, fresh].map((e) => isUnplayed(lib, show, e))).toEqual([false, false, true])
+    lib = savePosition(lib, 'old', 120, 3600, 1100)
+    expect(isUnplayed(lib, show, old)).toBe(true)
+    lib = queueLast(lib, { id: 'older', feedUrl: FEED_URL, showTitle: 'S', title: 'Older', url: 'https://x.test/o.mp3', published: 400 }, 1200)
+    expect(isUnplayed(lib, show, older)).toBe(true)
+    lib = markPlayed(lib, ['fresh'], true, 1300)
+    expect(isUnplayed(lib, show, fresh)).toBe(false)
   })
 })
 

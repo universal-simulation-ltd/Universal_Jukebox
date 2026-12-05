@@ -306,9 +306,25 @@ export function newCount(lib: PodcastLibrary, show: FollowedShow, episodes: read
   return episodes.filter((e) => (e.published ?? 0) > since && !isPlayed(lib, e.id)).length
 }
 
-/** Episodes not yet played (finished or marked). */
-export function unplayedCount(lib: PodcastLibrary, episodes: readonly Dated[]): number {
-  return episodes.filter((e) => !isPlayed(lib, e.id)).length
+/**
+ * Is this episode waiting to be played? Not played, AND published since the
+ * show was followed, or already started, or in Up Next / the player (James,
+ * 2026-12-05: "When adding a new podcast, only count new episodes from that
+ * date as unplayed"). Episodes from before following are the back catalogue:
+ * listed and playable as ever, never counted or shown by "Unplayed". With no
+ * show (not followed), every unplayed episode counts.
+ */
+export function isUnplayed(lib: PodcastLibrary, show: Pick<FollowedShow, 'followedAt'> | undefined, ep: Dated): boolean {
+  if (isPlayed(lib, ep.id)) return false
+  if (!show || !show.followedAt) return true
+  if ((ep.published ?? 0) > show.followedAt) return true
+  if ((lib.progress[ep.id]?.sec ?? 0) > 0) return true
+  return lib.current?.id === ep.id || lib.queue.some((q) => q.id === ep.id)
+}
+
+/** How many of these episodes are waiting to be played (`isUnplayed`). */
+export function unplayedCount(lib: PodcastLibrary, show: Pick<FollowedShow, 'followedAt'> | undefined, episodes: readonly Dated[]): number {
+  return episodes.filter((e) => isUnplayed(lib, show, e)).length
 }
 
 /** The newest date among these episodes, or undefined. */
