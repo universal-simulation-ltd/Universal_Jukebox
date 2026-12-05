@@ -72,6 +72,12 @@ interface PodcastState {
   feeds: Record<string, CachedFeed>
   refreshing: boolean
   refreshingFeeds: Record<string, boolean>
+  /**
+   * Shows being looked at without following them (James, 2026-12-05: "Let me
+   * explore a podcast without having to follow it"), by their page's id: the
+   * feed to load and what to show while it loads. For this session only.
+   */
+  exploring: Record<string, { feedUrl: string; title?: string; author?: string; artwork?: string }>
   feedProblems: Record<string, FeedProblem>
   lastRefreshAt: number
   downloads: Downloads
@@ -89,6 +95,8 @@ interface PodcastState {
   refreshFeed(feedUrl: string): Promise<FeedProblem | null>
   search(term: string): Promise<FoundShow[]>
   /** Follow a show by its feed address: read first, so a bad address is said at once. */
+  /** Open a show's page without following it: its feed is read (if not already) and its page id returned. */
+  explore(feedUrl: string, hint?: { title?: string; author?: string; artwork?: string }): string
   followFeed(feedUrl: string, hint?: Partial<Pick<FeedShow, 'title' | 'author' | 'artwork'>>): Promise<FeedProblem | null>
   unfollow(feedUrls: string[]): PodcastLibrary
   /** Put a whole library back (Undo). */
@@ -280,6 +288,7 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
     feeds: {},
     refreshing: false,
     refreshingFeeds: {},
+    exploring: {},
     feedProblems: {},
     lastRefreshAt: 0,
     downloads: readDownloads(),
@@ -343,6 +352,13 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
         delete busy[feedUrl]
         set({ refreshingFeeds: busy })
       }
+    },
+
+    explore(feedUrl, hint) {
+      const id = showId(feedUrl)
+      set({ exploring: { ...get().exploring, [id]: { feedUrl, ...hint } } })
+      if (!get().feeds[feedUrl] && !get().refreshingFeeds[feedUrl]) void get().refreshFeed(feedUrl)
+      return id
     },
 
     async search(term) {

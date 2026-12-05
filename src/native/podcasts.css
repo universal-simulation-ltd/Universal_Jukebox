@@ -177,3 +177,6 @@
 .jx-pod-sheet .jx-btn .jx-pin-glyph { width: 17px; height: 17px; }
 .jx-pod-hero ~ .jx-pod-chiprow { margin-top: 14px; }
 .jx-pod-about-text { margin-top: 10px; }
+.jx-pod-suggest-row > li { display: flex; flex-direction: column; align-items: flex-start; }
+button.jx-pod-suggest-follow { border: 0; }
+button.jx-pod-suggest-follow:disabled { opacity: 1; }

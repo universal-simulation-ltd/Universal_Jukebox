@@ -371,7 +371,9 @@ function ShowScreen({ id }: { id: string }) {
   const refreshFeed = usePodcastStore((s) => s.refreshFeed)
   const followed = lib.shows.find((s) => s.id === id)
   const feed = Object.values(feeds).find((f) => f.show.id === id)
-  const feedUrl = followed?.feedUrl ?? feed?.feedUrl
+  // A show opened to explore, not followed (`explore` in the store).
+  const exploring = usePodcastStore((s) => s.exploring[id])
+  const feedUrl = followed?.feedUrl ?? feed?.feedUrl ?? exploring?.feedUrl
   const [notesOpen, setNotesOpen] = useState(false)
   // Hold the sleeve: the record slides back in and out again, as on an album's page.
   const [slides, setSlides] = useState(0)
@@ -386,11 +388,11 @@ function ShowScreen({ id }: { id: string }) {
   }, [feedUrl]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!feedUrl) return <p className="jx-empty">{t('podcasts.show_gone')}</p>
-  const title = feed?.show.title ?? followed?.title ?? feedUrl
+  const title = feed?.show.title ?? followed?.title ?? exploring?.title ?? feedUrl
   const episodes = feed?.episodes ?? []
   const unplayed = unplayedCount(lib, followed, episodes)
   const problem = problems[feedUrl]
-  const artwork = feed?.show.artwork ?? followed?.artwork
+  const artwork = feed?.show.artwork ?? followed?.artwork ?? exploring?.artwork
   // Like an album's Play and Shuffle (James, 2026-12-05): the newest episode,
   // and any episode not yet played, at random. Both open the player.
   const notPlayed = episodes.filter((e) => !isPlayed(lib, e.id))
@@ -431,7 +433,7 @@ function ShowScreen({ id }: { id: string }) {
           </span>
         </button>
         <h1 className="jx-h1">{title}</h1>
-        {(feed?.show.author ?? followed?.author) && <p className="jx-sub">{feed?.show.author ?? followed?.author}</p>}
+        {(feed?.show.author ?? followed?.author ?? exploring?.author) && <p className="jx-sub">{feed?.show.author ?? followed?.author ?? exploring?.author}</p>}
         <p className="jx-sub">{[t.plural('podcasts.episodes', episodes.length), t.plural('podcasts.unplayed_count', unplayed)].join(' · ')}</p>
       </div>
       {/* Play latest and Play random, as an album has Play and Shuffle.
@@ -659,6 +661,7 @@ function FindScreen() {
   const t = useT()
   const search = usePodcastStore((s) => s.search)
   const followFeed = usePodcastStore((s) => s.followFeed)
+  const explore = usePodcastStore((s) => s.explore)
   const importOpml = usePodcastStore((s) => s.importOpml)
   const exportOpml = usePodcastStore((s) => s.exportOpml)
   const lib = usePodcastStore((s) => s.lib)
@@ -776,7 +779,9 @@ function FindScreen() {
                   <button
                     type="button"
                     className="jx-row"
-                    onClick={() => (on ? navigate({ view: 'podcasts', pod: 'show', showId: lib.shows.find((s) => s.feedUrl === r.feedUrl)!.id }) : void add(r.feedUrl, r))}
+                    // Opens the show's page to look round, followed or not;
+                    // the Follow button beside it (or on the page) follows it.
+                    onClick={() => navigate({ view: 'podcasts', pod: 'show', showId: explore(r.feedUrl, { title: r.title, author: r.author, artwork: r.artwork }) })}
                   >
                     <Art src={r.artwork} className="jx-thumb" />
                     <span>
@@ -1059,6 +1064,8 @@ function DownloadRows({ episodes, sel, onDelete }: { episodes: (EpisodeRef & { n
 
 /** Apple's chart, read once a session per store. */
 const chartCache = new Map<string, Promise<ChartShow[]>>()
+/** Chart entries' feed addresses, looked up with Apple once a session. */
+const lookups = new Map<number, FoundShow>()
 /** How many suggestions the row shows. */
 const SUGGESTIONS = 12
 
@@ -1074,6 +1081,7 @@ function Suggestions({ onHide }: { onHide(): void }) {
   const t = useT()
   const shows = usePodcastStore((s) => s.lib.shows)
   const followFeed = usePodcastStore((s) => s.followFeed)
+  const explore = usePodcastStore((s) => s.explore)
   const [chart, setChart] = useState<ChartShow[] | null>(null)
   const [busy, setBusy] = useState<number | null>(null)
   const [followedHere, setFollowedHere] = useState<Record<number, string>>({})
@@ -1112,14 +1120,36 @@ function Suggestions({ onHide }: { onHide(): void }) {
   }, [chart, seed])
   if (picked.length === 0) return null
 
+  /** The show behind a chart entry (its feed address), asked of Apple once. */
+  const lookUp = async (show: ChartShow): Promise<FoundShow | undefined> => {
+    let found = lookups.get(show.id)
+    if (!found) {
+      found = parseAppleSearch(await getJson(appleLookupUrl(show.id, country)))[0]
+      if (found) lookups.set(show.id, found)
+    }
+    return found
+  }
+  // The card: the show's page, to look round without following it (James,
+  // 2026-12-05: "Let me explore a podcast without having to follow it").
   const open = async (show: ChartShow) => {
-    const feedUrl = followedHere[show.id]
-    const known = feedUrl ? shows.find((s) => s.feedUrl === feedUrl) : undefined
-    if (known) return navigate({ view: 'podcasts', pod: 'show', showId: known.id })
     if (busy !== null) return
     setBusy(show.id)
     try {
-      const found = parseAppleSearch(await getJson(appleLookupUrl(show.id, country)))[0]
+      const found = await lookUp(show)
+      if (found) navigate({ view: 'podcasts', pod: 'show', showId: explore(found.feedUrl, { title: found.title, author: found.author, artwork: found.artwork ?? show.artwork }) })
+    } catch {
+      // Unreadable just now: tap again.
+    } finally {
+      setBusy(null)
+    }
+  }
+  // Its + Follow, a button of its own under the card.
+  const follow = async (show: ChartShow) => {
+    if (followedHere[show.id]) return
+    if (busy !== null) return
+    setBusy(show.id)
+    try {
+      const found = await lookUp(show)
       if (!found) return
       const problem = await followFeed(found.feedUrl, { title: found.title, author: found.author, artwork: found.artwork ?? show.artwork })
       if (!problem) {
@@ -1151,15 +1181,21 @@ function Suggestions({ onHide }: { onHide(): void }) {
                 type="button"
                 className="jx-pod-suggest-card"
                 onClick={() => void open(show)}
-                aria-label={following ? show.title : t('podcasts.follow_named', { title: show.title })}
+                aria-label={t('podcasts.open_show', { title: show.title })}
                 aria-busy={busy === show.id || undefined}
               >
                 <Art src={show.artwork} className="jx-pod-suggest-art" />
                 <b>{show.title}</b>
                 {show.author && <small>{show.author}</small>}
-                <span className={`jx-pod-suggest-follow${following ? ' on' : ''}`} aria-hidden>
-                  {busy === show.id ? <IconMore /> : following ? t('podcasts.following') : <><IconPlus />{t('podcasts.follow')}</>}
-                </span>
+              </button>
+              <button
+                type="button"
+                className={`jx-pod-suggest-follow${following ? ' on' : ''}`}
+                onClick={() => void follow(show)}
+                disabled={following}
+                aria-label={following ? t('podcasts.following') : t('podcasts.follow_named', { title: show.title })}
+              >
+                {busy === show.id ? <IconMore /> : following ? t('podcasts.following') : <><IconPlus />{t('podcasts.follow')}</>}
               </button>
             </li>
           )
