@@ -506,7 +506,6 @@ function EpisodeList({ episodes, showShow = false }: { episodes: (EpisodeRef & {
   const t = useT()
   const lib = usePodcastStore((s) => s.lib)
   const queueLast = usePodcastStore((s) => s.queueLast)
-  const markPlayed = usePodcastStore((s) => s.markPlayed)
   const downloads = usePodcastStore((s) => s.downloads)
   const downloading = usePodcastStore((s) => s.downloading)
   const playingId = usePodcastStore((s) => (s.player.playing ? s.player.id : null))
@@ -550,7 +549,10 @@ function EpisodeList({ episodes, showShow = false }: { episodes: (EpisodeRef & {
                   id={ep.id}
                   frontClassName="jx-pod-front"
                   right={{ text: t('podcasts.swipe_queue'), label: t('podcasts.play_last_named', { title: ep.title }), tone: 'accent', onAction: () => { queueLast(ep); setToast(t('podcasts.added_last')) } }}
-                  left={{ text: played ? t('podcasts.swipe_unplayed') : t('podcasts.swipe_played'), label: t(played ? 'podcasts.mark_unplayed' : 'podcasts.mark_played'), tone: 'neutral', onAction: () => markPlayed([ep.id], !played) }}
+                  // Swipe right: the episode's options, as on the shows list
+                  // (James, 2026-12-05): its … sheet (play next / last, played,
+                  // download, notes). Swipe left stays Play last.
+                  left={{ text: t('podcasts.options'), icon: <IconMore />, label: t('podcasts.options_named', { title: ep.title }), tone: 'neutral', onAction: () => setSheet(ep) }}
                 >
                   <div className="jx-pod-ep">
                     <button
