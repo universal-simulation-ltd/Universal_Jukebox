@@ -163,7 +163,6 @@ const decks: Draft['decks'] = {
   'edit_out': 'Ocultos',
   'edit_none_out': 'Arrastra un botón aquí para ocultarlo',
   'edit_new_line': 'Suelta aquí para empezar una línea nueva',
-  'edit_saved_close': 'Se guarda al momento. Cierra el cajón cuando termines.',
 }
 
 export default decks

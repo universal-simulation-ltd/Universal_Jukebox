@@ -163,7 +163,6 @@ const decks: Draft['decks'] = {
   'edit_out': 'Gizli',
   'edit_none_out': 'Gizlemek için bir düğmeyi buraya sürükleyin',
   'edit_new_line': 'Yeni bir satır başlatmak için buraya bırakın',
-  'edit_saved_close': 'Değişiklikler anında kaydedilir. Bitirince çekmeceyi kapatın.',
 }
 
 export default decks

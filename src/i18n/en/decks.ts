@@ -188,5 +188,4 @@ export default {
   'edit_out': 'Not shown',
   'edit_none_out': 'Drag a button here to hide it',
   'edit_new_line': 'Drop here to start a new line',
-  'edit_saved_close': 'Saved as you go. Close the drawer when you\'re finished.',
 } as const

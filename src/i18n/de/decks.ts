@@ -170,7 +170,6 @@ const decks: Draft['decks'] = {
   'edit_out': 'Ausgeblendet',
   'edit_none_out': 'Ziehe eine Taste hierher, um sie auszublenden',
   'edit_new_line': 'Hier ablegen, um eine neue Zeile zu beginnen',
-  'edit_saved_close': 'Wird sofort gespeichert. Schließe die Schublade, wenn du fertig bist.',
 }
 
 export default decks

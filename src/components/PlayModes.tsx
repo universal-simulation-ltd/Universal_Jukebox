@@ -407,7 +407,9 @@ function EditRow({ kind, onDone }: { kind: PlayerKind; onDone?: () => void }) {
         {rest.map((key) => tile(key, 'out'))}
         {rest.length === 0 && !dragging && <span className="self-center text-[12px] text-slate-500 dark:text-slate-400">{t('decks.edit_none_out')}</span>}
       </div>
-      {onDone ? (
+      {/* Phones have no Done and no line about it (suite rule, 2026-12-05,
+          `ai-instructions.md` §4): closing the drawer is done. */}
+      {onDone && (
         <button
           type="button"
           onClick={onDone}
@@ -415,9 +417,6 @@ function EditRow({ kind, onDone }: { kind: PlayerKind; onDone?: () => void }) {
         >
           {t('decks.edit_done')}
         </button>
-      ) : (
-        // On a phone: no Done, closing the drawer is enough, and this says so.
-        <p className="mt-4 max-w-xs px-4 text-center text-[11.5px] text-slate-500 dark:text-slate-400">{t('decks.edit_saved_close')}</p>
       )}
       {/* The button under the finger, following it. */}
       {drag?.started && (
