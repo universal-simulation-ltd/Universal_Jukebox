@@ -93,6 +93,13 @@ const native: Draft['native'] = {
   // What's playing, above the tabs
   'mini_open': 'Tocando agora: {title}. Abrir o disco',
   'next_song': 'Próxima música',
+  'resume_title': 'Retomar',
+  'resume_music': 'Retomar a música',
+  'resume_podcast': 'Retomar o podcast',
+  'resume_playing': 'Tocando agora',
+  'resume_music_aria': 'Retomar a música: {title}',
+  'resume_podcast_aria': 'Retomar o podcast: {title}',
+  'resume_nothing': 'Ainda não há nada para retomar.',
 
   // Top of the Tune tab
   'your_music': 'Suas músicas',

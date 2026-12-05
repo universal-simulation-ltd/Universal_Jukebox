@@ -93,6 +93,13 @@ const native: Draft['native'] = {
   // What's playing, above the tabs (MiniPlayer)
   'mini_open': 'En cours de lecture : {title}. Ouvrir le disque',
   'next_song': 'Morceau suivant',
+  'resume_title': 'Reprendre',
+  'resume_music': 'Reprendre la musique',
+  'resume_podcast': 'Reprendre le podcast',
+  'resume_playing': 'En cours',
+  'resume_music_aria': 'Reprendre la musique : {title}',
+  'resume_podcast_aria': 'Reprendre le podcast : {title}',
+  'resume_nothing': 'Rien à reprendre pour l’instant.',
 
   // Top of the Tune tab (TuneExtras)
   'your_music': 'Votre musique',

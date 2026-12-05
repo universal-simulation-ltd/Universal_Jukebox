@@ -23,6 +23,7 @@ import { usePlayerStore, currentTrack } from '../stores/playerStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useKeepAwake } from '../lib/keepAwake'
 import PlayModes from '../components/PlayModes'
+import { ResumeChooser, useMiniHold } from './ResumeChooser'
 import FoldUp from '../components/FoldUp'
 import DeckPicker from '../components/DeckPicker'
 import { PodcastDeck } from '../components/Deck'
@@ -1429,6 +1430,9 @@ export function PodcastMini() {
   const toggle = usePodcastStore((s) => s.toggle)
   const skip = usePodcastStore((s) => s.skip)
   const progress = usePodcastStore((s) => (current ? s.lib.progress[current.id] : undefined))
+  // A hold: resume the music or this podcast (`ResumeChooser`), as on the music's.
+  const [choosing, setChoosing] = useState(false)
+  const hold = useMiniHold(() => setChoosing(true))
   if (!current) return null
   const loaded = player.id === current.id
   const duration = loaded && player.durationSec > 0 ? player.durationSec : current.durationSec ?? 0
@@ -1436,8 +1440,9 @@ export function PodcastMini() {
   const playing = loaded && player.playing
   return (
     <div className="jx-mini">
+      {choosing && <ResumeChooser onClose={() => setChoosing(false)} />}
       <div className="jx-mini-line" style={{ transform: `scaleX(${duration ? Math.min(1, at / duration) : 0})` }} aria-hidden />
-      <button type="button" className="jx-mini-open" onClick={() => navigate({ view: 'podcasts', pod: 'playing' })} aria-label={t('podcasts.open_player', { title: current.title })}>
+      <button type="button" className="jx-mini-open" {...hold.handlers} onClick={() => { if (!hold.consumed()) navigate({ view: 'podcasts', pod: 'playing' }) }} aria-label={t('podcasts.open_player', { title: current.title })}>
         <Art src={current.artwork} className="jx-mini-cover" />
         <span>
           <b>{current.title}</b>

@@ -737,3 +737,19 @@ html.dark .jx-mix-disc:not(.empty) { box-shadow: 0 10px 22px -12px rgba(0, 0, 0,
 .jx-pick { position: relative; }
 .jx-tick { position: absolute; top: 6px; left: 6px; z-index: 2; }
 .jx-pick.on .jx-row, .jx-pick.on .jx-tile { background: var(--jx-row2); border-radius: 12px; }
+
+/* The mini player's hold: resume the music or the last podcast (ResumeChooser, 2026-12-05). */
+.jx-resume { display: flex; flex-direction: column; gap: 8px; padding: 4px 16px 18px; }
+.jx.jx-resume { min-height: 0; }
+.jx-resume-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; border: 0; border-radius: 14px;
+  background: var(--jx-row2); color: var(--jx-fg); text-align: left;
+}
+.jx-resume-cover { width: 56px; height: 56px; flex: none; border-radius: 10px; overflow: hidden; }
+.jx-resume-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.jx-resume-row small { color: var(--jx-acc); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.jx-resume-row b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jx-resume-row em { font-style: normal; font-size: 13px; color: var(--jx-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jx-resume-row i { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--jx-fill); color: #fff; }
+.jx-resume-row i svg { width: 18px; height: 18px; }
+.jx-mini-open { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

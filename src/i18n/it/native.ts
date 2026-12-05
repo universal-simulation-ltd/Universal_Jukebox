@@ -88,6 +88,13 @@ const native: Draft['native'] = {
 
   'mini_open': 'In riproduzione: {title}. Apri il disco',
   'next_song': 'Brano successivo',
+  'resume_title': 'Riprendi',
+  'resume_music': 'Riprendi la musica',
+  'resume_podcast': 'Riprendi il podcast',
+  'resume_playing': 'In riproduzione',
+  'resume_music_aria': 'Riprendi la musica: {title}',
+  'resume_podcast_aria': 'Riprendi il podcast: {title}',
+  'resume_nothing': 'Ancora niente da riprendere.',
 
   'your_music': 'La tua musica',
   'your_music_songs_one': 'La tua musica · {count} brano',

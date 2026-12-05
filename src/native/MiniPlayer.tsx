@@ -4,7 +4,8 @@
 // website's player bar gestures too: swipe left for the next song, right for
 // the one before, up for the record.
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
+import { ResumeChooser, useMiniHold } from './ResumeChooser'
 import Cover from '../components/Cover'
 import { useHoldToSeek } from '../lib/holdToSeek'
 import { navigate } from '../lib/route'
@@ -27,6 +28,9 @@ export function MiniPlayer() {
   const touch = useRef<{ x: number; y: number; swiped: boolean } | null>(null)
   const album = useLibraryStore((s) => (track ? s.albums.find((a) => a.id === track.albumId) : undefined))
   const nextButton = useHoldToSeek(1, next)
+  // A hold: resume the music or the last podcast (`ResumeChooser`).
+  const [choosing, setChoosing] = useState(false)
+  const hold = useMiniHold(() => setChoosing(true))
 
   if (!track) return null
   const progress = durationSec > 0 ? Math.min(1, currentSec / durationSec) : 0
@@ -38,15 +42,21 @@ export function MiniPlayer() {
         type="button"
         className="jx-mini-open"
         onClick={() => {
-          // The tap a swipe ends with is not also a tap.
+          // The tap a swipe or a hold ends with is not also a tap.
+          if (hold.consumed()) return
           if (touch.current?.swiped) return void (touch.current = null)
           navigate({ view: 'playing' })
         }}
+        onTouchMove={hold.handlers.onTouchMove}
+        onTouchCancel={hold.handlers.onTouchCancel}
+        onContextMenu={hold.handlers.onContextMenu}
         onTouchStart={(e) => {
+          hold.handlers.onTouchStart(e)
           const t = e.touches[0]
           touch.current = { x: t.clientX, y: t.clientY, swiped: false }
         }}
         onTouchEnd={(e) => {
+          hold.handlers.onTouchEnd()
           const start = touch.current
           const t = e.changedTouches[0]
           if (!start || !t) return
@@ -75,6 +85,7 @@ export function MiniPlayer() {
       <button type="button" className="jx-mini-btn jx-hold-seek" {...nextButton} aria-label={t('native.next_song')}>
         <IconNext />
       </button>
+      {choosing && <ResumeChooser onClose={() => setChoosing(false)} />}
     </div>
   )
 }

@@ -98,6 +98,13 @@ export default {
   // What's playing, above the tabs (MiniPlayer)
   'mini_open': 'Now playing: {title}. Open the record', // screen reader; {title} is the song
   'next_song': 'Next song', // screen reader: the skip button
+  'resume_title': 'Resume',
+  'resume_music': 'Resume music',
+  'resume_podcast': 'Resume podcast',
+  'resume_playing': 'Playing now',
+  'resume_music_aria': 'Resume the music: {title}',
+  'resume_podcast_aria': 'Resume the podcast: {title}',
+  'resume_nothing': 'Nothing to resume yet.',
 
   // Top of the Tune tab (TuneExtras)
   'your_music': 'Your music', // section heading (small capitals)

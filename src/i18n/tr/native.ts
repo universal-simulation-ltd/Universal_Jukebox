@@ -88,6 +88,13 @@ const native: Draft['native'] = {
 
   'mini_open': 'Şimdi çalıyor: {title}. Plağı aç',
   'next_song': 'Sonraki şarkı',
+  'resume_title': 'Devam et',
+  'resume_music': 'Müziğe devam et',
+  'resume_podcast': 'Podcast’e devam et',
+  'resume_playing': 'Şimdi çalıyor',
+  'resume_music_aria': 'Müziğe devam et: {title}',
+  'resume_podcast_aria': 'Podcast’e devam et: {title}',
+  'resume_nothing': 'Henüz devam edecek bir şey yok.',
 
   'your_music': 'Müziğiniz',
   'your_music_songs_one': 'Müziğiniz · {count} şarkı',
