@@ -67,6 +67,7 @@ const podcasts: Draft['podcasts'] = {
   'show_gone': 'Ya no sigues este programa.',
   'unplayed_only': 'Sin escuchar',
   'no_episodes': 'Este feed aún no tiene episodios.',
+  'more_episodes_hint': 'Desliza hacia arriba para ver más episodios',
   'no_unplayed': 'Ya escuchaste todos los episodios de aquí.',
   'played': 'Escuchado',
   'left': 'quedan {time}',

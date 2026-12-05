@@ -504,13 +504,19 @@ function ShowScreen({ id }: { id: string }) {
       {problem && <p className="jx-card">{problemText(t, problem)}</p>}
       {refreshingFeeds[feedUrl] && !feed && <p className="jx-empty">{t('common.loading')}</p>}
       {feed && episodes.length === 0 && <p className="jx-empty">{t('podcasts.no_episodes')}</p>}
-      <EpisodeList episodes={episodes.map((e) => ({ ...refOf(e, feed!.show), notes: e.notes }))} />
+      <EpisodeList first={5} episodes={episodes.map((e) => ({ ...refOf(e, feed!.show), notes: e.notes }))} />
     </div>
   )
 }
 
 /** Rows of episodes: tap plays, ⋯ (or a hold) opens its sheet, swipes add to Up Next and mark played. */
-function EpisodeList({ episodes, showShow = false }: { episodes: (EpisodeRef & { notes?: string })[]; showShow?: boolean }) {
+/**
+ * `first`: only that many rows on the page, the rest folded under its end and
+ * swiped up into view, as Now Playing's drawer is (James, 2026-12-05: "Only
+ * show 5 recent episodes … and then a 'swipe for more' hint in a similar way
+ * to the secret drawer"). On a wider screen `FoldUp` simply shows them all.
+ */
+function EpisodeList({ episodes, showShow = false, first }: { episodes: (EpisodeRef & { notes?: string })[]; showShow?: boolean; first?: number }) {
   const t = useT()
   const lib = usePodcastStore((s) => s.lib)
   const queueLast = usePodcastStore((s) => s.queueLast)
@@ -519,6 +525,7 @@ function EpisodeList({ episodes, showShow = false }: { episodes: (EpisodeRef & {
   const playingId = usePodcastStore((s) => (s.player.playing ? s.player.id : null))
   const [sheet, setSheet] = useState<(EpisodeRef & { notes?: string }) | null>(null)
   const [limit, setLimit] = useState(60)
+  const [more, setMore] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   useEffect(() => {
     if (!toast) return
@@ -540,11 +547,7 @@ function EpisodeList({ episodes, showShow = false }: { episodes: (EpisodeRef & {
     if (hold.current) window.clearTimeout(hold.current.timer)
   }
 
-  return (
-    <>
-      <SwipeGroup>
-        <ul className="jx-list">
-          {episodes.slice(0, limit).map((ep) => {
+  const row = (ep: EpisodeRef & { notes?: string }) => {
             const progress = lib.progress[ep.id]
             const played = progress?.played === true
             const fraction = fractionPlayed(progress, ep.durationSec)
@@ -606,10 +609,28 @@ function EpisodeList({ episodes, showShow = false }: { episodes: (EpisodeRef & {
                 </SwipeRow>
               </li>
             )
-          })}
+  }
+
+  return (
+    <>
+      <SwipeGroup>
+        <ul className="jx-list">
+{(first !== undefined ? episodes.slice(0, first) : episodes.slice(0, limit)).map(row)}
         </ul>
       </SwipeGroup>
-      {episodes.length > limit && (
+      {first !== undefined && episodes.length > first && (
+        <FoldUp open={more} onOpen={() => setMore(true)} onClose={() => setMore(false)} hint={{ tip: 'moreEpisodes', label: t('podcasts.more_episodes_hint') }}>
+          <SwipeGroup>
+            <ul className="jx-list">{episodes.slice(first, limit).map(row)}</ul>
+          </SwipeGroup>
+          {episodes.length > limit && (
+            <button type="button" className="jx-btn" onClick={() => setLimit((n) => n + 60)}>
+              {t.plural('native.show_more', Math.min(60, episodes.length - limit))}
+            </button>
+          )}
+        </FoldUp>
+      )}
+      {first === undefined && episodes.length > limit && (
         <button type="button" className="jx-btn" onClick={() => setLimit((n) => n + 60)}>
           {t.plural('native.show_more', Math.min(60, episodes.length - limit))}
         </button>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { useT } from '../i18n'
 import { markTipSeen, useHintTurn } from '../lib/tips'
 import { FoldOpen } from './foldOpen'
+import type { TipId } from '../stores/settingsStore'
 
 // The last row of Now Playing on a PHONE — shuffle, the repeats, a shelf, the
 // "i" — folded away under the records waiting to go on, and pulled up into view
@@ -97,9 +98,11 @@ const atEnd = () =>
   window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - AT_END
 
 export default function FoldUp({
-  open, held = false, onOpen, onClose, children,
+  open, held = false, onOpen, onClose, children, hint,
 }: {
   open: boolean
+  /** The first-run pill: its tip and words. The Now Playing drawer's by default. */
+  hint?: { tip: TipId; label: string }
   /** Open and staying open: the parent will refuse `onClose`, so a swipe down is never ours. */
   held?: boolean
   onOpen(): void
@@ -149,11 +152,17 @@ export default function FoldUp({
     const from = el.offsetHeight
     const tall = full()
     const follow = to > from && atEnd()
+    // ⚠️ NO FURTHER THAN ITS TOP (2026-12-05): a tall fold (a show's older
+    // episodes) followed all the way would land the page on its LAST row,
+    // with the first ones it revealed scrolled off above. The page follows
+    // until the fold's top reaches the bar under the light strip, and stops.
+    const bar = document.querySelector('.jx-top')?.getBoundingClientRect().bottom ?? 0
+    const furthest = window.scrollY + Math.max(0, el.getBoundingClientRect().top - bar - 8)
     let at = from
     const draw = (h: number) => {
       el.style.height = `${h}px`
       el.style.opacity = String(Math.min(1, h / tall))
-      if (follow && h !== at) window.scrollBy(0, h - at)
+      if (follow && h !== at) window.scrollTo(0, Math.min(furthest, window.scrollY + h - at))
       at = h
     }
     // Once open the height is let go, so a row that wraps on a narrow screen is
@@ -171,7 +180,7 @@ export default function FoldUp({
       // scroller last heard about, so the steps above can fall short, and the
       // row ends with its bottom below the screen. The page is finished
       // growing now, so its end is where it will stay.
-      if (follow) requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight))
+      if (follow) requestAnimationFrame(() => window.scrollTo(0, Math.min(furthest, document.documentElement.scrollHeight)))
     }
     let reduced = false
     try {
@@ -263,11 +272,17 @@ export default function FoldUp({
       const el = box.current
       if (el === null) return false
       const r = el.getBoundingClientRect()
-      return r.top <= window.innerHeight - CLOSE_LEFT && r.bottom > 0
+      // ⚠️ AND ITS TOP ON SCREEN (2026-12-05): a tall fold (a show's older
+      // episodes) is read by scrolling up and down inside it, and a drag down
+      // there is a scroll, not a close. Closing needs its top in sight.
+      return r.top >= 0 && r.top <= window.innerHeight - CLOSE_LEFT && r.bottom > 0
     }
 
     const start = (e: TouchEvent) => {
-      const onSwiper = e.target instanceof Element && e.target.closest('[data-swipe-x]') !== null
+      // A list row (the SDK's SwipeRow, `data-swipe-x="row"`) may start one:
+      // it only takes sideways swipes, and a show's episodes are all rows
+      // (2026-12-05), as the pull-down drawer already allows.
+      const onSwiper = e.target instanceof Element && e.target.closest('[data-swipe-x]:not([data-swipe-x="row"])') !== null
       // Opening needs the end of the page; closing only needs the row in sight,
       // because the page can grow under an open row (a taller machine from the
       // Player button) and leave it short of the end.
@@ -352,10 +367,17 @@ export default function FoldUp({
       </div>
       <FoldHint
         open={open}
+        tip={hint?.tip ?? 'foldUp'}
+        label={hint?.label}
         onOpen={() => {
           opener.current()
-          // The row opens at the END of the page: go there to see it.
-          requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }))
+          // The row opens at the END of the page: go there to see it, or (a
+          // tall fold) to its top, so what it revealed is what shows first.
+          requestAnimationFrame(() => {
+            const bar = document.querySelector('.jx-top')?.getBoundingClientRect().bottom ?? 0
+            const top = box.current ? window.scrollY + box.current.getBoundingClientRect().top - bar - 8 : Infinity
+            window.scrollTo({ top: Math.min(top, document.documentElement.scrollHeight), behavior: 'smooth' })
+          })
         }}
       />
     </>
@@ -370,29 +392,37 @@ export default function FoldUp({
  * opened — by the swipe or the pill — it is gone for good (the `foldUp` tip;
  * "Show the tips again" brings it back, like the others).
  */
-function FoldHint({ open, onOpen }: { open: boolean; onOpen(): void }) {
+function FoldHint({ open, onOpen, tip, label }: { open: boolean; onOpen(): void; tip: TipId; label?: string }) {
   const t = useT()
   const [shown, setShown] = useState(false)
   // Waits its turn behind "Tap here" on the record (`useHintTurn`).
-  const turn = useHintTurn('foldUp', shown && !open)
+  const turn = useHintTurn(tip, shown && !open)
   useEffect(() => {
-    if (open) markTipSeen('foldUp')
-  }, [open])
+    if (open) markTipSeen(tip)
+  }, [open, tip])
   useEffect(() => {
     const timer = window.setTimeout(() => setShown(true), 1600)
     return () => window.clearTimeout(timer)
   }, [])
   if (!turn) return null
+  // Above the tab bar and mini player when they are docked at the foot
+  // (a show's page has both): under them, it could not be seen.
+  let lift = 0
+  document.querySelectorAll<HTMLElement>('.jx-tabs, .jx-dock').forEach((bar) => {
+    const r = bar.getBoundingClientRect()
+    if (r.height > 0 && r.top < window.innerHeight) lift = Math.max(lift, window.innerHeight - r.top)
+  })
   return (
     <button
       type="button"
       onClick={onOpen}
+      style={lift ? { bottom: lift + 14 } : undefined}
       className="fixed bottom-[calc(env(safe-area-inset-bottom)+14px)] left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-orange-600 px-4 py-2 text-[13px] font-semibold whitespace-nowrap text-white shadow-lg motion-safe:animate-[jb-tip-bob_1.6s_ease-in-out_infinite]"
     >
       <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M5 12l5-5 5 5" />
       </svg>
-      {t('player.foldup_hint')}
+      {label ?? t('player.foldup_hint')}
     </button>
   )
 }

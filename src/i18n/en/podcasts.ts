@@ -66,6 +66,7 @@ export default {
   'show_gone': 'This show is not followed any more.',
   'unplayed_only': 'Unplayed',
   'no_episodes': 'No episodes in this feed yet.',
+  'more_episodes_hint': 'Swipe up for more episodes',
   'no_unplayed': 'Every episode here has been played.',
   'played': 'Played',
   'left': '{time} left', // {time} is e.g. "12 min"

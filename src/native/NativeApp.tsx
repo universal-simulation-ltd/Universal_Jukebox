@@ -44,7 +44,7 @@ import { albumsOfBigArtists, isFullAlbum, orderFrom, type LibraryOrder } from '.
 import { libraryInGenre } from '../lib/genres'
 import { matchAlbums, matchArtistNames, tabCounts } from '../lib/search'
 import { AlbumScreen, ArtistScreen, QueueScreen } from './DetailScreens'
-import { IconAlbums, IconArtists, IconBack, IconBin, IconDown, IconMix, IconPodcast, IconShelves, IconSongs, IconTune } from './icons'
+import { IconAlbums, IconArtists, IconBack, IconBin, IconMix, IconPodcast, IconShelves, IconSongs, IconTune } from './icons'
 import { PodcastMini, PodcastsTab, usePodcastInMini } from './PodcastScreens'
 import { usePodcastStore } from '../stores/podcastStore'
 import { MixScreen } from './MixScreen'
@@ -460,7 +460,7 @@ export default function NativeApp() {
   }
 
   return (
-    <div className={`jx${playing ? ' jx-stage' : ''}${showTabs ? ' jx-tabbed' : ''}${mixing ? ' jx-mixing' : ''}${podcastPlayer ? ' jx-pod-playing' : ''}`}>
+    <div className={`jx${playing ? ' jx-stage' : ''}${showTabs ? ' jx-tabbed' : ''}${mixing ? ' jx-mixing' : ''}${podcastPlayer ? ' jx-pod-playing' : ''}${playing || podcastPlayer ? ' jx-nobar' : ''}`}>
       <header className="jx-top">
         <div className="jx-strip" aria-hidden />
         <TopBar view={view} route={route} />
@@ -623,26 +623,10 @@ export default function NativeApp() {
 /** The row under the light bar: the way back, or the app's name at the top level. */
 function TopBar({ view, route }: { view: View; route: Route }) {
   const t = useT()
-  if (view === 'playing') {
-    return (
-      <div className="jx-bar">
-        <button type="button" className="jx-back" onClick={() => goBack(goHome)} aria-label={t('native.close_record')}>
-          <IconDown />
-        </button>
-        <span className="jx-bar-title">{t('native.now_playing')}</span>
-      </div>
-    )
-  }
-  if (view === 'podcasts' && route.pod === 'playing') {
-    return (
-      <div className="jx-bar">
-        <button type="button" className="jx-back" onClick={() => goBack(() => navigate({ view: 'podcasts' }))} aria-label={t('podcasts.close_player')}>
-          <IconDown />
-        </button>
-        <span className="jx-bar-title">{t('native.now_playing')}</span>
-      </div>
-    )
-  }
+  // No "Now playing" bar on either player (James, 2026-12-05: "No need for
+  // the now playing bar at the top, it's obvious"). The way out is the swipe
+  // back, the tabs, or (a podcast) the sleeve to its show.
+  if (view === 'playing' || (view === 'podcasts' && route.pod === 'playing')) return null
   const up: { label: string; to: () => void } | null =
     view === 'podcasts' && route.pod
       ? { label: t('native.tab_podcasts'), to: () => navigate({ view: 'podcasts' }) }

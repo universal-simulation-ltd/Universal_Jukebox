@@ -67,6 +67,7 @@ const podcasts: Draft['podcasts'] = {
   'show_gone': 'Bu programı artık takip etmiyorsun.',
   'unplayed_only': 'Dinlenmeyenler',
   'no_episodes': 'Bu akışta henüz bölüm yok.',
+  'more_episodes_hint': 'Daha fazla bölüm için yukarı kaydırın',
   'no_unplayed': 'Buradaki tüm bölümler dinlendi.',
   'played': 'Dinlendi',
   'left': '{time} kaldı',

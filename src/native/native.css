@@ -196,6 +196,8 @@ html.jx-phone.dark {
 .jx-bar-title { font-size: 16px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
 /* ---- the page ---- */
+/* The players have no bar under the light strip (`TopBar`, 2026-12-05): no room kept for one. */
+.jx.jx-nobar { --jx-top-h: 0px; }
 .jx-main {
   padding-top: calc(env(safe-area-inset-top, 0px) + var(--jx-top-h) + 3px);
   padding-left: env(safe-area-inset-left, 0px);

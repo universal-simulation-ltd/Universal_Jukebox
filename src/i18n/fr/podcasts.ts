@@ -67,6 +67,7 @@ const podcasts: Draft['podcasts'] = {
   'show_gone': 'Vous ne suivez plus cette émission.',
   'unplayed_only': 'Non écoutés',
   'no_episodes': 'Pas encore d’épisode dans ce flux.',
+  'more_episodes_hint': 'Balayez vers le haut pour plus d’épisodes',
   'no_unplayed': 'Tous les épisodes ici ont été écoutés.',
   'played': 'Écouté',
   'left': 'encore {time}',
