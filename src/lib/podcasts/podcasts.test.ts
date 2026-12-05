@@ -414,3 +414,15 @@ describe('suggestions from Apple’s chart', () => {
     expect(picked.map((s) => s.title).sort()).toEqual(['Desert Island Discs', 'Huberman Lab'])
   })
 })
+
+describe('episode artwork', () => {
+  it('never takes an MP3 in media:content for the picture', () => {
+    const xml = `<rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>S</title><itunes:image href="https://x.test/show.jpg"/>
+      <item><title>A</title><guid>a</guid><enclosure url="https://x.test/a.mp3" type="audio/mpeg"/><media:content url="https://x.test/a.mp3" type="audio/mpeg" medium="audio"/></item>
+      <item><title>B</title><guid>b</guid><enclosure url="https://x.test/b.mp3" type="audio/mpeg"/><media:content url="https://x.test/b.mp3" medium="audio"/><media:content url="https://x.test/b.jpg" medium="image"/></item>
+    </channel></rss>`
+    const eps = parseFeed(xml, 'https://x.test/feed').episodes
+    expect(eps.find((e) => e.title === 'A')?.artwork).toBeUndefined()
+    expect(eps.find((e) => e.title === 'B')?.artwork).toBe('https://x.test/b.jpg')
+  })
+})

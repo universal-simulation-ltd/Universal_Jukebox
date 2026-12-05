@@ -159,8 +159,16 @@ function imageOf(el: XmlElement): string | undefined {
   const rssImage = child(el, 'image')
   const url = rssImage ? textOf(child(rssImage, 'url')) || rssImage.attrs.href : ''
   if (url) return url.trim()
-  const media = child(el, 'media:thumbnail')?.attrs.url ?? child(el, 'media:content')?.attrs.url
-  return media?.trim() || undefined
+  const thumb = child(el, 'media:thumbnail')?.attrs.url
+  if (thumb?.trim()) return thumb.trim()
+  // ⚠️ Only a media:content that IS a picture. Many feeds (the BBC's) list the
+  // episode's MP3 there, and taken as artwork it drew a broken image on the
+  // record (2026-12-05, The Archers).
+  const picture = childrenNamed(el, 'media:content').find((m) => {
+    const type = (m.attrs.type ?? '').toLowerCase()
+    return (m.attrs.medium ?? '').toLowerCase() === 'image' || type.startsWith('image/')
+  })
+  return picture?.attrs.url?.trim() || undefined
 }
 
 function absolute(url: string, base: string): string {

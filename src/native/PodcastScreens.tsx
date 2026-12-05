@@ -1116,7 +1116,12 @@ export function PodcastPlayer() {
   const chapters = useChapters(current?.id, current?.feedUrl)
   const [drawer, setDrawer] = useState(false)
   const size = usePodcastDeckSize()
-  const art = current?.artwork?.replace(/^http:\/\//i, 'https://') ?? null
+  const https = (u: string | undefined) => u?.replace(/^http:\/\//i, 'https://') ?? null
+  // The episode's picture, else its show's, else none (the deck's own colours).
+  const showArt = usePodcastStore((s) => (current ? s.lib.shows.find((sh) => sh.feedUrl === current.feedUrl)?.artwork : undefined))
+  const episodeArt = useLoadableImage(https(current?.artwork))
+  const fallbackArt = useLoadableImage(https(showArt))
+  const art = episodeArt ?? fallbackArt
   const colour = useArtColour(art, current?.feedUrl ?? 'podcast')
 
   if (!current) return <p className="jx-empty">{t('podcasts.nothing_playing')}</p>
@@ -1377,6 +1382,35 @@ function useChapters(id: string | undefined, feedUrl: string | undefined): Chapt
   const fromNotes = useMemo(() => chaptersFromNotes(ep?.notes, ep?.durationSec), [ep?.notes, ep?.durationSec])
   if (ep?.chapters?.length) return ep.chapters
   return list.length ? list : fromNotes
+}
+
+/**
+ * The picture, once it has loaded; null while it loads or if it won't. The
+ * deck draws its own coloured record without one, never a broken-image icon
+ * (2026-12-05: an episode saved with its MP3 as its "artwork" did exactly
+ * that). Checked once per address for the session.
+ */
+const imageChecks = new Map<string, Promise<boolean>>()
+function useLoadableImage(url: string | null): string | null {
+  const [ok, setOk] = useState<string | null>(null)
+  useEffect(() => {
+    if (!url) return setOk(null)
+    let check = imageChecks.get(url)
+    if (!check) {
+      check = new Promise<boolean>((resolve) => {
+        const img = new Image()
+        img.referrerPolicy = 'no-referrer'
+        img.onload = () => resolve(img.naturalWidth > 0)
+        img.onerror = () => resolve(false)
+        img.src = url
+      })
+      imageChecks.set(url, check)
+    }
+    let live = true
+    void check.then((good) => { if (live) setOk(good ? url : null) })
+    return () => { live = false }
+  }, [url])
+  return ok === url ? url : null
 }
 
 /**
