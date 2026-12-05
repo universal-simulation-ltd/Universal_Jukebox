@@ -10,7 +10,8 @@ import { BedsideButton } from './Bedside'
 import PlayerButton from './PlayerButton'
 import LoveButton from './LoveButton'
 import ModeGlyph from './ModeGlyph'
-import { Fragment, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { Fragment, useContext, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { FoldOpen } from './foldOpen'
 import { haptic } from '../lib/haptics'
 import { currentTrack, usePlayerStore, type Repeat } from '../stores/playerStore'
 import { MODE_LABELS, drawerLines, linesToBreaks, modesFor, sanitiseModeOrder, useSettingsStore, type ModeKey, type PlayerKind } from '../stores/settingsStore'
@@ -82,9 +83,18 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null)
   /** A hold that turned into editing: the click its release makes is eaten. */
   const held = useRef(false)
+  // Closing the drawer IS done (James, 2026-12-05: "If hidden drawer is
+  // closed mid selection, take that as done and accept it"): every change is
+  // saved as it is made, so there is nothing to confirm. The next time the
+  // drawer opens it shows the buttons, not the editor. With no drawer (the
+  // desktop) the editor keeps its Done.
+  const fold = useContext(FoldOpen)
+  useEffect(() => {
+    if (fold === false) setEditing(false)
+  }, [fold])
   // Music: nothing queued, nothing to change the order of. A podcast's drawer always shows.
   if (kind === 'music' && queued === 0) return null
-  if (editing) return <EditRow kind={kind} onDone={() => setEditing(false)} />
+  if (editing) return <EditRow kind={kind} onDone={fold === null ? () => setEditing(false) : undefined} />
   const cancelHold = () => {
     if (hold.current) window.clearTimeout(hold.current.timer)
     hold.current = null
@@ -211,7 +221,8 @@ interface Drag { key: ModeKey; from: Zone; x: number; y: number; started: boolea
 /** `line` past the last is the "new line" strip under them. */
 interface Drop { zone: Zone; line: number; index: number }
 
-function EditRow({ kind, onDone }: { kind: PlayerKind; onDone(): void }) {
+/** `onDone`: a Done button, only where no drawer closes to end it (the desktop). */
+function EditRow({ kind, onDone }: { kind: PlayerKind; onDone?: () => void }) {
   const t = useT()
   const hidden = useSettingsStore((s) => s.hiddenModes)
   const order = useSettingsStore((s) => s.modeOrder)
@@ -396,13 +407,18 @@ function EditRow({ kind, onDone }: { kind: PlayerKind; onDone(): void }) {
         {rest.map((key) => tile(key, 'out'))}
         {rest.length === 0 && !dragging && <span className="self-center text-[12px] text-slate-500 dark:text-slate-400">{t('decks.edit_none_out')}</span>}
       </div>
-      <button
-        type="button"
-        onClick={onDone}
-        className="mt-5 min-h-[44px] rounded-full bg-gradient-to-br from-[#FE8C01] to-[#E05504] px-6 text-[14px] font-semibold text-white shadow-sm"
-      >
-        {t('decks.edit_done')}
-      </button>
+      {onDone ? (
+        <button
+          type="button"
+          onClick={onDone}
+          className="mt-5 min-h-[44px] rounded-full bg-gradient-to-br from-[#FE8C01] to-[#E05504] px-6 text-[14px] font-semibold text-white shadow-sm"
+        >
+          {t('decks.edit_done')}
+        </button>
+      ) : (
+        // On a phone: no Done, closing the drawer is enough, and this says so.
+        <p className="mt-4 max-w-xs px-4 text-center text-[11.5px] text-slate-500 dark:text-slate-400">{t('decks.edit_saved_close')}</p>
+      )}
       {/* The button under the finger, following it. */}
       {drag?.started && (
         <span

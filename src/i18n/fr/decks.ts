@@ -177,6 +177,7 @@ const decks: Draft['decks'] = {
   'edit_out': 'Masqués',
   'edit_none_out': 'Faites glisser un bouton ici pour le masquer',
   'edit_new_line': 'Déposez ici pour commencer une nouvelle ligne',
+  'edit_saved_close': 'Enregistré au fur et à mesure. Fermez le tiroir quand vous avez fini.',
 }
 
 export default decks

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useT } from '../i18n'
 import { markTipSeen, useHintTurn } from '../lib/tips'
+import { FoldOpen } from './foldOpen'
 
 // The last row of Now Playing on a PHONE — shuffle, the repeats, a shelf, the
 // "i" — folded away under the records waiting to go on, and pulled up into view
@@ -346,7 +347,7 @@ export default function FoldUp({
       >
         {/* `flow-root`, so the row's own top margin is inside the height measured. */}
         <div ref={inner} className="flow-root pb-2">
-          {children}
+          <FoldOpen.Provider value={open}>{children}</FoldOpen.Provider>
         </div>
       </div>
       <FoldHint
