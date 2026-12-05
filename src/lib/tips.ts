@@ -31,7 +31,7 @@ export function markTipSeen(id: TipId): void {
 // shelf's records is a caption, part of the shelf's own text, and stays.
 
 /** Which goes first when several want the same screen. */
-const HINT_ORDER: TipId[] = ['record', 'cover', 'pullDown', 'foldUp']
+const HINT_ORDER: TipId[] = ['record', 'cover', 'pullDown', 'podcastPull', 'foldUp']
 
 interface HintTurns {
   /** The hints on screen now that would show if it were their turn. */

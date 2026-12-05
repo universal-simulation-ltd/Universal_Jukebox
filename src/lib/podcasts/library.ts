@@ -27,6 +27,8 @@ export interface FollowedShow {
    * it is "new" and counted on the show's row. Moved on when the show is opened.
    */
   seenUpTo?: number
+  /** Kept at the top of the list (James, 2026-12-05: a swipe right offers "Pin"). */
+  pinned?: boolean
 }
 
 /** Enough of an episode to list and play it without its feed (Up Next, the player). */
@@ -80,6 +82,7 @@ function readShow(raw: unknown): FollowedShow | null {
   if (str(r.author)) show.author = str(r.author)
   if (str(r.artwork)) show.artwork = str(r.artwork)
   if (num(r.seenUpTo) !== undefined) show.seenUpTo = num(r.seenUpTo)
+  if (r.pinned === true) show.pinned = true
   return show
 }
 
@@ -167,6 +170,23 @@ export function follow(lib: PodcastLibrary, show: Omit<FollowedShow, 'followedAt
     return touch({ ...lib, shows }, now)
   }
   return touch({ ...lib, shows: [{ ...show, followedAt: show.followedAt ?? now }, ...lib.shows] }, now)
+}
+
+/** Pin a show to the top of the list, or unpin it. */
+export function setPinned(lib: PodcastLibrary, feedUrl: string, pinned: boolean, now: number): PodcastLibrary {
+  const shows = lib.shows.map((s) => {
+    if (s.feedUrl !== feedUrl) return s
+    const next = { ...s }
+    if (pinned) next.pinned = true
+    else delete next.pinned
+    return next
+  })
+  return touch({ ...lib, shows }, now)
+}
+
+/** The shows as the list shows them: pinned first, each group in its own order. */
+export function shownOrder(shows: readonly FollowedShow[]): FollowedShow[] {
+  return [...shows.filter((s) => s.pinned), ...shows.filter((s) => !s.pinned)]
 }
 
 /** Stop following these shows. Where someone was in their episodes, and Up Next, stay. */

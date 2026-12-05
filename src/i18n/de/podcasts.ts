@@ -10,6 +10,12 @@ const podcasts: Draft['podcasts'] = {
   'release_refresh': 'Loslassen, um nach neuen Folgen zu suchen',
   'shows': 'Sendungen',
   'suggested': 'Beliebte Shows zum Ausprobieren', // the row of popular shows on the Podcasts page (Apple's chart)
+  'pull_hint': 'Nach unten ziehen für Als Nächstes und Downloads',
+  'options': 'Optionen',
+  'options_named': 'Optionen für {title}',
+  'pin': 'Oben anheften',
+  'unpin': 'Lösen',
+  'pinned': 'Angeheftet',
   'hide': 'Ausblenden',
   'hide_suggested': 'Beliebte Shows zum Ausprobieren ausblenden',
   'hide_suggested_hint': 'Die Reihe beliebter Shows aus Apples Charts unter deinen Shows auf der Podcasts-Seite.',

@@ -40,6 +40,7 @@ import {
   follow as followShow,
   isPlayed,
   markPlayed as markLib,
+  setPinned,
   moveInQueue,
   newestDate,
   queueLast as queueLastLib,
@@ -93,6 +94,8 @@ interface PodcastState {
   /** Put a whole library back (Undo). */
   restore(lib: PodcastLibrary): void
   markSeen(feedUrl: string): void
+  /** Keep a show at the top of the list, or let it go. */
+  pin(feedUrl: string, pinned: boolean): void
   markPlayed(ids: string[], played: boolean): void
   /**
    * Done with the episode on now: marked played, and the next in Up Next plays
@@ -380,6 +383,10 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
       persist(lib)
       set({ lib })
       for (const show of lib.shows) if (!get().feeds[show.feedUrl]) void get().refreshFeed(show.feedUrl)
+    },
+
+    pin(feedUrl, pinned) {
+      change((lib) => setPinned(lib, feedUrl, pinned, Date.now()))
     },
 
     markSeen(feedUrl) {

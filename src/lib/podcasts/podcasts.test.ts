@@ -20,6 +20,8 @@ import {
   resumeAt,
   savePosition,
   setCurrent,
+  setPinned,
+  shownOrder,
   unfollow,
   unplayedCount,
   unqueue,
@@ -442,5 +444,18 @@ describe('episode artwork', () => {
     const eps = parseFeed(xml, 'https://x.test/feed').episodes
     expect(eps.find((e) => e.title === 'A')?.artwork).toBeUndefined()
     expect(eps.find((e) => e.title === 'B')?.artwork).toBe('https://x.test/b.jpg')
+  })
+})
+
+describe('pinned shows', () => {
+  it('pins to the top and unpins, and keeps it through a read', () => {
+    let lib = follow(emptyLibrary(), { id: 'a', feedUrl: 'https://a.test/f', title: 'A' }, 1)
+    lib = follow(lib, { id: 'b', feedUrl: 'https://b.test/f', title: 'B' }, 2)
+    expect(shownOrder(lib.shows).map((s) => s.id)).toEqual(['b', 'a'])
+    lib = setPinned(lib, 'https://a.test/f', true, 3)
+    expect(shownOrder(lib.shows).map((s) => s.id)).toEqual(['a', 'b'])
+    expect(readLibrary(JSON.stringify(lib)).shows.find((s) => s.id === 'a')?.pinned).toBe(true)
+    lib = setPinned(lib, 'https://a.test/f', false, 4)
+    expect(lib.shows.find((s) => s.id === 'a')?.pinned).toBeUndefined()
   })
 })

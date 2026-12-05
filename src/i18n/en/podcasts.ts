@@ -9,6 +9,12 @@ export default {
   'release_refresh': 'Let go to check for new episodes',
   'shows': 'Shows', // section label above the shows followed
   'suggested': 'Popular shows to try', // the row of popular shows on the Podcasts page (Apple's chart)
+  'pull_hint': 'Pull down for Up Next and Downloads',
+  'options': 'Options',
+  'options_named': 'Options for {title}',
+  'pin': 'Pin to top',
+  'unpin': 'Unpin',
+  'pinned': 'Pinned',
   'hide': 'Hide',
   'hide_suggested': 'Hide popular shows to try',
   'hide_suggested_hint': 'The row of popular shows from Apple’s chart, below your shows on the Podcasts page.',

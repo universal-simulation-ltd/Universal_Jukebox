@@ -372,9 +372,10 @@ const HOLD_KEY = 'jukebox:hold-default-learnt'
  * first time the drawer opens, by the pull or by tapping this; waits its turn
  * behind any other hint (`useHintTurn`).
  */
-function PullHint({ drawerShown, onOpen }: { drawerShown: boolean; onOpen(): void }) {
+/** The bobbing "Pull down for…" pill, once, until the drawer has been opened. Also the Podcasts page's (its own tip and words). */
+export function PullHint({ drawerShown, onOpen, tip = 'pullDown', text }: { drawerShown: boolean; onOpen(): void; tip?: 'pullDown' | 'podcastPull'; text?: string }) {
   const t = useT()
-  const turn = useHintTurn('pullDown', !drawerShown)
+  const turn = useHintTurn(tip, !drawerShown)
   if (!turn) return null
   return (
     <div className="flex justify-center pb-2">
@@ -386,7 +387,7 @@ function PullHint({ drawerShown, onOpen }: { drawerShown: boolean; onOpen(): voi
         <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M5 8l5 5 5-5" />
         </svg>
-        {t('app.tip_pull_down')}
+        {text ?? t('app.tip_pull_down')}
       </button>
     </div>
   )

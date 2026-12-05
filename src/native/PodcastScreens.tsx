@@ -15,7 +15,7 @@ import { haptic } from '../lib/haptics'
 import { isNativeShell, nativePlatform } from '../lib/nativeFile'
 import { hasNativeImporter, pickTextWithNativePicker } from '../lib/nativeImport'
 import { canDownload } from '../lib/podcasts/downloads'
-import { fractionPlayed, isFollowing, isPlayed, isUnplayed, newCount, unplayedCount, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
+import { fractionPlayed, isFollowing, isPlayed, isUnplayed, newCount, shownOrder, unplayedCount, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
 import { appleLookupUrl, appleTopUrls, countryOf, looksLikeFeedUrl, normaliseFeedUrl, parseAppleSearch, parseAppleTop, pickSuggestions, type ChartShow, type FoundShow } from '../lib/podcasts/search'
 import { SPEEDS, formatSpeed } from '../lib/podcasts/speed'
 import { podcastShown, refOf, usePodcastStore, type FeedProblem } from '../stores/podcastStore'
@@ -23,6 +23,9 @@ import { usePlayerStore, currentTrack } from '../stores/playerStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useKeepAwake } from '../lib/keepAwake'
 import PlayModes from '../components/PlayModes'
+import { PullDrawer } from './PullDrawer'
+import { PullHint } from './LibraryScreens'
+import { markTipSeen } from '../lib/tips'
 import { ResumeChooser, useMiniHold } from './ResumeChooser'
 import FoldUp from '../components/FoldUp'
 import DeckPicker from '../components/DeckPicker'
@@ -197,7 +200,13 @@ function PodcastHome() {
   const unfollow = usePodcastStore((s) => s.unfollow)
   const restore = usePodcastStore((s) => s.restore)
   const markPlayed = usePodcastStore((s) => s.markPlayed)
-  const pull = usePullToRefresh(() => void refreshAll(true))
+  // Up Next and Downloads fold away above the list, pulled down into view
+  // (James, 2026-12-05: "hide up next and downloads in the hidden drawer at
+  // the top"). The pull that refreshed is gone: the ↻ by the heading does it.
+  const [drawer, setDrawer] = useState(false)
+  const openDrawer = () => { setDrawer(true); markTipSeen('podcastPull') }
+  const pin = usePodcastStore((s) => s.pin)
+  const [options, setOptions] = useState<FollowedShow | null>(null)
   const undo = useUndo<{ lib: PodcastLibrary; text: string }>((x) => restore(x.lib))
   const hideSuggestions = useSettingsStore((s) => s.podcastHideSuggestions)
   const setSetting = useSettingsStore((s) => s.set)
@@ -219,9 +228,6 @@ function PodcastHome() {
 
   return (
     <div className="jx-page">
-      <div className="jx-pod-pull" style={{ height: `${Math.round(pull * 44)}px`, opacity: pull }} aria-hidden>
-        {pull >= 1 ? t('podcasts.release_refresh') : t('podcasts.pull_refresh')}
-      </div>
       <div className="jx-heading">
         <div>
           <h1 className="jx-h1">{t('podcasts.heading')}</h1>
@@ -241,6 +247,8 @@ function PodcastHome() {
         </span>
       </div>
 
+      <PullHint drawerShown={drawer} onOpen={openDrawer} tip="podcastPull" text={t('podcasts.pull_hint')} />
+      <PullDrawer shown={drawer} onOpen={openDrawer} onScrolledAway={() => setDrawer(false)}>
       <ul className="jx-list">
         <li>
           <button type="button" className="jx-row" onClick={() => navigate({ view: 'podcasts', pod: 'upnext' })}>
@@ -265,6 +273,7 @@ function PodcastHome() {
           </li>
         )}
       </ul>
+      </PullDrawer>
 
       <p className="jx-label">{t('podcasts.shows')}</p>
       {lib.shows.length === 0 ? (
@@ -284,7 +293,7 @@ function PodcastHome() {
           )}
           <SwipeGroup>
             <ul className="jx-list">
-              {lib.shows.map((show) => {
+              {shownOrder(lib.shows).map((show) => {
                 const eps = episodesOf(show)
                 const fresh = newCount(lib, show, eps)
                 const latest = eps[0]?.published
@@ -296,7 +305,9 @@ function PodcastHome() {
                       disabled={sel.selecting}
                       frontClassName="jx-pod-front"
                       right={{ text: t('podcasts.unfollow'), label: t('podcasts.unfollow_named', { title: show.title }), tone: 'danger', onAction: () => drop([show]) }}
-                      left={{ text: t('podcasts.swipe_played'), label: t('podcasts.mark_all_played_named', { title: show.title }), tone: 'neutral', onAction: () => allPlayed([show], t('podcasts.marked_played')) }}
+                      // Swipe right: the show's options (the row has room for one
+                      // button a side, so it opens them: Pin, Mark all played, Unfollow).
+                      left={{ text: t('podcasts.options'), icon: <IconMore />, label: t('podcasts.options_named', { title: show.title }), tone: 'neutral', onAction: () => setOptions(show) }}
                       focusActions={[{ label: t('podcasts.select_named', { title: show.title }), onClick: () => sel.start(show.id) }]}
                     >
                       <button
@@ -307,7 +318,7 @@ function PodcastHome() {
                       >
                         <Art src={show.artwork} className="jx-thumb" />
                         <span>
-                          <b>{show.title}</b>
+                          <b>{show.pinned && <span className="jx-pod-pin" role="img" aria-label={t('podcasts.pinned')}><IconPin /></span>}{show.title}</b>
                           <small>{problem ? problemText(t, problem) : [show.author, latest ? t('podcasts.latest', { date: dateText(t, latest) }) : ''].filter(Boolean).join(' · ')}</small>
                         </span>
                         {fresh > 0 && <i className="jx-pod-badge" aria-label={t.plural('podcasts.new_count', fresh)}>{t.num(fresh)}</i>}
@@ -325,6 +336,21 @@ function PodcastHome() {
       {!hideSuggestions && <Suggestions onHide={() => { setSetting('podcastHideSuggestions', true); hidden.deleted(true) }} />}
       {undo.item && <UndoToast text={undo.item.text} onUndo={() => void undo.undo()} />}
       {hidden.item && <UndoToast text={t('podcasts.suggested_hidden')} onUndo={() => void hidden.undo()} />}
+      {options && (
+        <BottomSheet label={options.title} title={options.title} onClose={() => setOptions(null)}>
+          <div className="jx-pod-sheet">
+            <button type="button" className="jx-btn primary" onClick={() => { pin(options.feedUrl, !options.pinned); haptic('tap'); setOptions(null) }}>
+              <IconPin /> {options.pinned ? t('podcasts.unpin') : t('podcasts.pin')}
+            </button>
+            <button type="button" className="jx-btn" onClick={() => { allPlayed([options], t('podcasts.marked_played')); setOptions(null) }}>
+              {t('podcasts.mark_all_played')}
+            </button>
+            <button type="button" className="jx-btn jx-pod-danger" onClick={() => { drop([options]); setOptions(null) }}>
+              {t('podcasts.unfollow')}
+            </button>
+          </div>
+        </BottomSheet>
+      )}
     </div>
   )
 }
@@ -1480,4 +1506,13 @@ export function PodcastMini() {
 export function usePodcastInMini(): boolean {
   const musicTrack = usePlayerStore((s) => !!currentTrack(s))
   return usePodcastStore((s) => podcastShown(s, musicTrack))
+}
+
+/** A pin: a show kept at the top of the list. */
+function IconPin() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="jx-pin-glyph">
+      <path d="M12.5 2.8 17.2 7.5l-2.6.9-3.2 3.2.3 3.4-1.4 1.4-2.6-2.6L4 17.5l-.5-.5 3.6-3.7-2.6-2.6 1.4-1.4 3.4.3 3.2-3.2Z" />
+    </svg>
+  )
 }
