@@ -1097,7 +1097,10 @@ function Suggestions({ onHide }: { onHide(): void }) {
         <p className="jx-label">{t('podcasts.suggested')}</p>
         <button type="button" className="jx-link" onClick={onHide} aria-label={t('podcasts.hide_suggested')}>{t('podcasts.hide')}</button>
       </div>
-      <ul className="jx-pod-suggest-row" data-swipe-x>
+      {/* `row`, not a bare data-swipe-x: only a sideways move is the row's,
+          so a pull down that starts on it still opens the drawer above
+          (2026-12-05: "unable to swipe down to show the hidden drawer"). */}
+      <ul className="jx-pod-suggest-row" data-swipe-x="row">
         {picked.map((show) => {
           const following = !!followedHere[show.id]
           return (
