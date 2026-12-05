@@ -367,8 +367,8 @@ function EditRow({ kind, onDone }: { kind: PlayerKind; onDone?: () => void }) {
 
   return (
     <div className="mt-5 flex flex-col items-center select-none [-webkit-touch-callout:none]" role="group" aria-label={t('decks.edit_title')}>
-      <p className="max-w-xs px-4 text-center text-[12.5px] text-slate-600 dark:text-slate-400">{t('decks.edit_drag_hint')}</p>
-      <p className="mt-4 text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{t('decks.edit_in')}</p>
+      {/* No "how to" line (suite rule, 2026-12-05): dragging and − / + work the usual way. */}
+      <p className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{t('decks.edit_in')}</p>
       {/* The drawer as it will look, line by line (James, 2026-12-05: "2 on
           the first line, 3 on the second line, for instance"). */}
       <div
