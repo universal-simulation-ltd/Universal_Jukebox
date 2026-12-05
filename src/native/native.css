@@ -91,6 +91,37 @@ html.dark .jx {
   --jx-fill: #b42318;
   --jx-bar: rgba(20, 17, 15, 0.94);
 }
+
+/* The same colours for what is drawn OUTSIDE the app: sheets portal to <body>
+   (the episode's … sheet, the speed chooser, Resume), where `.jx`'s variables
+   never reached, so their buttons had no background and read as floating on
+   the page (2026-12-05). */
+html.jx-phone {
+  --jx-bg: #f6f2ec;
+  --jx-row: #ffffff;
+  --jx-row2: #ece6dd;
+  --jx-line: rgba(40, 28, 20, 0.1);
+  --jx-fg: #1c1714;
+  --jx-mute: rgba(28, 23, 20, 0.6);
+  --jx-acc: #b42318;
+  --jx-fill: #b42318;
+  --jx-bar: rgba(246, 242, 236, 0.94);
+  --jx-top-h: 50px;
+  --jx-tabs-h: 56px;
+  --jx-mini-h: 64px;
+}
+html.jx-phone.dark {
+  --jx-bg: #14110f;
+  --jx-row: #1e1a17;
+  --jx-row2: #2a2420;
+  --jx-line: rgba(255, 240, 225, 0.09);
+  --jx-fg: #f4eee8;
+  --jx-mute: rgba(244, 238, 232, 0.6);
+  --jx-acc: #ff8a7a;
+  --jx-fill: #b42318;
+  --jx-bar: rgba(20, 17, 15, 0.94);
+}
+
 /* ⚠️ IN TAILWIND'S BASE LAYER, so a button's own text colour wins. Unlayered,
    this `color: inherit` beat every Tailwind class on every button: the
    website's white-on-red buttons (the swipe-up hint, Sleep timer, Add to

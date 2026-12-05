@@ -37,14 +37,19 @@ type T = ReturnType<typeof useT>
 
 // ── Small pieces ─────────────────────────────────────────────────────────────
 
-/** A show's or episode's picture, from its own host. http is asked for as https (the phone refuses plain http). */
-export function Art({ src, className = '' }: { src?: string; className?: string }) {
-  const [broken, setBroken] = useState(false)
-  useEffect(() => setBroken(false), [src])
-  const url = src?.replace(/^http:\/\//i, 'https://')
+/**
+ * A show's or episode's picture, from its own host. http is asked for as https
+ * (the phone refuses plain http). `fallback` (the show's picture) is tried when
+ * `src` is missing or won't load, before the drawn podcast mark.
+ */
+export function Art({ src, fallback, className = '' }: { src?: string; fallback?: string; className?: string }) {
+  const [broken, setBroken] = useState(0)
+  useEffect(() => setBroken(0), [src, fallback])
+  const tries = [src, fallback].filter((u): u is string => !!u && !!u.trim()).map((u) => u.replace(/^http:\/\//i, 'https://'))
+  const url = tries[broken]
   return (
     <span className={`jx-pod-art ${className}`} aria-hidden>
-      {url && !broken ? <img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} /> : <IconPodcast />}
+      {url ? <img key={url} src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken((n) => n + 1)} /> : <IconPodcast />}
     </span>
   )
 }
@@ -528,12 +533,24 @@ function EpisodeSheet({ ep, onClose }: { ep: EpisodeRef & { notes?: string }; on
   const queued = lib.queue.some((q) => q.id === ep.id)
   const started = (lib.progress[ep.id]?.sec ?? 0) > 0 && !played
   const isCurrent = lib.current?.id === ep.id
+  // The episode's picture, else the show's (2026-12-05: "show the episode image
+  // or the podcast image if there isn't one").
+  const showArt = lib.shows.find((sh) => sh.feedUrl === ep.feedUrl)?.artwork
   const act = (fn: () => void) => () => {
     fn()
     onClose()
   }
   return (
-    <BottomSheet label={ep.title} title={<span className="jx-pod-sheet-title">{ep.title}<small>{[ep.showTitle, dateText(t, ep.published), lengthText(ep.durationSec)].filter(Boolean).join(' · ')}</small></span>} onClose={onClose}>
+    <BottomSheet
+      label={ep.title}
+      title={
+        <span className="jx-pod-sheet-head">
+          <Art src={ep.artwork} fallback={showArt} className="jx-pod-sheet-art" />
+          <span className="jx-pod-sheet-title">{ep.title}<small>{[ep.showTitle, dateText(t, ep.published), lengthText(ep.durationSec)].filter(Boolean).join(' · ')}</small></span>
+        </span>
+      }
+      onClose={onClose}
+    >
       <div className="jx-pod-sheet">
         <button type="button" className="jx-btn primary" onClick={act(() => { void play(ep); navigate({ view: 'podcasts', pod: 'playing' }) })}>
           <IconPlay /> {started ? t('podcasts.resume') : t('common.play')}
