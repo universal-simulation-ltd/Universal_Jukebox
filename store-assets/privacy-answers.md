@@ -32,6 +32,8 @@ them):
 | lrclib.net (lyrics) | title, artist, album, length | opt-in | Android, web (never iOS: `barsOnlineLyrics()`) |
 | Wikipedia (About this track) | title, artist | opt-in | all |
 | iTunes Search (Find a picture, Requests) | what you typed | only when you tap Search | all |
+| iTunes Search (Podcasts: Find shows) | what you typed, the phone's country | only when you search | phone apps |
+| Each followed show's own server (Podcasts) | a normal request for the show's feed, artwork and episodes | when the Podcasts tab refreshes, or you play or download an episode | phone apps |
 | ListenBrainz, MusicBrainz, Wikidata (Hits shelf) | song title and artist name | off by default (`hitsOnline`) | Android, web (never iOS: `barsHits()`) |
 
 ---
