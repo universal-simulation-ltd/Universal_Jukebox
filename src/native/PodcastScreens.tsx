@@ -1408,7 +1408,8 @@ function usePodcastDeckSize(): number {
   const measure = () => {
     if (typeof window === 'undefined') return 280
     const byWidth = window.innerWidth * 0.62
-    const byHeight = Math.min(window.innerHeight * 0.46, window.innerHeight - 440)
+    // 480: the words above and the (2026-12-05: roomier) transport below.
+    const byHeight = Math.min(window.innerHeight * 0.46, window.innerHeight - 480)
     return Math.round(Math.max(180, Math.min(420, byWidth, byHeight)))
   }
   const [size, setSize] = useState(measure)

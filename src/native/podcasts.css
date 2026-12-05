@@ -91,10 +91,10 @@
 .jx-pod-words h1 { margin: 0; font-size: 22px; font-weight: 650; line-height: 1.25; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .jx-pod-show { border: 0; background: none; padding: 0; color: var(--jx-mute); font-size: 15px; }
 .jx-pod-deckrow { position: relative; display: flex; justify-content: center; width: 100vw; margin-left: calc(50% - 50vw); overflow: hidden; padding: 8px 0; }
-.jx-pod-transport { width: 100%; max-width: 24rem; padding: 0 8px; -webkit-user-select: none; user-select: none; }
-.jx-pod-transport .jx-pod-times { margin-top: 6px; }
-.jx-pod-transport .jx-pod-controls { margin-top: 10px; }
-.jx-pod-chiprow { display: flex; justify-content: center; margin-top: 14px; }
+.jx-pod-transport { width: 100%; max-width: 24rem; padding: 10px 8px 0; -webkit-user-select: none; user-select: none; }
+.jx-pod-transport .jx-pod-times { margin-top: 10px; align-items: center; }
+.jx-pod-transport .jx-pod-controls { margin-top: 26px; }
+.jx-pod-chiprow { display: flex; justify-content: center; margin-top: 26px; }
 .jx-pod-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
   border: 1px solid var(--jx-line); background: none; color: var(--jx-mute); font-size: 13px; font-weight: 550;
