@@ -94,10 +94,17 @@ interface PodcastState {
   restore(lib: PodcastLibrary): void
   markSeen(feedUrl: string): void
   markPlayed(ids: string[], played: boolean): void
+  /**
+   * Done with the episode on now: marked played, and the next in Up Next plays
+   * (or, with nothing queued, it pauses). Returns the library as it was, for Undo.
+   */
+  finish(): PodcastLibrary | null
   play(ref: EpisodeRef): Promise<void>
   toggle(): void
   pause(): void
   seek(sec: number): void
+  /** Play the episode on now from `sec` (a chapter, a time in the notes): loads it if it isn't. */
+  jumpTo(sec: number): void
   skip(by: number): void
   setSpeed(speed: number): void
   queueNext(ref: EpisodeRef): void
@@ -140,6 +147,13 @@ const idle: PodcastPlayState = { id: null, playing: false, loading: false, curre
 
 let backend: PodcastBackend | null = null
 let lastSavedSec = -Infinity
+/**
+ * The episode the listener said they were done with (`finish`), while it is
+ * still the one loaded. Its place is not saved: a save would quietly mark it
+ * unplayed again (2026-12-05, James: "the unplayed button … doesn't seem to do
+ * anything"). Cleared when it is played again or another one starts.
+ */
+let doneId: string | null = null
 
 function problemOf(error: unknown): FeedProblem {
   if (error instanceof FeedError) return 'not-a-feed'
@@ -189,7 +203,7 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
     const before = get().player
     set({ player: s })
     const current = get().lib.current
-    if (!s.id || !current || s.id !== current.id) return
+    if (!s.id || !current || s.id !== current.id || s.id === doneId) return
     if (s.playing && s.currentSec > 0 && Math.abs(s.currentSec - lastSavedSec) >= SAVE_EVERY_SEC) {
       lastSavedSec = s.currentSec
       change((lib) => savePosition(lib, s.id!, s.currentSec, s.durationSec || current.durationSec, Date.now()))
@@ -376,13 +390,36 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
 
     markPlayed(ids, played) {
       change((lib) => markLib(lib, ids, played, Date.now()))
+      // The episode on now, marked played from a list, stays marked (no save undoes it).
+      const on = get().lib.current?.id ?? ''
+      if (ids.includes(on)) doneId = played ? on : null
       // The episode on now, marked unplayed, starts again from the top when next played.
       if (!played && ids.includes(get().lib.current?.id ?? '')) lastSavedSec = -Infinity
+    },
+
+    finish() {
+      const { lib, player } = get()
+      const current = lib.current
+      if (!current) return null
+      const before = lib
+      const next = lib.queue.find((q) => q.id !== current.id)
+      if (next) {
+        // `play` saves where this one got to first; marked played after that.
+        doneId = current.id
+        void get().play(next)
+      } else {
+        doneId = current.id
+        if (player.playing) backend?.pause()
+      }
+      change((l) => markLib(l, [current.id], true, Date.now()))
+      lastSavedSec = -Infinity
+      return before
     },
 
     async play(ref) {
       const b = ensureBackend()
       const { lib, player } = get()
+      if (ref.id === doneId) doneId = null
       // Where the one on now got to, first.
       if (lib.current && player.id === lib.current.id && player.currentSec > 0 && lib.current.id !== ref.id) {
         change((l) => savePosition(l, lib.current!.id, player.currentSec, player.durationSec || lib.current!.durationSec, Date.now()))
@@ -405,6 +442,8 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
       const { player, lib } = get()
       if (player.playing) return b.pause()
       if (player.id && player.id === lib.current?.id) {
+        // Listening again to one marked done: its place counts again.
+        if (player.id === doneId) doneId = null
         if (usePlayerStore.getState().playing) audio.pause('podcast')
         set({ lastStarted: 'podcast', playError: null })
         return b.play()
@@ -419,6 +458,21 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
 
     seek(sec) {
       backend?.seek(sec)
+    },
+
+    jumpTo(sec) {
+      const { player, lib } = get()
+      const current = lib.current
+      if (!current || !Number.isFinite(sec) || sec < 0) return
+      if (player.id === current.id) {
+        if (current.id === doneId) doneId = null
+        backend?.seek(sec)
+        if (!player.playing) get().toggle()
+        return
+      }
+      // Not loaded (after a relaunch): its place becomes this time, then it loads there.
+      change((l) => savePosition(l, current.id, sec, current.durationSec, Date.now()))
+      void get().play(current)
     },
 
     skip(by) {

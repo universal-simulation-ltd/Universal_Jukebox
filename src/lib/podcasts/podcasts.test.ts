@@ -25,6 +25,7 @@ import {
   type EpisodeRef,
 } from './library'
 import { decodeEntities, parseXml } from './xml'
+import { chapterAt, chaptersFromNotes, linkTimes, parseClock, parseJsonChapters } from './chapters'
 import { levelOf, routeFromHash } from '../route'
 
 const FEED = `<?xml version="1.0" encoding="UTF-8"?>
@@ -328,5 +329,58 @@ describe('the Podcasts tab’s pages', () => {
     expect(levelOf('#/podcasts/show/x')).toBe(1)
     expect(levelOf('#/podcasts/upnext')).toBeGreaterThan(levelOf('#/podcasts/show/x'))
     expect(levelOf('#/podcasts/playing')).toBe(2)
+  })
+})
+
+describe('chapters', () => {
+  it('reads clock times', () => {
+    expect(parseClock('1:02:03')).toBe(3723)
+    expect(parseClock('02:03')).toBe(123)
+    expect(parseClock('2:03.5')).toBe(123.5)
+    expect(parseClock('90.5')).toBe(90.5)
+    expect(parseClock('1:75')).toBeNull()
+    expect(parseClock('soon')).toBeNull()
+  })
+
+  it('links the times written in show notes, not times of day or past the end', () => {
+    const pieces = linkTimes('00:00 Intro\n(12:34) The dodo\nLive at 10:30pm, and 1:02:03 later', 3600)
+    const times = pieces.filter((p) => typeof p !== 'string')
+    expect(times).toEqual([{ sec: 0, text: '00:00' }, { sec: 754, text: '12:34' }])
+    expect(pieces.map((p) => (typeof p === 'string' ? p : p.text)).join('')).toBe('00:00 Intro\n(12:34) The dodo\nLive at 10:30pm, and 1:02:03 later')
+  })
+
+  it('reads Podlove chapters from the feed and a chapters file address', () => {
+    const xml = `<rss xmlns:psc="http://podlove.org/simple-chapters" xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>S</title>
+      <item><title>E</title><guid>g</guid><enclosure url="https://x.test/e.mp3" type="audio/mpeg"/>
+        <psc:chapters version="1.2"><psc:chapter start="00:10:00.000" title="Two"/><psc:chapter start="0" title="One"/></psc:chapters>
+        <podcast:chapters url="/c.json" type="application/json+chapters"/></item></channel></rss>`
+    const ep = parseFeed(xml, 'https://x.test/feed').episodes[0]
+    expect(ep.chapters).toEqual([{ start: 0, title: 'One' }, { start: 600, title: 'Two' }])
+    expect(ep.chaptersUrl).toBe('https://x.test/c.json')
+  })
+
+  it('reads a Podcasting 2.0 chapters file, skipping picture-only chapters', () => {
+    const list = parseJsonChapters({ version: '1.2.0', chapters: [{ startTime: 95, title: 'B' }, { startTime: 0, title: 'A' }, { startTime: 120, title: 'pic', toc: false }, { title: 'no time' }] })
+    expect(list).toEqual([{ start: 0, title: 'A' }, { start: 95, title: 'B' }])
+    expect(parseJsonChapters(null)).toEqual([])
+    expect(chapterAt(list, 50)).toBe(0)
+    expect(chapterAt(list, 95)).toBe(1)
+    expect(chapterAt([{ start: 5, title: 'x' }], 1)).toBe(-1)
+  })
+})
+
+describe('chapters written in the notes', () => {
+  it('makes a list from lines that start or end with a time, not a time mid-sentence', () => {
+    const notes = 'Guest bio here.\n00:00:00 Dr. Larry Cahill\n(00:02:28) – Sponsors\n00:08:29: Memory & Sex\nWhy it matters (14:18)\nAt 10:30 we spoke'
+    expect(chaptersFromNotes(notes, 7000)).toEqual([
+      { start: 0, title: 'Dr. Larry Cahill' },
+      { start: 148, title: 'Sponsors' },
+      { start: 509, title: 'Memory & Sex' },
+      { start: 858, title: 'Why it matters' },
+    ])
+  })
+  it('needs three', () => {
+    expect(chaptersFromNotes('00:00 Intro\n05:00 End')).toEqual([])
+    expect(chaptersFromNotes(undefined)).toEqual([])
   })
 })

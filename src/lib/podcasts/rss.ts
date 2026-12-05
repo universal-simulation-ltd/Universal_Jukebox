@@ -5,6 +5,7 @@
 // Show notes are kept as PLAIN TEXT (`plainText`): a feed's HTML is a
 // stranger's markup, and the app never puts it in the page as HTML.
 
+import { parsePsc, type Chapter } from './chapters'
 import { child, childrenNamed, parseXml, textOf, type XmlElement } from './xml'
 
 export interface FeedShow {
@@ -36,6 +37,10 @@ export interface FeedEpisode {
   /** The episode's own picture, when it has one; otherwise the show's. */
   artwork?: string
   link?: string
+  /** Chapters written into the feed (Podlove Simple Chapters). */
+  chapters?: Chapter[]
+  /** A Podcasting 2.0 chapters file, fetched when the player opens (`chapters.ts`). */
+  chaptersUrl?: string
 }
 
 export interface ParsedFeed {
@@ -217,8 +222,24 @@ export function parseFeed(xml: string, feedUrl: string): ParsedFeed {
       notes: notesHtml ? plainText(notesHtml) || undefined : undefined,
       artwork: art ? absolute(art, feedUrl) : undefined,
       link: textOf(child(item, 'link')) || undefined,
+      chapters: parsePsc(item),
+      chaptersUrl: chaptersFile(item, feedUrl),
     })
   }
   episodes.sort((a, b) => (b.published ?? 0) - (a.published ?? 0))
   return { show, episodes: episodes.slice(0, EPISODES_MAX) }
+}
+
+/** `<podcast:chapters url type="application/json+chapters">`, as an https address. */
+function chaptersFile(item: XmlElement, feedUrl: string): string | undefined {
+  const el = child(item, 'podcast:chapters')
+  const url = el?.attrs.url?.trim()
+  if (!url) return undefined
+  const type = el?.attrs.type?.toLowerCase() ?? ''
+  if (type && !type.includes('json')) return undefined
+  try {
+    return absolute(url, feedUrl)
+  } catch {
+    return undefined
+  }
 }

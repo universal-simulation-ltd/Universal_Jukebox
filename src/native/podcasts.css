@@ -119,3 +119,21 @@
 .jx .jx-row > span.jx-pod-art.jx-pod-art, .jx .jx-row > span.jx-pod-icon.jx-pod-icon, .jx .jx-row > span.jx-pod-dl.jx-pod-dl, .jx .jx-mini-open > span.jx-pod-art.jx-pod-art {
   display: grid; flex: none; flex-direction: initial;
 }
+
+/* Chapters, and times in the notes you can jump to (2026-12-05). */
+.jx-pod-chiprow { gap: 8px; flex-wrap: wrap; }
+.jx-pod-jump-mark { width: 15px; height: 15px; flex: none; color: var(--jx-acc); }
+.jx-pod-chapters { align-self: stretch; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.jx-pod-chapter {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 6px;
+  border: 0; border-bottom: 1px solid var(--jx-line); background: none; color: var(--jx-fg); text-align: left; font-size: 15px;
+}
+.jx-pod-chapter-time { flex: none; min-width: 3.4em; color: var(--jx-mute); font-variant-numeric: tabular-nums; font-size: 13px; }
+.jx-pod-chapter-title { min-width: 0; line-height: 1.3; }
+.jx-pod-chapter[aria-current="true"] { color: var(--jx-acc); font-weight: 650; }
+.jx-pod-chapter[aria-current="true"] .jx-pod-chapter-time { color: var(--jx-acc); }
+.jx-pod-time {
+  display: inline-flex; align-items: center; gap: 3px; padding: 0 2px; border: 0; background: none;
+  color: var(--jx-acc); font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; vertical-align: baseline;
+}
+.jx-pod-time .jx-pod-jump-mark { width: 14px; height: 14px; transform: translateY(1px); }

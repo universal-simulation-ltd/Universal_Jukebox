@@ -27,6 +27,8 @@ import FoldUp from '../components/FoldUp'
 import DeckPicker from '../components/DeckPicker'
 import { PodcastDeck } from '../components/Deck'
 import { rgba, useArtColour } from '../lib/sleeveColour'
+import { chapterAt, chaptersFromNotes, linkTimes, parseJsonChapters, type Chapter } from '../lib/podcasts/chapters'
+import { getJson } from '../lib/podcasts/net'
 import { IconBack15, IconDownload, IconDownloaded, IconForward30, IconGrip, IconMore, IconPause, IconPlay, IconPlus, IconPodcast, IconQueue, IconSearch } from './icons'
 import './podcasts.css'
 
@@ -971,13 +973,27 @@ export function PodcastPlayer() {
   const seek = usePodcastStore((s) => s.seek)
   const setSpeed = usePodcastStore((s) => s.setSpeed)
   const markPlayed = usePodcastStore((s) => s.markPlayed)
+  const finish = usePodcastStore((s) => s.finish)
+  const restore = usePodcastStore((s) => s.restore)
+  const play = usePodcastStore((s) => s.play)
   const progress = usePodcastStore((s) => (current ? s.lib.progress[current.id] : undefined))
   const speed = useSettingsStore((s) => s.podcastSpeed)
   const index = useEpisodeIndex()
+  // Undo for "Played": the library as it was, and the episode that was on.
+  const undo = useUndo<{ lib: PodcastLibrary; ref: EpisodeRef; wasPlaying: boolean }>((x) => {
+    const state = usePodcastStore.getState()
+    const movedOn = state.lib.current?.id !== x.ref.id
+    restore(x.lib)
+    if (movedOn) void play(x.ref)
+    else if (x.wasPlaying && !state.player.playing) state.toggle()
+  })
   const [picking, setPicking] = useState(false)
   const [machines, setMachines] = useState(false)
   const [scrub, setScrub] = useState<number | null>(null)
   const [notesOpen, setNotesOpen] = useState(false)
+  const [chaptersOpen, setChaptersOpen] = useState(false)
+  const jumpTo = usePodcastStore((s) => s.jumpTo)
+  const chapters = useChapters(current?.id, current?.feedUrl)
   const [drawer, setDrawer] = useState(false)
   const size = usePodcastDeckSize()
   const art = current?.artwork?.replace(/^http:\/\//i, 'https://') ?? null
@@ -1084,10 +1100,23 @@ export function PodcastPlayer() {
             <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden><path d="M4 3h9a1 1 0 0 1 1 1v11.5a.5.5 0 0 1-.79.4L9 13.6l-4.21 2.3A.5.5 0 0 1 4 15.5V4a1 1 0 0 1 1-1Zm2 3a.75.75 0 0 0 0 1.5h5a.75.75 0 0 0 0-1.5H6Zm0 3a.75.75 0 0 0 0 1.5h3a.75.75 0 0 0 0-1.5H6Z" /></svg>
             {notesOpen ? t('podcasts.hide_notes') : t('podcasts.show_notes')}
           </button>
+          {chapters.length > 0 && (
+            <button type="button" className="jx-pod-chip" aria-pressed={chaptersOpen} onClick={() => setChaptersOpen((o) => !o)}>
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden><path d="M3 4.75A.75.75 0 0 1 3.75 4h1.5a.75.75 0 0 1 0 1.5h-1.5A.75.75 0 0 1 3 4.75Zm4 0A.75.75 0 0 1 7.75 4h8.5a.75.75 0 0 1 0 1.5h-8.5A.75.75 0 0 1 7 4.75ZM3 10a.75.75 0 0 1 .75-.75h1.5a.75.75 0 0 1 0 1.5h-1.5A.75.75 0 0 1 3 10Zm4 0a.75.75 0 0 1 .75-.75h8.5a.75.75 0 0 1 0 1.5h-8.5A.75.75 0 0 1 7 10Zm-4 5.25a.75.75 0 0 1 .75-.75h1.5a.75.75 0 0 1 0 1.5h-1.5a.75.75 0 0 1-.75-.75Zm4 0a.75.75 0 0 1 .75-.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.75.75 0 0 1-.75-.75Z" /></svg>
+              {chaptersOpen ? t('podcasts.hide_chapters') : t('podcasts.chapters')}
+            </button>
+          )}
         </div>
       </div>
 
-      {notesOpen && <p className="jx-pod-notes">{notes || t('podcasts.no_notes')}</p>}
+      {chaptersOpen && chapters.length > 0 && (
+        <ChapterList chapters={chapters} at={at} onJump={jumpTo} />
+      )}
+      {notesOpen && (
+        <p className="jx-pod-notes">
+          {notes ? <LinkedNotes notes={notes} durationSec={duration} onJump={jumpTo} /> : t('podcasts.no_notes')}
+        </p>
+      )}
 
       {/* Speed, sleep, Up Next and played: folded away under the page's end
           and pulled up into view, as the music's shuffle and repeats are
@@ -1107,7 +1136,23 @@ export function PodcastPlayer() {
           <ModeButton label={t('podcasts.up_next')} ariaLabel={t.plural('podcasts.up_next_aria', queueLength)} onClick={() => navigate({ view: 'podcasts', pod: 'upnext' })}>
             <IconQueue />
           </ModeButton>
-          <ModeButton label={played ? t('podcasts.swipe_unplayed') : t('podcasts.swipe_played')} on={played} ariaLabel={t(played ? 'podcasts.mark_unplayed' : 'podcasts.mark_played')} onClick={() => markPlayed([current.id], !played)}>
+          {/* "Played" names the STATE, as Shuffle and Repeat do; its tick lights
+              when the episode is played. Pressing it on the episode playing
+              means done with it: marked played, and on to the next in Up Next
+              (2026-12-05: it used to say "Unplayed" and its mark was undone by
+              the next save of the place, so it seemed to do nothing). */}
+          <ModeButton
+            label={t('podcasts.swipe_played')}
+            on={played}
+            ariaLabel={t(played ? 'podcasts.mark_unplayed' : 'podcasts.mark_played')}
+            onClick={() => {
+              if (played) return markPlayed([current.id], false)
+              const ref = current
+              const wasPlaying = playing
+              const before = finish()
+              if (before) undo.deleted({ lib: before, ref, wasPlaying })
+            }}
+          >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
           </ModeButton>
         </div>
@@ -1125,8 +1170,93 @@ export function PodcastPlayer() {
         </BottomSheet>
       )}
       {machines && <DeckPicker onClose={() => setMachines(false)} />}
+      {undo.item && <UndoToast text={t('podcasts.marked_played')} onUndo={() => void undo.undo()} />}
     </div>
   )
+}
+
+/** A small play mark, beside a time you can jump to. */
+function JumpMark() {
+  return (
+    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden className="jx-pod-jump-mark">
+      <path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm-1.6 4.9 4.8 2.7a.5.5 0 0 1 0 .8l-4.8 2.7a.5.5 0 0 1-.75-.43V7.33a.5.5 0 0 1 .75-.43Z" />
+    </svg>
+  )
+}
+
+/** The episode's chapters: each a row that plays from its start; the one playing marked. */
+function ChapterList({ chapters, at, onJump }: { chapters: Chapter[]; at: number; onJump(sec: number): void }) {
+  const t = useT()
+  const now = chapterAt(chapters, at)
+  return (
+    <ol className="jx-pod-chapters" aria-label={t('podcasts.chapters')}>
+      {chapters.map((c, i) => (
+        <li key={`${c.start}-${i}`}>
+          <button
+            type="button"
+            className="jx-pod-chapter"
+            aria-current={i === now ? 'true' : undefined}
+            aria-label={t('podcasts.jump_to', { time: clock(c.start), title: c.title })}
+            onClick={() => onJump(c.start)}
+          >
+            <JumpMark />
+            <span className="jx-pod-chapter-time">{clock(c.start)}</span>
+            <span className="jx-pod-chapter-title">{c.title}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** Show notes with every written time a link that plays from it. */
+function LinkedNotes({ notes, durationSec, onJump }: { notes: string; durationSec: number; onJump(sec: number): void }) {
+  const t = useT()
+  const pieces = useMemo(() => linkTimes(notes, durationSec), [notes, durationSec])
+  return (
+    <>
+      {pieces.map((p, i) =>
+        typeof p === 'string' ? (
+          <span key={i}>{p}</span>
+        ) : (
+          <button key={i} type="button" className="jx-pod-time" aria-label={t('podcasts.jump_to', { time: p.text, title: '' }).trim()} onClick={() => onJump(p.sec)}>
+            <JumpMark />
+            {p.text}
+          </button>
+        ),
+      )}
+    </>
+  )
+}
+
+/** Chapters fetched from a Podcasting 2.0 file, kept for the session. */
+const fetchedChapters = new Map<string, Chapter[]>()
+
+/** The episode's chapters: written in the feed, else its chapters file (fetched once). */
+function useChapters(id: string | undefined, feedUrl: string | undefined): Chapter[] {
+  const ep = usePodcastStore((s) => (id && feedUrl ? s.feeds[feedUrl]?.episodes.find((e) => e.id === id) : undefined))
+  const url = ep?.chapters?.length ? undefined : ep?.chaptersUrl
+  const [list, setList] = useState<Chapter[]>(() => (url ? fetchedChapters.get(url) ?? [] : []))
+  useEffect(() => {
+    if (!url) return setList([])
+    const known = fetchedChapters.get(url)
+    if (known) return setList(known)
+    setList([])
+    let live = true
+    getJson(url)
+      .then((data) => {
+        const found = parseJsonChapters(data)
+        fetchedChapters.set(url, found)
+        if (live) setList(found)
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [url])
+  const fromNotes = useMemo(() => chaptersFromNotes(ep?.notes, ep?.durationSec), [ep?.notes, ep?.durationSec])
+  if (ep?.chapters?.length) return ep.chapters
+  return list.length ? list : fromNotes
 }
 
 /**
