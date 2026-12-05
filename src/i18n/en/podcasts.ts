@@ -8,6 +8,7 @@ export default {
   'pull_refresh': 'Pull down to check for new episodes',
   'release_refresh': 'Let go to check for new episodes',
   'shows': 'Shows', // section label above the shows followed
+  'suggested': 'Popular shows to try', // the row of popular shows on the Podcasts page (Apple's chart)
   'shows_count_one': '{count} show',
   'shows_count_other': '{count} shows',
   'problems_one': '{count} show could not be checked',

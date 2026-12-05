@@ -33,6 +33,7 @@ them):
 | Wikipedia (About this track) | title, artist | opt-in | all |
 | iTunes Search (Find a picture, Requests) | what you typed | only when you tap Search | all |
 | iTunes Search (Podcasts: Find shows) | what you typed, the phone's country | only when you search | phone apps |
+| Apple's Top Podcasts chart and iTunes lookup (Podcasts: Popular shows to try) | the phone's country; a suggested show's Apple id when you follow it | when the Podcasts page opens (once per session); the lookup when you tap a suggestion | phone apps |
 | Each followed show's own server (Podcasts) | a normal request for the show's feed, artwork and episodes | when the Podcasts tab refreshes, or you play or download an episode | phone apps |
 | ListenBrainz, MusicBrainz, Wikidata (Hits shelf) | song title and artist name | off by default (`hitsOnline`) | Android, web (never iOS: `barsHits()`) |
 

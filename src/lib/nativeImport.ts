@@ -15,7 +15,7 @@ export const FILE_IMPORT_PLUGIN = 'JukeboxFileImport'
 
 interface FileImportPlugin {
   importFiles(): Promise<{ imported?: number; names?: string[]; cancelled?: boolean }>
-  readText(): Promise<{ name?: string; text?: string; cancelled?: boolean }>
+  readText(o?: { kind?: 'opml' }): Promise<{ name?: string; text?: string; cancelled?: boolean }>
 }
 
 let plugin: FileImportPlugin | null = null
@@ -49,9 +49,10 @@ export async function importWithNativePicker(): Promise<number | null> {
  * One text file — a lyrics sheet — through the native picker, or `null` when
  * the picker was backed out of. iOS only; the web uses an `<input>`.
  */
-export async function pickTextWithNativePicker(): Promise<{ name: string; text: string } | null> {
+export async function pickTextWithNativePicker(kind?: 'opml'): Promise<{ name: string; text: string } | null> {
   await load()
-  const result = await plugin!.readText()
+  // `opml`: Overcast's and Apple Podcasts' exports, which iOS doesn't count as text.
+  const result = await plugin!.readText(kind ? { kind } : undefined)
   if (result.cancelled || typeof result.text !== 'string') return null
   return { name: result.name ?? 'lyrics', text: result.text }
 }

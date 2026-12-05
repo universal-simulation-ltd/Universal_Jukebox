@@ -12,11 +12,11 @@ import { useT } from '../i18n'
 import { navigate, type Route } from '../lib/route'
 import { clock, totalTime } from '../lib/format'
 import { haptic } from '../lib/haptics'
-import { isNativeShell } from '../lib/nativeFile'
+import { isNativeShell, nativePlatform } from '../lib/nativeFile'
 import { hasNativeImporter, pickTextWithNativePicker } from '../lib/nativeImport'
 import { canDownload } from '../lib/podcasts/downloads'
 import { fractionPlayed, isFollowing, isPlayed, newCount, unplayedCount, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
-import { looksLikeFeedUrl, normaliseFeedUrl, type FoundShow } from '../lib/podcasts/search'
+import { appleLookupUrl, appleTopUrls, countryOf, looksLikeFeedUrl, normaliseFeedUrl, parseAppleSearch, parseAppleTop, pickSuggestions, type ChartShow, type FoundShow } from '../lib/podcasts/search'
 import { SPEEDS, formatSpeed, nextSpeed } from '../lib/podcasts/speed'
 import { podcastShown, refOf, usePodcastStore, type FeedProblem } from '../stores/podcastStore'
 import { usePlayerStore, currentTrack } from '../stores/playerStore'
@@ -256,6 +256,8 @@ function PodcastHome() {
           </li>
         )}
       </ul>
+
+      <Suggestions />
 
       <p className="jx-label">{t('podcasts.shows')}</p>
       {lib.shows.length === 0 ? (
@@ -615,7 +617,7 @@ function FindScreen() {
 
   const pickOpml = async () => {
     if (hasNativeImporter()) {
-      const file = await pickTextWithNativePicker().catch(() => null)
+      const file = await pickTextWithNativePicker('opml').catch(() => null)
       if (file) void fromFile(file.text)
     }
   }
@@ -716,7 +718,9 @@ function FindScreen() {
             {t('podcasts.import_opml')}
             <input
               type="file"
-              accept=".opml,.xml,text/xml,text/x-opml,application/xml"
+              // Not in the Android app: its file chooser maps these to MIME
+              // types and knows none for .opml, so the file was greyed out.
+              accept={nativePlatform() === 'android' ? undefined : '.opml,.xml,text/xml,text/x-opml,application/xml'}
               className="jx-sr"
               onChange={(e) => {
                 const file = e.target.files?.[0]
@@ -957,6 +961,114 @@ function DownloadRows({ episodes, sel, onDelete }: { episodes: (EpisodeRef & { n
         })}
       </ul>
     </SwipeGroup>
+  )
+}
+
+// ── Suggestions ──────────────────────────────────────────────────────────────
+
+/** Apple's chart, read once a session per store. */
+const chartCache = new Map<string, Promise<ChartShow[]>>()
+/** How many suggestions the row shows. */
+const SUGGESTIONS = 12
+
+/**
+ * A row of popular shows to try, swiped sideways (James, 2026-12-05: "a
+ * swipeable line … of random (but high rated) podcast suggestions"). From
+ * Apple's free Top Podcasts chart for the phone's store: twelve of its top 50
+ * at random, a new draw each visit to the tab, none already followed. Tapping
+ * one follows it (its feed address looked up with Apple first); a followed one
+ * opens its page. Nothing shows when the chart can't be read.
+ */
+function Suggestions() {
+  const t = useT()
+  const shows = usePodcastStore((s) => s.lib.shows)
+  const followFeed = usePodcastStore((s) => s.followFeed)
+  const [chart, setChart] = useState<ChartShow[] | null>(null)
+  const [busy, setBusy] = useState<number | null>(null)
+  const [followedHere, setFollowedHere] = useState<Record<number, string>>({})
+  const country = countryOf(typeof navigator !== 'undefined' ? navigator.language : undefined)
+  useEffect(() => {
+    let live = true
+    const key = country ?? 'us'
+    let load = chartCache.get(key)
+    if (!load) {
+      // A failure isn't kept: the next visit to the tab tries again.
+      load = (async () => {
+        for (const url of appleTopUrls(country)) {
+          try {
+            const list = parseAppleTop(await getJson(url))
+            if (list.length) return list
+          } catch {
+            // the next one
+          }
+        }
+        chartCache.delete(key)
+        return []
+      })()
+      chartCache.set(key, load)
+    }
+    void load.then((list) => { if (live) setChart(list) })
+    return () => { live = false }
+  }, [country])
+  // Drawn once per visit: following one doesn't reshuffle the row under the finger.
+  const [seed] = useState(() => Math.random())
+  const picked = useMemo(() => {
+    if (!chart) return []
+    let n = seed
+    const random = () => ((n = (n * 9301 + 49297) % 233280), n / 233280)
+    return pickSuggestions(chart, new Set(shows.map((s) => s.title.toLowerCase())), SUGGESTIONS, random)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chart, seed])
+  if (picked.length === 0) return null
+
+  const open = async (show: ChartShow) => {
+    const feedUrl = followedHere[show.id]
+    const known = feedUrl ? shows.find((s) => s.feedUrl === feedUrl) : undefined
+    if (known) return navigate({ view: 'podcasts', pod: 'show', showId: known.id })
+    if (busy !== null) return
+    setBusy(show.id)
+    try {
+      const found = parseAppleSearch(await getJson(appleLookupUrl(show.id, country)))[0]
+      if (!found) return
+      const problem = await followFeed(found.feedUrl, { title: found.title, author: found.author, artwork: found.artwork ?? show.artwork })
+      if (!problem) {
+        haptic('tap')
+        setFollowedHere((m) => ({ ...m, [show.id]: found.feedUrl }))
+      }
+    } catch {
+      // Unreadable just now: the card stays as it was, to try again.
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <section className="jx-pod-suggest" aria-label={t('podcasts.suggested')}>
+      <p className="jx-label">{t('podcasts.suggested')}</p>
+      <ul className="jx-pod-suggest-row" data-swipe-x>
+        {picked.map((show) => {
+          const following = !!followedHere[show.id]
+          return (
+            <li key={show.id}>
+              <button
+                type="button"
+                className="jx-pod-suggest-card"
+                onClick={() => void open(show)}
+                aria-label={following ? show.title : t('podcasts.follow_named', { title: show.title })}
+                aria-busy={busy === show.id || undefined}
+              >
+                <Art src={show.artwork} className="jx-pod-suggest-art" />
+                <b>{show.title}</b>
+                {show.author && <small>{show.author}</small>}
+                <span className={`jx-pod-suggest-follow${following ? ' on' : ''}`} aria-hidden>
+                  {busy === show.id ? <IconMore /> : following ? t('podcasts.following') : <><IconPlus />{t('podcasts.follow')}</>}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 

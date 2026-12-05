@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FeedError, episodeId, parseDate, parseDuration, parseFeed, plainText, showId } from './rss'
 import { buildOpml, parseOpml } from './opml'
-import { appleSearchUrl, countryOf, looksLikeFeedUrl, normaliseFeedUrl, parseAppleSearch } from './search'
+import { appleLookupUrl, appleSearchUrl, appleTopUrls, countryOf, looksLikeFeedUrl, normaliseFeedUrl, parseAppleSearch, parseAppleTop, pickSuggestions } from './search'
 import { SPEEDS, clampSpeed, formatSpeed, nextSpeed } from './speed'
 import {
   LIBRARY_VERSION,
@@ -382,5 +382,35 @@ describe('chapters written in the notes', () => {
   it('needs three', () => {
     expect(chaptersFromNotes('00:00 Intro\n05:00 End')).toEqual([])
     expect(chaptersFromNotes(undefined)).toEqual([])
+  })
+})
+
+describe('suggestions from Apple’s chart', () => {
+  const chart = { feed: { results: [
+    { id: '1', name: 'The Rest Is History', artistName: 'Goalhanger', artworkUrl100: 'https://is1.mzstatic.com/a/100x100bb.jpg' },
+    { id: '2', name: 'Huberman Lab', artistName: 'Scicomm Media' },
+    { id: 'x', name: 'Broken' },
+    { id: '3', name: '' },
+    { id: '4', name: 'Desert Island Discs' },
+  ] } }
+  it('reads the chart, with bigger artwork', () => {
+    const shows = parseAppleTop(chart)
+    expect(shows.map((s) => s.id)).toEqual([1, 2, 4])
+    expect(shows[0].artwork).toBe('https://is1.mzstatic.com/a/400x400bb.jpg')
+    expect(parseAppleTop('nope')).toEqual([])
+    expect(appleTopUrls('GB')).toEqual(['https://itunes.apple.com/gb/rss/toppodcasts/limit=50/json', 'https://rss.marketingtools.apple.com/api/v2/gb/podcasts/top/50/podcasts.json'])
+    expect(appleLookupUrl(2, 'gb')).toBe('https://itunes.apple.com/lookup?id=2&entity=podcast&country=GB')
+  })
+  it('reads the older chart feed too', () => {
+    const old = { feed: { entry: [
+      { 'im:name': { label: 'The News Agents' }, 'im:artist': { label: 'Global' }, 'im:image': [{ label: 'https://is1-ssl.mzstatic.com/a.jpg/55x55bb.png' }, { label: 'https://is1-ssl.mzstatic.com/a.jpg/170x170bb.png' }], id: { label: 'https://podcasts.apple.com/x', attributes: { 'im:id': '1640878689' } } },
+      { 'im:name': { label: 'No id' }, id: { label: 'x' } },
+    ] } }
+    expect(parseAppleTop(old)).toEqual([{ id: 1640878689, title: 'The News Agents', author: 'Global', artwork: 'https://is1-ssl.mzstatic.com/a.jpg/400x400bb.png' }])
+  })
+  it('picks at random, leaving out shows already followed', () => {
+    const shows = parseAppleTop(chart)
+    const picked = pickSuggestions(shows, new Set(['the rest is history']), 5, () => 0)
+    expect(picked.map((s) => s.title).sort()).toEqual(['Desert Island Discs', 'Huberman Lab'])
   })
 })

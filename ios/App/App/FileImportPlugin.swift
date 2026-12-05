@@ -46,7 +46,14 @@ public class FileImportPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDele
             self.pendingText?.resolve(["cancelled": true])
             self.pendingText = call
             var types: [UTType] = [.plainText, .text]
-            if let lrc = UTType(filenameExtension: "lrc") { types.append(lrc) }
+            if call.getString("kind") == "opml" {
+                // An OPML file (Overcast's, Apple Podcasts') is XML with an
+                // extension iOS has no type for, so a text-only picker greyed it
+                // out (James, 2026-12-05). Any file is pickable here: the import
+                // itself says when one is not OPML.
+                types = [.xml, .text, .data]
+                if let opml = UTType(filenameExtension: "opml") { types.insert(opml, at: 0) }
+            } else if let lrc = UTType(filenameExtension: "lrc") { types.append(lrc) }
             let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
             picker.allowsMultipleSelection = false
             picker.delegate = self

@@ -9,6 +9,7 @@ const podcasts: Draft['podcasts'] = {
   'pull_refresh': 'Puxe para baixo para procurar episódios novos',
   'release_refresh': 'Solte para procurar episódios novos',
   'shows': 'Programas',
+  'suggested': 'Programas populares para experimentar', // the row of popular shows on the Podcasts page (Apple's chart)
   'shows_count_one': '{count} programa',
   'shows_count_other': '{count} programas',
   'problems_one': 'Não foi possível verificar {count} programa',
