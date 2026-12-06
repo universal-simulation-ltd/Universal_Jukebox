@@ -246,8 +246,8 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
  * row of nothing has nothing to hold to bring them back.
  *
  * ⚠️ Pointer events with capture. A button is dragged only after a hold
- * (`DRAG_HOLD_MS`); before that the page scrolls as usual, and once held a
- * non-passive touchmove keeps it still. The ghost that follows the finger
+ * (`DRAG_HOLD_MS`); the buttons never scroll the page (`touch-action: none`,
+ * see `EditTile`), and once held a non-passive touchmove keeps it still. The ghost that follows the finger
  * takes no pointer, so the drop is found with `elementFromPoint`.
  */
 type Zone = 'in' | 'out'
@@ -346,8 +346,8 @@ function EditRow({ kind, onDone }: { kind: PlayerKind; onDone?: () => void }) {
   }
   // ⚠️ A HOLD, THEN A DRAG (James, 2026-12-05: "Make them have to long tap
   // and drag the icons to rearrange drawer otherwise it's too easy to do by
-  // accident"). A press that moves before `DRAG_HOLD_MS` is the page
-  // scrolling, never a drag (the tiles allow panning); one held still lifts
+  // accident"). A press that moves before `DRAG_HOLD_MS` is nothing, never a
+  // drag; one held still lifts
   // the button, with a haptic, and only then does it follow the finger. While
   // it does, a non-passive touchmove on the document stops the page scrolling
   // under it. A quick tap is still − / +.
@@ -552,9 +552,13 @@ function EditTile({ mode, sign, disabled = false, ariaLabel, dragHandlers, onTap
       // or the swipe back (both leave `data-swipe-x` touches alone): a drag
       // down to Not shown closed the drawer mid-drag.
       data-swipe-x="drag"
-      // Panning allowed: a press that moves at once scrolls the page; the
-      // hold, then the drag, stops it (`EditRow`).
-      style={lifted ? { touchAction: 'manipulation', position: 'absolute', opacity: 0 } : { touchAction: 'manipulation' }}
+      // ⚠️ `touch-action: none`, NOT `manipulation` (2026-12-06, on the
+      // iPhone: "tap and hold … not working now"). A real finger wobbles a
+      // little while it holds, iOS takes those first moves for the start of
+      // a scroll, and stopping it once the button lifts came too late: the
+      // scroll cancelled the drag. The simulator's perfectly still holds never
+      // showed it. The page scrolls from anywhere between the buttons.
+      style={lifted ? { touchAction: 'none', position: 'absolute', opacity: 0 } : { touchAction: 'none' }}
       className={`group relative flex w-16 flex-col items-center gap-1.5 focus:outline-none aria-disabled:opacity-60 sm:w-20 ${
         gap === 'before' ? 'ml-[68px] sm:ml-[100px]' : gap === 'after' ? 'mr-[68px] sm:mr-[100px]' : ''
       }`}
