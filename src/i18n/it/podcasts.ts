@@ -18,6 +18,7 @@ const podcasts: Draft['podcasts'] = {
   'order_random': 'Casuale', // chip: episodes in a shuffled order
   'hide_short': 'Nascondi brevi', // chip: leave out episodes much shorter than the show usually is
   'all_played': 'Tutto ascoltato', // shown when Unplayed is chosen and every episode has been played
+  'no_episode_match': 'Nessun episodio corrisponde.', // a search inside a show found no episode
   'shows_order': 'Ordine dei programmi', // the chips choosing how the Podcasts page lists followed shows
   'shows_order_followed': 'Seguiti', // chip: shows in the order they were followed
   'shows_order_latest': 'Ultimo episodio', // chip: show with the newest episode first

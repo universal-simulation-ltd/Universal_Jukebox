@@ -17,6 +17,7 @@ export default {
   'order_random': 'Random', // chip: episodes in a shuffled order
   'hide_short': 'Hide short', // chip: leave out episodes much shorter than the show usually is
   'all_played': 'All played', // shown when Unplayed is chosen and every episode has been played
+  'no_episode_match': 'No episodes match.', // a search inside a show found no episode
   'shows_order': 'How the shows are listed', // the chips choosing how the Podcasts page lists followed shows
   'shows_order_followed': 'Followed', // chip: shows in the order they were followed
   'shows_order_latest': 'Latest episode', // chip: show with the newest episode first

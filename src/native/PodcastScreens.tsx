@@ -27,7 +27,7 @@ import { useKeepAwake } from '../lib/keepAwake'
 import PlayModes from '../components/PlayModes'
 import OneLineTitle from '../components/OneLineTitle'
 import { PullDrawer } from './PullDrawer'
-import { PullHint } from './LibraryScreens'
+import { PullHint, SearchBox } from './LibraryScreens'
 import { markTipSeen } from '../lib/tips'
 import { useHold } from './listDefaults'
 import { ResumeChooser, useMiniHold } from './ResumeChooser'
@@ -93,6 +93,9 @@ function shuffled<T>(list: readonly T[], seed: number): T[] {
   return out
 }
 
+/** One empty list, so the search's memo isn't remade on every render. */
+const NO_EPISODES: readonly never[] = []
+
 function playThenOpen(ep: EpisodeRef): void {
   const open = () => navigate({ view: 'podcasts', pod: 'playing' })
   void usePodcastStore.getState().play(ep)
@@ -148,49 +151,45 @@ function useEpisodeIndex(): Map<string, EpisodeRef & { notes?: string }> {
   }, [feeds, lib])
 }
 
-/** Pull the page down from its top to check for new episodes (this page has no search to pull for). */
-function usePullToRefresh(onRefresh: () => void, enabled = true) {
-  const [pull, setPull] = useState(0)
-  const start = useRef<{ x: number; y: number } | null>(null)
-  const pulled = useRef(0)
-  useEffect(() => {
-    if (!enabled) return
-    const down = (e: TouchEvent) => {
-      start.current = window.scrollY <= 0 && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
-      pulled.current = 0
-    }
-    const move = (e: TouchEvent) => {
-      const s = start.current
-      if (!s) return
-      const dy = e.touches[0].clientY - s.y
-      const dx = Math.abs(e.touches[0].clientX - s.x)
-      if (dy <= 0 || dx > dy || window.scrollY > 0) {
-        if (pulled.current) setPull((pulled.current = 0))
-        return
-      }
-      const next = Math.min(1, dy / 110)
-      if (next >= 1 && pulled.current < 1) haptic('tick')
-      pulled.current = next
-      setPull(next)
-    }
-    const up = () => {
-      if (pulled.current >= 1) onRefresh()
-      start.current = null
-      pulled.current = 0
-      setPull(0)
-    }
-    window.addEventListener('touchstart', down, { passive: true })
-    window.addEventListener('touchmove', move, { passive: true })
-    window.addEventListener('touchend', up)
-    window.addEventListener('touchcancel', up)
-    return () => {
-      window.removeEventListener('touchstart', down)
-      window.removeEventListener('touchmove', move)
-      window.removeEventListener('touchend', up)
-      window.removeEventListener('touchcancel', up)
-    }
-  }, [enabled, onRefresh])
-  return pull
+/**
+ * Search a show's episodes, folded away above the page and pulled down to
+ * open, as an album's songs are (`useFindWithin` on the album page; James,
+ * 2026-12-06: "Check podcasts have the same features as albums"). The title
+ * and the show notes are searched, ignoring case and accents.
+ */
+function useFindEpisodes<E extends { title: string; notes?: string }>(episodes: readonly E[], label: string) {
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const q = fold(query.trim())
+  const shown = open || q !== ''
+  const found = useMemo(() => (q ? episodes.filter((e) => fold(e.title).includes(q) || fold(e.notes ?? '').includes(q)) : [...episodes]), [episodes, q])
+  const box = (
+    <PullDrawer
+      shown={shown}
+      onOpen={() => setOpen(true)}
+      onScrolledAway={q ? undefined : () => setOpen(false)}
+      onPullAgain={() => input.current?.focus({ preventScroll: true })}
+    >
+      <SearchBox
+        input={input}
+        query={query}
+        setQuery={setQuery}
+        label={label}
+        onClose={() => {
+          setQuery('')
+          setOpen(false)
+          input.current?.blur()
+        }}
+      />
+    </PullDrawer>
+  )
+  return { box, found, searching: q !== '' }
+}
+
+/** Lower case, accents gone: "Café" finds "cafe". */
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase()
 }
 
 function UndoToast({ text, onUndo }: { text: string; onUndo(): void }) {
@@ -470,8 +469,9 @@ function ShowScreen({ id }: { id: string }) {
   // where a context-menu event never comes.
   const sleeveHold = useHold()
   const [arrivedByMorph] = useState(() => document.documentElement.classList.contains('jb-morph'))
-  const pull = usePullToRefresh(() => { if (feedUrl) void refreshFeed(feedUrl) })
   const heroArt = useArt(feed?.show.artwork ?? followed?.artwork ?? exploring?.artwork)
+  const findLabel = t('native.search_named', { name: feed?.show.title ?? followed?.title ?? exploring?.title ?? '' })
+  const find = useFindEpisodes(feed?.episodes ?? NO_EPISODES, findLabel)
   // How the episodes are listed (each show its own) and whether short ones show.
   const orders = useSettingsStore((s) => s.podcastOrder)
   const hideShort = useSettingsStore((s) => s.podcastHideShort)
@@ -500,6 +500,9 @@ function ShowScreen({ id }: { id: string }) {
     : order === 'unplayed' ? episodes.filter((e) => !isPlayed(lib, e.id))
     : order === 'random' ? shuffled(episodes, seed)
     : episodes
+  // Searching: the matches, in the list's own order.
+  const matches = new Set(find.found)
+  const shownEps = find.searching ? listed.filter((e) => matches.has(e)) : listed
   const pickOrder = (next: PodcastOrder) => {
     if (next === 'random') setSeed(Math.random())
     const rest = { ...orders }
@@ -526,9 +529,11 @@ function ShowScreen({ id }: { id: string }) {
 
   return (
     <div className="jx-page">
-      <div className="jx-pod-pull" style={{ height: `${Math.round(pull * 44)}px`, opacity: pull }} aria-hidden>
-        {pull >= 1 ? t('podcasts.release_refresh') : t('podcasts.pull_refresh')}
-      </div>
+      {find.box}
+      {/* While searching, the sleeve and buttons step aside so the matches sit
+          right under the box, as on an album. */}
+      {!find.searching && (
+      <>
       <div className="jx-hero jx-pod-hero">
         {/* The show's picture as an album's sleeve, its record half out of it
             behind (James, 2026-12-05: "show it in the same way of an album
@@ -621,8 +626,16 @@ function ShowScreen({ id }: { id: string }) {
           </ChipToggle>
         </div>
       )}
-      {allEpisodes.length > 0 && listed.length === 0 && <p className="jx-empty">{t('podcasts.all_played')}</p>}
-      <EpisodeList key={order === 'random' ? `random-${seed}` : order} first={5} selectable episodes={listed.map((e) => ({ ...refOf(e, feed!.show), notes: e.notes }))} />
+      </>
+      )}
+      {find.searching && shownEps.length === 0 && <p className="jx-empty">{t('podcasts.no_episode_match')}</p>}
+      {!find.searching && allEpisodes.length > 0 && listed.length === 0 && <p className="jx-empty">{t('podcasts.all_played')}</p>}
+      <EpisodeList
+        key={find.searching ? 'found' : order === 'random' ? `random-${seed}` : order}
+        first={find.searching ? undefined : 5}
+        selectable
+        episodes={shownEps.map((e) => ({ ...refOf(e, feed!.show), notes: e.notes }))}
+      />
     </div>
   )
 }

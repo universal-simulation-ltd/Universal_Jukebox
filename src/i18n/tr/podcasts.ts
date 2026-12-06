@@ -18,6 +18,7 @@ const podcasts: Draft['podcasts'] = {
   'order_random': 'Rastgele', // chip: episodes in a shuffled order
   'hide_short': 'Kısaları gizle', // chip: leave out episodes much shorter than the show usually is
   'all_played': 'Hepsi dinlendi', // shown when Unplayed is chosen and every episode has been played
+  'no_episode_match': 'Eşleşen bölüm yok.', // a search inside a show found no episode
   'shows_order': 'Programların sırası', // the chips choosing how the Podcasts page lists followed shows
   'shows_order_followed': 'Takip sırası', // chip: shows in the order they were followed
   'shows_order_latest': 'En yeni bölüm', // chip: show with the newest episode first
