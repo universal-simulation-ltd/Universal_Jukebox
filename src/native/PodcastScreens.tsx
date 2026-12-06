@@ -442,6 +442,10 @@ function ShowScreen({ id }: { id: string }) {
   const playLatest = () => start(episodes[0])
   const latestPlayed = !!episodes[0] && isPlayed(lib, episodes[0].id)
   const playRandom = () => start(notPlayed[Math.floor(Math.random() * notPlayed.length)])
+  // This show's episode is the one on: the sleeve goes back to its player, as
+  // the player's sleeve came here (James, 2026-12-06: "if I click that album
+  // cover from there, it should take me back to Now Playing").
+  const onNow = lib.current && lib.current.feedUrl === feedUrl ? lib.current : null
 
   return (
     <div className="jx-page">
@@ -451,14 +455,15 @@ function ShowScreen({ id }: { id: string }) {
       <div className="jx-hero jx-pod-hero">
         {/* The show's picture as an album's sleeve, its record half out of it
             behind (James, 2026-12-05: "show it in the same way of an album
-            cover with the disc coming out of it"). A tap plays the latest. */}
+            cover with the disc coming out of it"). A tap plays the latest, or
+            opens the player when this show's episode is the one on. */}
         <button
           type="button"
           className="jx-hero-open jx-sleeve"
-          onClick={playLatest}
+          onClick={onNow ? () => navigate({ view: 'podcasts', pod: 'playing' }) : playLatest}
           onContextMenu={(e) => { e.preventDefault(); setSlides((n) => n + 1) }}
-          disabled={!episodes.length}
-          aria-label={t('podcasts.play_latest_named', { title })}
+          disabled={!onNow && !episodes.length}
+          aria-label={onNow ? t('podcasts.open_player', { title: onNow.title }) : t('podcasts.play_latest_named', { title })}
         >
           {/* The cover and the record each travel to and from the podcast
               player's (`lib/morph.ts`). Arrived that way, the record is

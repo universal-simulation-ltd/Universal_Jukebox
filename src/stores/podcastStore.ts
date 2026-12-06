@@ -602,7 +602,10 @@ usePlayerStore.subscribe((now, before) => {
 // also does it itself, locked; a second pause is harmless).
 useSleepStore.subscribe((now, before) => {
   if (before.endsAt === null || now.endsAt !== null) return
-  if (Date.now() >= before.endsAt - 1500) usePodcastStore.getState().pause()
+  // At the end itself only: cleared long after (the phone was locked, and the
+  // engine stopped the podcast then), an episode playing now was started since.
+  const late = Date.now() - before.endsAt
+  if (late >= -1500 && late < 5000) usePodcastStore.getState().pause()
 })
 
 /** For the mini player: is the podcast the thing to show? */

@@ -2152,6 +2152,13 @@ extension JukeboxEngine {
                 podcastPause()
                 p.sleep = 1
                 applyPodcastVolume()
+                // The music's share of the fade back to full as well: the
+                // music's clock (`sleepTick`) may have turned it down, and
+                // with the timer now off it would never put it back.
+                if sleepFactor != 1 {
+                    sleepFactor = 1
+                    applyAll()
+                }
                 changed("sleep")
             }
         } else if sleepEndsAt == nil, p.sleep != 1 {

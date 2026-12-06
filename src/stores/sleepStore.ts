@@ -46,12 +46,24 @@ function check(): void {
     if (Math.ceil(leftSec) !== Math.ceil(useSleepStore.getState().leftSec)) useSleepStore.setState({ leftSec })
     return
   }
-  audio.pause('sleep timer')
-  // Full again for whenever play is next pressed — the pause is what ended it.
-  audio.setSleepGain(1)
+  // ⚠️ OFF FIRST, THEN THE PAUSE. The pause reports back to the player at
+  // once, and that report comes straight back here (`audio.subscribe` below):
+  // with the timer still set it paused again, and again, and never got to
+  // switch itself off. From then on every song pressed was paused the moment
+  // it started (James, 2026-12-06: "When playing a podcast, I can't then play
+  // music"; the phone's log had 396 sleep-timer pauses in a second).
   stopClock()
   useSleepStore.setState({ endsAt: null, minutes: null, leftSec: 0 })
+  // Full again for whenever play is next pressed — the pause is what ended it.
+  audio.setSleepGain(1)
+  // ⚠️ ONLY AT THE END ITSELF. Run out long ago (the phone locked; in the
+  // iPhone app the engine did the fade and the stop then), the first report
+  // after waking is somebody pressing play, and that is not to be undone.
+  if (leftSec > -STALE_SEC) audio.pause('sleep timer')
 }
+
+/** Ended more than this long ago: already stopped, by the engine or the last report. */
+const STALE_SEC = 5
 
 export const useSleepStore = create<SleepState>((set) => ({
   endsAt: null,
