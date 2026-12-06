@@ -213,23 +213,7 @@ function MostPlayedShelf({ byId, albumOf, onRemove }: { byId: ReadonlyMap<string
           {name}
           <span className="ml-1.5 font-normal text-slate-500 dark:text-slate-400">{t.plural('common.songs', songs.length)}</span>
         </p>
-        <div className="flex items-center gap-1.5">
-          <button type="button" onClick={() => playTracks(songs, 0)} className={pill}>
-            ▶ {t('common.play')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (!shuffle) toggleShuffle()
-              playTracks(songs, Math.floor(Math.random() * songs.length))
-            }}
-            className={pill}
-          >
-            <ShuffleGlyph />
-            {t('common.shuffle')}
-          </button>
-          {remove}
-        </div>
+        {remove}
       </div>
       <ShelfRow<Track>
         items={songs}
@@ -246,6 +230,23 @@ function MostPlayedShelf({ byId, albumOf, onRemove }: { byId: ReadonlyMap<string
           detail: `${s.artist ?? s.albumArtist ?? t('common.unknown_artist')} · ${t.plural('shelves.played_times', counts[s.id]?.n ?? 0)}`,
         })}
       />
+      {/* Under the records, centred (James, 2026-12-06), not by the name. */}
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <button type="button" onClick={() => playTracks(songs, 0)} className={pill}>
+              ▶ {t('common.play')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!shuffle) toggleShuffle()
+                playTracks(songs, Math.floor(Math.random() * songs.length))
+              }}
+              className={pill}
+            >
+              <ShuffleGlyph />
+              {t('common.shuffle')}
+            </button>
+      </div>
     </div>
   )
 }
@@ -358,23 +359,7 @@ function HitsShelf({ tracks, albumOf, onRemove }: { tracks: readonly Track[]; al
           {name}
           <span className="ml-1.5 font-normal text-slate-500 dark:text-slate-400">{t.plural('common.songs', songs.length)}</span>
         </p>
-        <div className="flex items-center gap-1.5">
-          <button type="button" onClick={() => playTracks(songs, 0)} className={pill}>
-            ▶ {t('common.play')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (!shuffle) toggleShuffle()
-              playTracks(songs, Math.floor(Math.random() * songs.length))
-            }}
-            className={pill}
-          >
-            <ShuffleGlyph />
-            {t('common.shuffle')}
-          </button>
-          {remove}
-        </div>
+        {remove}
       </div>
       {looking}
       {offer}
@@ -399,6 +384,23 @@ function HitsShelf({ tracks, albumOf, onRemove }: { tracks: readonly Track[]; al
           return { title: s.title, detail: facts.join(' · ') }
         }}
       />
+      {/* Under the records, centred (James, 2026-12-06), not by the name. */}
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <button type="button" onClick={() => playTracks(songs, 0)} className={pill}>
+              ▶ {t('common.play')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!shuffle) toggleShuffle()
+                playTracks(songs, Math.floor(Math.random() * songs.length))
+              }}
+              className={pill}
+            >
+              <ShuffleGlyph />
+              {t('common.shuffle')}
+            </button>
+      </div>
       <p className="mt-2 text-center text-[12px] text-slate-500 dark:text-slate-400">{t('shelves.hits_credit')}</p>
     </div>
   )
@@ -485,35 +487,6 @@ function JukeboxShelfRow({
             </span>
           </p>
         )}
-        {songs.length > 0 && (
-          <div className="flex items-center gap-1.5">
-            <button type="button" onClick={() => playTracks(songs, 0)} className={pill}>
-              ▶ {t('common.play')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!shuffle) toggleShuffle()
-                playTracks(songs, Math.floor(Math.random() * songs.length))
-              }}
-              className={pill}
-            >
-              <ShuffleGlyph />
-              {t('common.shuffle')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEditing((e) => !e)
-                setPicked(null)
-              }}
-              aria-pressed={editing}
-              className={pill}
-            >
-              {editing ? t('common.done') : t('shelves.fine_tune')}
-            </button>
-          </div>
-        )}
       </div>
       <ShelfRow<Slot>
         items={slots}
@@ -562,6 +535,36 @@ function JukeboxShelfRow({
           }
         }}
       />
+      {songs.length > 0 && (
+        // Under the records, centred (James, 2026-12-06), not by the name.
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <button type="button" onClick={() => playTracks(songs, 0)} className={pill}>
+            ▶ {t('common.play')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!shuffle) toggleShuffle()
+              playTracks(songs, Math.floor(Math.random() * songs.length))
+            }}
+            className={pill}
+          >
+            <ShuffleGlyph />
+            {t('common.shuffle')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditing((e) => !e)
+              setPicked(null)
+            }}
+            aria-pressed={editing}
+            className={pill}
+          >
+            {editing ? t('common.done') : t('shelves.fine_tune')}
+          </button>
+        </div>
+      )}
       {editing && picked && (
         // Move the picked record along the shelf, or take it off.
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
