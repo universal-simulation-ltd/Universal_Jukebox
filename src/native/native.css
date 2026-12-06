@@ -805,3 +805,16 @@ html.dark .jx-mix-disc:not(.empty) { box-shadow: 0 10px 22px -12px rgba(0, 0, 0,
 .jx-resume-row i { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--jx-fill); color: #fff; }
 .jx-resume-row i svg { width: 18px; height: 18px; }
 .jx-mini-open { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* The first open's tab chooser (TabChooser): a row per tab, ticked or not. */
+.jx-tabpick { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
+.jx-tabpick-row { gap: 14px; }
+.jx-tabpick-row b { flex: 1; text-align: left; }
+.jx-row.on.jx-tabpick-row b { color: inherit; }
+.jx-row.jx-tabpick-row > span.jx-tabpick-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--jx-line); color: var(--jx-mute); flex: none; }
+.jx-tabpick-icon svg { width: 22px; height: 22px; }
+.jx-row.jx-tabpick-row.on > span.jx-tabpick-icon { color: var(--jx-acc); }
+.jx-row.jx-tabpick-row > span.jx-tabpick-tick { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--jx-line); color: #fff; flex: none; }
+.jx-tabpick-tick svg { width: 15px; height: 15px; }
+.jx-row.jx-tabpick-row.on > span.jx-tabpick-tick { background: var(--jx-fill); border-color: var(--jx-fill); }
+.jx-tabpick .jx-btn:disabled { opacity: .45; }

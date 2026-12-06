@@ -60,6 +60,7 @@ const podcasts: Draft['podcasts'] = {
   'pin': 'Fijar arriba',
   'unpin': 'Dejar de fijar',
   'pinned': 'Fijado',
+  'members_feed': 'Feed de miembros', // a star by a show followed from a paid members' feed, for screen readers
   'hide': 'Ocultar',
   'hide_suggested': 'Ocultar programas populares para probar',
   'hide_suggested_hint': 'La fila de programas populares de la lista de Apple, debajo de tus programas en la página Podcasts.',

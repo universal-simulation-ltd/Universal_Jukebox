@@ -8,6 +8,9 @@ const native: Draft['native'] = {
   'tab_tracks': 'Şarkılar',
   'tab_shelves': 'Raflar',
   'tab_tune': 'Ayarla',
+  'choose_tabs_title': 'Sekmelerini seç', // first open: the sheet asking which tabs go on the bottom bar
+  'choose_tabs_note': 'Tune her zaman orada, bunları istediğin zaman oradan değiştirebilirsin.', // first open: under the list of tabs; Tune is the settings tab
+  'choose_tabs_go': 'Başla', // first open: the button that keeps the ticked tabs
   'tab_count_found_one': '{count} bulundu',
   'tab_count_found_other': '{count} bulundu',
   'found_in': 'Sekmelere göre sonuçlar',

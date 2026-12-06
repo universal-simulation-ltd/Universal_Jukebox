@@ -8,6 +8,9 @@ const native: Draft['native'] = {
   'tab_tracks': 'Brani',
   'tab_shelves': 'Scaffali',
   'tab_tune': 'Regola',
+  'choose_tabs_title': 'Scegli le tue schede', // first open: the sheet asking which tabs go on the bottom bar
+  'choose_tabs_note': 'Tune c’è sempre e lì puoi cambiarle quando vuoi.', // first open: under the list of tabs; Tune is the settings tab
+  'choose_tabs_go': 'Inizia', // first open: the button that keeps the ticked tabs
   'tab_count_found_one': '{count} trovato',
   'tab_count_found_other': '{count} trovati',
   'found_in': 'Risultati per scheda',

@@ -226,3 +226,14 @@ button.jx-pod-suggest-follow:disabled { opacity: 1; }
 .jx-pod-gsearch { max-height: 0; opacity: 0; overflow: hidden; margin-bottom: -12px; transition: max-height .24s cubic-bezier(.2,.8,.2,1), opacity .2s ease-out, margin-bottom .24s; }
 .jx-pod-gsearch.on { max-height: 64px; opacity: 1; margin-bottom: 0; }
 .jx-pod-global { display: flex; flex-direction: column; gap: 10px; }
+
+/* A members' feed (MembersMark): a small star before the show's name in a
+   row (where a long name is cut short, the star is not), after it on the page. */
+.jx-pod-members { display: inline-flex; vertical-align: -1px; margin-right: 5px; color: #c9962b; }
+.jx-pod-members svg { width: 14px; height: 14px; }
+.jx-h1 .jx-pod-members { vertical-align: 4px; margin: 0 0 0 8px; }
+.jx-h1 .jx-pod-members svg { width: 20px; height: 20px; }
+
+/* A held Latest card slides its record (LatestCard): no text selection or
+   system menu from the same hold. */
+.jx-pod-latest .jx-pod-suggest-card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

@@ -8,6 +8,9 @@ const native: Draft['native'] = {
   'tab_tracks': 'Músicas',
   'tab_shelves': 'Prateleiras',
   'tab_tune': 'Ajustar',
+  'choose_tabs_title': 'Escolha os seus separadores', // first open: the sheet asking which tabs go on the bottom bar
+  'choose_tabs_note': 'O Tune está sempre lá e pode alterá-los nele a qualquer momento.', // first open: under the list of tabs; Tune is the settings tab
+  'choose_tabs_go': 'Começar', // first open: the button that keeps the ticked tabs
   'tab_count_found_one': '{count} encontrada',
   'tab_count_found_other': '{count} encontradas',
   'found_in': 'Resultados por separador',

@@ -60,6 +60,7 @@ const podcasts: Draft['podcasts'] = {
   'pin': 'En üste sabitle',
   'unpin': 'Sabitlemeyi kaldır',
   'pinned': 'Sabitlendi',
+  'members_feed': 'Üyelere özel yayın', // a star by a show followed from a paid members' feed, for screen readers
   'hide': 'Gizle',
   'hide_suggested': 'Denemeniz için popüler programları gizle',
   'hide_suggested_hint': 'Podcast’ler sayfasında programlarınızın altındaki, Apple listesinden popüler programlar satırı.',

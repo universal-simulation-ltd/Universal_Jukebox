@@ -8,6 +8,9 @@ const native: Draft['native'] = {
   'tab_tracks': 'Canciones',
   'tab_shelves': 'Estantes',
   'tab_tune': 'Ajustar',
+  'choose_tabs_title': 'Elige tus pestañas', // first open: the sheet asking which tabs go on the bottom bar
+  'choose_tabs_note': 'Tune siempre está ahí y allí puedes cambiarlas cuando quieras.', // first open: under the list of tabs; Tune is the settings tab
+  'choose_tabs_go': 'Empezar', // first open: the button that keeps the ticked tabs
   'tab_count_found_one': '{count} encontrado',
   'tab_count_found_other': '{count} encontrados',
   'found_in': 'Resultados por pestaña',

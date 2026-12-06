@@ -59,6 +59,7 @@ export default {
   'pin': 'Pin to top',
   'unpin': 'Unpin',
   'pinned': 'Pinned',
+  'members_feed': "Members' feed", // a star by a show followed from a paid members' feed, for screen readers
   'hide': 'Hide',
   'hide_suggested': 'Hide popular shows to try',
   'hide_suggested_hint': 'The row of popular shows from Apple’s chart, below your shows on the Podcasts page.',

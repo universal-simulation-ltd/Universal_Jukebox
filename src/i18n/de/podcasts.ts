@@ -60,6 +60,7 @@ const podcasts: Draft['podcasts'] = {
   'pin': 'Oben anheften',
   'unpin': 'Lösen',
   'pinned': 'Angeheftet',
+  'members_feed': 'Mitglieder-Feed', // a star by a show followed from a paid members' feed, for screen readers
   'hide': 'Ausblenden',
   'hide_suggested': 'Beliebte Shows zum Ausprobieren ausblenden',
   'hide_suggested_hint': 'Die Reihe beliebter Shows aus Apples Charts unter deinen Shows auf der Podcasts-Seite.',

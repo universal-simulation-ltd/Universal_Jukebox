@@ -15,7 +15,7 @@ import { haptic } from '../lib/haptics'
 import { isNativeShell, nativePlatform } from '../lib/nativeFile'
 import { hasNativeImporter, pickTextWithNativePicker } from '../lib/nativeImport'
 import { canDownload } from '../lib/podcasts/downloads'
-import { fractionPlayed, isFollowing, isPlayed, sameShow, newCount, shownOrder, unplayedCount, withoutShort, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
+import { fractionPlayed, isFollowing, isMembersFeed, isPlayed, sameShow, newCount, shownOrder, unplayedCount, withoutShort, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
 import { appleLookupUrl, appleTopUrls, countryOf, looksLikeFeedUrl, normaliseFeedUrl, parseAppleSearch, parseAppleTop, pickSuggestions, type ChartShow, type FoundShow } from '../lib/podcasts/search'
 import { formatSpeed } from '../lib/podcasts/speed'
 import { SpeedWheel } from './SpeedWheel'
@@ -435,7 +435,7 @@ function PodcastHome() {
                       >
                         <Art src={show.artwork} className="jx-thumb" />
                         <span>
-                          <b>{show.pinned && <span className="jx-pod-pin" role="img" aria-label={t('podcasts.pinned')}><IconPin /></span>}{show.title}</b>
+                          <b>{show.pinned && <span className="jx-pod-pin" role="img" aria-label={t('podcasts.pinned')}><IconPin /></span>}<MembersMark feedUrl={show.feedUrl} />{show.title}</b>
                           <small>{problem ? problemText(t, problem) : [show.author, latest ? t('podcasts.latest', { date: dateText(t, latest) }) : ''].filter(Boolean).join(' · ')}</small>
                         </span>
                         {fresh > 0 && <i className="jx-pod-badge" aria-label={t.plural('podcasts.new_count', fresh)}>{t.num(fresh)}</i>}
@@ -592,7 +592,7 @@ function ShowScreen({ id }: { id: string }) {
             <Art src={artwork} className="jx-hero-cover jx-pod-hero-cover" />
           </span>
         </button>
-        <h1 className="jx-h1">{title}</h1>
+        <h1 className="jx-h1">{title}{feedUrl && <MembersMark feedUrl={feedUrl} />}</h1>
         {(feed?.show.author ?? followed?.author ?? exploring?.author) && <p className="jx-sub">{feed?.show.author ?? followed?.author ?? exploring?.author}</p>}
         <p className="jx-sub">{[t.plural('podcasts.episodes', allEpisodes.length), t.plural('podcasts.unplayed_count', unplayed)].join(' · ')}</p>
       </div>
@@ -983,7 +983,7 @@ function GlobalResults({ query }: { query: string }) {
                 <button type="button" className="jx-row" onClick={() => navigate({ view: 'podcasts', pod: 'show', showId: show.id })}>
                   <Art src={show.artwork} className="jx-thumb" />
                   <span>
-                    <b>{show.title}</b>
+                    <b><MembersMark feedUrl={show.feedUrl} />{show.title}</b>
                     <small>{show.author}</small>
                   </span>
                   <span className="jx-chev" aria-hidden>›</span>
@@ -1706,39 +1706,59 @@ function LatestEpisodes() {
         <p className="jx-label">{t('podcasts.latest_episodes')}</p>
       </div>
       <ul className="jx-pod-suggest-row" data-swipe-x="row">
-        {latest.map(({ ref, showArt, published, durationSec }) => {
-          const share = fractionPlayed(lib.progress[ref.id], durationSec)
-          const on = lib.current?.id === ref.id
-          return (
-            <li key={ref.id}>
-              <button
-                type="button"
-                className="jx-pod-suggest-card"
-                onClick={() => (on ? navigate({ view: 'podcasts', pod: 'playing' }) : playThenOpen(ref))}
-              >
-                {/* The cover in its sleeve with the record half out, as an
-                    album is shown (James, 2026-12-06: "Latest episodes
-                    carousel show album + disc"). Still: twelve records
-                    sliding out at once is a lot for a row. */}
-                <span className="jx-sleeve jx-pod-latest-sleeve">
-                  <span className="jx-sleeve-disc still" aria-hidden>
-                    <span className="relative block h-full w-full rounded-full bg-slate-900 shadow-xl dark:bg-[#12192b]">
-                      <VinylRecordFace url={artSrc(ref.artwork ?? showArt)} hue={fallbackHue(ref.feedUrl)} />
-                    </span>
-                  </span>
-                  <span className="jx-sleeve-front jx-pod-latest-art">
-                    <Art src={ref.artwork} fallback={showArt} className="jx-pod-suggest-art" />
-                    {share > 0 && <span className="jx-pod-latest-bar" aria-hidden><span style={{ width: `${Math.round(share * 100)}%` }} /></span>}
-                  </span>
-                </span>
-                <b>{ref.title}</b>
-                <small>{[ref.showTitle, dateText(t, published)].filter(Boolean).join(' · ')}</small>
-              </button>
-            </li>
-          )
-        })}
+        {latest.map(({ ref, ...rest }) => (
+          <li key={ref.id}>
+            <LatestCard episode={ref} {...rest} />
+          </li>
+        ))}
       </ul>
     </section>
+  )
+}
+
+/**
+ * One card of Latest episodes. A tap plays it (or opens the player when it is
+ * the one on); a hold slides the record back into its sleeve and out again,
+ * as on an album or a show's page (James, 2026-12-06: "on the latest episodes
+ * carousel have the same animation of tap and hold, and the disc goes into the
+ * album cover"). A sideways scroll cancels the hold.
+ */
+function LatestCard({ episode: ref, showArt, published, durationSec }: { episode: EpisodeRef; showArt?: string; published?: number; durationSec?: number }) {
+  const t = useT()
+  const lib = usePodcastStore((s) => s.lib)
+  const hold = useHold()
+  const [slides, setSlides] = useState(0)
+  const share = fractionPlayed(lib.progress[ref.id], durationSec)
+  const on = lib.current?.id === ref.id
+  return (
+    <button
+      type="button"
+      className="jx-pod-suggest-card"
+      {...hold.bind(() => setSlides((n) => n + 1))}
+      onClick={() => {
+        if (hold.consumed()) return
+        if (on) navigate({ view: 'podcasts', pod: 'playing' })
+        else playThenOpen(ref)
+      }}
+    >
+      {/* The cover in its sleeve with the record half out, as an album is
+          shown (James, 2026-12-06: "Latest episodes carousel show album +
+          disc"). Still on arrival: twelve records sliding out at once is a
+          lot for a row. */}
+      <span className="jx-sleeve jx-pod-latest-sleeve">
+        <span key={slides} className={`jx-sleeve-disc${slides > 0 ? ' again' : ' still'}`} aria-hidden>
+          <span className="relative block h-full w-full rounded-full bg-slate-900 shadow-xl dark:bg-[#12192b]">
+            <VinylRecordFace url={artSrc(ref.artwork ?? showArt)} hue={fallbackHue(ref.feedUrl)} />
+          </span>
+        </span>
+        <span className="jx-sleeve-front jx-pod-latest-art">
+          <Art src={ref.artwork} fallback={showArt} className="jx-pod-suggest-art" />
+          {share > 0 && <span className="jx-pod-latest-bar" aria-hidden><span style={{ width: `${Math.round(share * 100)}%` }} /></span>}
+        </span>
+      </span>
+      <b>{ref.title}</b>
+      <small>{[ref.showTitle, dateText(t, published)].filter(Boolean).join(' · ')}</small>
+    </button>
   )
 }
 
@@ -2167,6 +2187,21 @@ export function usePodcastInMini(): boolean {
 }
 
 /** A pin: a show kept at the top of the list. */
+/**
+ * A star before the name of a show followed from a members' feed (James, 2026-12-06: "show an
+ * icon next to any ones that look premium"): its own paid-for address, often
+ * without the adverts (`isMembersFeed`). Nothing for a free feed.
+ */
+function MembersMark({ feedUrl }: { feedUrl: string }) {
+  const t = useT()
+  if (!isMembersFeed(feedUrl)) return null
+  return (
+    <span className="jx-pod-members" role="img" aria-label={t('podcasts.members_feed')} title={t('podcasts.members_feed')}>
+      <svg viewBox="0 0 16 16" aria-hidden><path d="M8 1.6l1.9 4 4.4.5-3.3 3 .9 4.3L8 11.2l-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="currentColor" /></svg>
+    </span>
+  )
+}
+
 function IconPin() {
   return (
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="jx-pin-glyph">

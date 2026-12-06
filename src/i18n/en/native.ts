@@ -14,6 +14,9 @@ export default {
   'tab_tracks': 'Songs', // tab label, keep to ~8 characters
   'tab_shelves': 'Shelves', // tab label, keep to ~8 characters: your own shelves of songs
   'tab_tune': 'Tune', // tab label, keep to ~8 characters: short for "Tune this app", the settings; also the back button on About and Tidy up
+  'choose_tabs_title': 'Choose your tabs', // first open: the sheet asking which tabs go on the bottom bar
+  'choose_tabs_note': 'Tune is always there, and you can change these in it any time.', // first open: under the list of tabs; Tune is the settings tab
+  'choose_tabs_go': 'Start', // first open: the button that keeps the ticked tabs
   'tab_count_found_one': '{count} found', // screen reader: the small number on a tab while searching
   'tab_count_found_other': '{count} found',
   'found_in': 'Results on each tab', // screen reader: the row under the search box with how many artists, albums and songs match

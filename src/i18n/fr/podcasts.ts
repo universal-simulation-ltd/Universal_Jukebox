@@ -60,6 +60,7 @@ const podcasts: Draft['podcasts'] = {
   'pin': 'Épingler en haut',
   'unpin': 'Désépingler',
   'pinned': 'Épinglé',
+  'members_feed': 'Flux réservé aux membres', // a star by a show followed from a paid members' feed, for screen readers
   'hide': 'Masquer',
   'hide_suggested': 'Masquer les émissions populaires à découvrir',
   'hide_suggested_hint': 'La rangée d’émissions populaires du classement d’Apple, sous vos émissions sur la page Podcasts.',
