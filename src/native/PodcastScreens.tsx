@@ -313,6 +313,8 @@ function PodcastHome() {
       </ul>
       </PullDrawer>
 
+      <LatestEpisodes />
+
       <p className="jx-label">{t('podcasts.shows')}</p>
       {lib.shows.length === 0 ? (
         <div className="jx-card jx-pod-empty">
@@ -1272,6 +1274,69 @@ function Suggestions({ onHide }: { onHide(): void }) {
                 aria-label={following ? t('podcasts.following') : t('podcasts.follow_named', { title: show.title })}
               >
                 {busy === show.id ? <IconMore /> : following ? t('podcasts.following') : <><IconPlus />{t('podcasts.follow')}</>}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+/** How many the Latest row holds. */
+const LATEST = 12
+
+/**
+ * The newest episodes not yet played, across every show followed, as a
+ * sideways row of cards at the top of the Podcasts page, the shape of
+ * Popular shows to try (James, 2026-12-06: "Have a carousel like the Discover
+ * New Podcasts, but with the latest episodes"). A tap plays it and opens the
+ * player; the one already on just opens the player. Nothing to show, no row.
+ */
+function LatestEpisodes() {
+  const t = useT()
+  const lib = usePodcastStore((s) => s.lib)
+  const feeds = usePodcastStore((s) => s.feeds)
+  const latest = useMemo(() => {
+    const out: { ref: EpisodeRef; showArt?: string; published?: number; durationSec?: number }[] = []
+    for (const show of lib.shows) {
+      const feed = feeds[show.feedUrl]
+      if (!feed) continue
+      // Newest first in a feed: its first few are all that can make the row.
+      let taken = 0
+      for (const ep of feed.episodes) {
+        if (taken >= LATEST) break
+        if (isPlayed(lib, ep.id)) continue
+        out.push({ ref: refOf(ep, feed.show), showArt: feed.show.artwork ?? show.artwork, published: ep.published, durationSec: ep.durationSec })
+        taken++
+      }
+    }
+    return out.sort((a, b) => (b.published ?? 0) - (a.published ?? 0)).slice(0, LATEST)
+  }, [lib, feeds])
+  if (latest.length === 0) return null
+
+  return (
+    <section className="jx-pod-suggest jx-pod-latest" aria-label={t('podcasts.latest_episodes')}>
+      <div className="jx-pod-suggest-head">
+        <p className="jx-label">{t('podcasts.latest_episodes')}</p>
+      </div>
+      <ul className="jx-pod-suggest-row" data-swipe-x="row">
+        {latest.map(({ ref, showArt, published, durationSec }) => {
+          const share = fractionPlayed(lib.progress[ref.id], durationSec)
+          const on = lib.current?.id === ref.id
+          return (
+            <li key={ref.id}>
+              <button
+                type="button"
+                className="jx-pod-suggest-card"
+                onClick={() => (on ? navigate({ view: 'podcasts', pod: 'playing' }) : playThenOpen(ref))}
+              >
+                <span className="jx-pod-latest-art">
+                  <Art src={ref.artwork} fallback={showArt} className="jx-pod-suggest-art" />
+                  {share > 0 && <span className="jx-pod-latest-bar" aria-hidden><span style={{ width: `${Math.round(share * 100)}%` }} /></span>}
+                </span>
+                <b>{ref.title}</b>
+                <small>{[ref.showTitle, dateText(t, published)].filter(Boolean).join(' · ')}</small>
               </button>
             </li>
           )

@@ -10,6 +10,7 @@ const podcasts: Draft['podcasts'] = {
   'release_refresh': 'Yeni bölümlere bakmak için bırak',
   'shows': 'Programlar',
   'suggested': 'Denemeniz için popüler programlar', // the row of popular shows on the Podcasts page (Apple's chart)
+  'latest_episodes': 'En yeni bölümler', // the row of the newest unplayed episodes at the top of the Podcasts page
   'about_show': 'Bu podcast hakkında',
   'hide_about': 'Bilgiyi gizle',
   'open_show': '{title} programını aç', // the podcast player's record: opens the show's page

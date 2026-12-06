@@ -10,6 +10,7 @@ const podcasts: Draft['podcasts'] = {
   'release_refresh': 'Rilascia per cercare nuovi episodi',
   'shows': 'Programmi',
   'suggested': 'Programmi popolari da provare', // the row of popular shows on the Podcasts page (Apple's chart)
+  'latest_episodes': 'Ultimi episodi', // the row of the newest unplayed episodes at the top of the Podcasts page
   'about_show': 'Informazioni sul podcast',
   'hide_about': 'Nascondi informazioni',
   'open_show': 'Apri {title}', // the podcast player's record: opens the show's page

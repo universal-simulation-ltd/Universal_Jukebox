@@ -201,3 +201,13 @@
 .jx-pod-suggest-row > li { display: flex; flex-direction: column; align-items: flex-start; }
 button.jx-pod-suggest-follow { border: 0; }
 button.jx-pod-suggest-follow:disabled { opacity: 1; }
+
+/* Latest episodes: the same row as Popular shows to try, above the shows,
+   with how far each has been heard along the foot of its picture. */
+.jx-pod-latest { margin-top: 0; margin-bottom: 8px; }
+.jx-pod-latest-art { position: relative; display: block; width: 100%; }
+.jx-pod-latest-bar {
+  position: absolute; left: 8px; right: 8px; bottom: 13px; height: 4px; border-radius: 2px;
+  background: rgba(255, 255, 255, 0.55); overflow: hidden;
+}
+.jx-pod-latest-bar > span { display: block; height: 100%; background: var(--jx-acc); }
