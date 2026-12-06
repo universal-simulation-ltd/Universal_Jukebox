@@ -38,6 +38,10 @@ import {
   LIBRARY_KEY,
   emptyLibrary,
   follow as followShow,
+  isFollowing as isFollowingLib,
+  carryProgress,
+  sameShow,
+  withoutTwins,
   isPlayed,
   markPlayed as markLib,
   setPinned,
@@ -313,6 +317,14 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
       if (get().hydrated) return
       set({ hydrated: true })
       const cached = await loadFeeds()
+      // One show followed from two feeds (an import, before follows checked
+      // for that): listed once, its places in the episodes kept.
+      change((lib) => {
+        const now = Date.now()
+        const { lib: once, merged } = withoutTwins(lib, now)
+        const episodesOf = (url: string) => cached.find((f) => f.feedUrl === url)?.episodes ?? []
+        return merged.reduce((out, m) => carryProgress(out, episodesOf(m.from), episodesOf(m.to), now), once)
+      })
       const followed = new Set(get().lib.shows.map((s) => s.feedUrl))
       const feeds: Record<string, CachedFeed> = {}
       const stale: string[] = []
@@ -386,6 +398,9 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
       }
       await saveFeed(feed)
       set({ feeds: { ...get().feeds, [feedUrl]: feed } })
+      // A members' feed taking the place of the show's free one keeps where
+      // someone got to in its episodes (`follow` in the library).
+      const twin = get().lib.shows.find((s) => s.feedUrl !== feedUrl && sameShow(s, { title: feed.show.title || hint?.title || feedUrl, author: feed.show.author ?? hint?.author }))
       change((lib) =>
         followShow(lib, {
           id: showId(feedUrl),
@@ -397,6 +412,7 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
           seenUpTo: newestDate(feed.episodes),
         }, Date.now()),
       )
+      if (twin && !isFollowingLib(get().lib, twin.feedUrl)) change((lib) => carryProgress(lib, get().feeds[twin.feedUrl]?.episodes ?? [], feed.episodes, Date.now()))
       return null
     },
 

@@ -6,7 +6,11 @@ import { SPEEDS, clampSpeed, formatSpeed, nextSpeed } from './speed'
 import {
   LIBRARY_VERSION,
   emptyLibrary,
+  carryProgress,
   follow,
+  isMembersFeed,
+  sameShow,
+  withoutTwins,
   fractionPlayed,
   isPlayed,
   isUnplayed,
@@ -502,5 +506,54 @@ describe('episode search', () => {
     expect(refOfFound(eps[0]).id).toBe(episodeId('https://f/a', 'https://a/2.mp3'))
     expect(appleEpisodeSearchUrl('joe w', 'gb')).toContain('entity=podcastEpisode')
     expect(parseAppleEpisodes('nope')).toEqual([])
+  })
+})
+
+describe('one show from two feeds', () => {
+  const free = 'https://feeds.megaphone.fm/GLT9190936013'
+  const members = 'https://therestispolitics.supportingcast.fm/content/eyJ0IjoicCIsImMiOiIyMDQyIiwidSI6IjEzNzY5MjIifQabcdefghijklmnop.rss'
+  const show = (feedUrl: string, extra = {}) => ({ id: feedUrl, feedUrl, title: 'The Rest Is Politics', author: 'Goalhanger', ...extra })
+
+  it('tells a members\' feed by its host or a long token in the address', () => {
+    expect(isMembersFeed(members)).toBe(true)
+    expect(isMembersFeed('https://www.patreon.com/rss/someone?auth=abc')).toBe(true)
+    expect(isMembersFeed('https://example.com/feed.rss?token=abc')).toBe(true)
+    expect(isMembersFeed(free)).toBe(false)
+    expect(isMembersFeed('https://feeds.simplecast.com/54nAGcIl')).toBe(false)
+    expect(isMembersFeed('not a url')).toBe(false)
+  })
+
+  it('counts the same title and publisher as one show, case and spacing aside', () => {
+    expect(sameShow({ title: 'The Rest Is Politics', author: 'Goalhanger' }, { title: 'the rest is politics ', author: 'GOALHANGER' })).toBe(true)
+    expect(sameShow({ title: 'The Rest Is Politics', author: 'Goalhanger' }, { title: 'The Rest Is Politics: Leading', author: 'Goalhanger' })).toBe(false)
+    expect(sameShow({ title: 'News', author: 'A' }, { title: 'News', author: 'B' })).toBe(false)
+  })
+
+  it('a free feed of a show already followed changes nothing', () => {
+    const lib = follow(emptyLibrary(), show(members), 1)
+    expect(follow(lib, show(free), 2)).toBe(lib)
+  })
+
+  it('a members\' feed takes the free one\'s place, keeping when it was followed and its pin', () => {
+    const lib = follow(emptyLibrary(), show(free, { pinned: true }), 1)
+    const next = follow(lib, show(members), 5)
+    expect(next.shows).toHaveLength(1)
+    expect(next.shows[0]).toMatchObject({ feedUrl: members, followedAt: 1, pinned: true })
+  })
+
+  it('tidies a library that already has both, keeping the members\' feed in the first one\'s place', () => {
+    const lib = { ...emptyLibrary(), shows: [{ ...show(free), followedAt: 1 }, { ...show('https://other.example/feed', { title: 'Other' }), followedAt: 2 }, { ...show(members), followedAt: 3 }] }
+    const { lib: once, merged } = withoutTwins(lib, 9)
+    expect(once.shows.map((s) => s.feedUrl)).toEqual([members, 'https://other.example/feed'])
+    expect(once.shows[0].followedAt).toBe(1)
+    expect(merged).toEqual([{ from: free, to: members }])
+    expect(withoutTwins(once, 10).lib).toBe(once)
+  })
+
+  it('carries where someone got to across by episode title, leaving progress already there', () => {
+    const lib = { ...emptyLibrary(), progress: { a1: { sec: 0, played: true, at: 1 }, a2: { sec: 30, at: 1 }, b2: { sec: 99, at: 2 } } }
+    const out = carryProgress(lib, [{ id: 'a1', title: 'Ep 1' }, { id: 'a2', title: 'Ep 2' }], [{ id: 'b1', title: 'ep 1' }, { id: 'b2', title: 'Ep 2' }], 5)
+    expect(out.progress.b1).toEqual({ sec: 0, played: true, at: 1 })
+    expect(out.progress.b2).toEqual({ sec: 99, at: 2 })
   })
 })

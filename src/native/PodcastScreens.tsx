@@ -15,7 +15,7 @@ import { haptic } from '../lib/haptics'
 import { isNativeShell, nativePlatform } from '../lib/nativeFile'
 import { hasNativeImporter, pickTextWithNativePicker } from '../lib/nativeImport'
 import { canDownload } from '../lib/podcasts/downloads'
-import { fractionPlayed, isFollowing, isPlayed, newCount, shownOrder, unplayedCount, withoutShort, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
+import { fractionPlayed, isFollowing, isPlayed, sameShow, newCount, shownOrder, unplayedCount, withoutShort, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
 import { appleLookupUrl, appleTopUrls, countryOf, looksLikeFeedUrl, normaliseFeedUrl, parseAppleSearch, parseAppleTop, pickSuggestions, type ChartShow, type FoundShow } from '../lib/podcasts/search'
 import { formatSpeed } from '../lib/podcasts/speed'
 import { SpeedWheel } from './SpeedWheel'
@@ -943,7 +943,7 @@ function GlobalResults({ query }: { query: string }) {
   // Apple's copy of an episode already listed as yours is left out. Apple
   // may give the feed a different address, so the title and show count too.
   const mine = new Set(episodes.flatMap((e) => [e.id, fold(`${e.title}\n${e.showTitle}`)]))
-  const moreShows = (fresh?.shows ?? []).filter((r) => !isFollowing(lib, r.feedUrl) && !lib.shows.some((s) => fold(s.title) === fold(r.title)))
+  const moreShows = (fresh?.shows ?? []).filter((r) => !isFollowing(lib, r.feedUrl) && !lib.shows.some((s) => sameShow(s, r) || fold(s.title) === fold(r.title)))
   const anywhere = (fresh?.episodes ?? []).filter((e) => !isFollowing(lib, e.feedUrl) && !mine.has(refOfFound(e).id) && !mine.has(fold(`${e.title}\n${e.show}`)))
   const waiting = query.length >= 2 && !fresh
   const failed = fresh && !fresh.shows && !fresh.episodes
@@ -1033,7 +1033,8 @@ function FoundShowRows({ results, adding, onAdd }: { results: FoundShow[]; addin
   return (
     <ul className="jx-list">
       {results.map((r) => {
-        const on = isFollowing(lib, r.feedUrl)
+        // Followed from another feed of the show (a members' one) counts too.
+        const on = isFollowing(lib, r.feedUrl) || lib.shows.some((s) => sameShow(s, r))
         return (
           <li key={r.feedUrl}>
             <div className="jx-pod-ep">

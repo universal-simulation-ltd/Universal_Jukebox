@@ -163,7 +163,50 @@ export function isFollowing(lib: PodcastLibrary, feedUrl: string): boolean {
   return lib.shows.some((s) => s.feedUrl === feedUrl)
 }
 
-/** Follow a show (again: its details are refreshed, its place kept). New ones go to the top. */
+/**
+ * A members' feed: one with an address made for one paying listener (a
+ * supporters' club, Patreon and the like), usually without the adverts and
+ * with extra episodes. Told by the host, or by a long token in the address.
+ */
+export function isMembersFeed(feedUrl: string): boolean {
+  let url: URL
+  try {
+    url = new URL(feedUrl)
+  } catch {
+    return false
+  }
+  const host = url.hostname.toLowerCase()
+  if (/(^|\.)(supportingcast\.fm|supercast\.com|supercast\.tech|patreon\.com|memberful\.com|glow\.fm|steadyhq\.com|private\.acast\.com)$/.test(host)) return true
+  if (/\/(private|members?|premium|subscriber)s?\//i.test(url.pathname)) return true
+  if ([...url.searchParams.keys()].some((k) => /^(auth|token|key|access_token)$/i.test(k))) return true
+  return url.pathname.split('/').some((part) => part.length >= 40 && /^[\w.-]+$/.test(part))
+}
+
+/** Lower case, accents and spacing gone, for telling whether two shows are one. */
+function nameKey(text: string | undefined): string {
+  return (text ?? '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+}
+
+/** The same show from another feed: the same title and the same publisher. */
+export function sameShow(a: Pick<FollowedShow, 'title' | 'author'>, b: Pick<FollowedShow, 'title' | 'author'>): boolean {
+  const title = nameKey(a.title)
+  return title !== '' && title === nameKey(b.title) && nameKey(a.author) === nameKey(b.author)
+}
+
+/** Of two feeds of one show, whether `b` should be kept over `a`: a members' feed wins, then the one followed first. */
+function keepsOver(b: FollowedShow, a: FollowedShow): boolean {
+  const am = isMembersFeed(a.feedUrl)
+  const bm = isMembersFeed(b.feedUrl)
+  return am !== bm ? bm : b.followedAt < a.followedAt
+}
+
+/**
+ * Follow a show (again: its details are refreshed, its place kept). New ones
+ * go to the top. One followed already from another feed is not listed twice
+ * (James, 2026-12-06, The Rest Is Politics twice after an import): a members'
+ * feed takes the other's place, keeping when it was followed and its pin;
+ * otherwise the one there stays and nothing changes.
+ */
 export function follow(lib: PodcastLibrary, show: Omit<FollowedShow, 'followedAt'> & { followedAt?: number }, now: number): PodcastLibrary {
   const at = lib.shows.findIndex((s) => s.feedUrl === show.feedUrl)
   if (at >= 0) {
@@ -171,7 +214,59 @@ export function follow(lib: PodcastLibrary, show: Omit<FollowedShow, 'followedAt
     shows[at] = { ...shows[at], ...show, followedAt: shows[at].followedAt }
     return touch({ ...lib, shows }, now)
   }
+  const twin = lib.shows.findIndex((s) => sameShow(s, show))
+  if (twin >= 0) {
+    const there = lib.shows[twin]
+    if (!isMembersFeed(show.feedUrl) || isMembersFeed(there.feedUrl)) return lib
+    const shows = [...lib.shows]
+    shows[twin] = { ...show, followedAt: there.followedAt, ...(there.pinned ? { pinned: true } : {}) }
+    return touch({ ...lib, shows }, now)
+  }
   return touch({ ...lib, shows: [{ ...show, followedAt: show.followedAt ?? now }, ...lib.shows] }, now)
+}
+
+/**
+ * The followed shows with each one listed once: of two feeds of one show
+ * (`sameShow`), the members' feed is kept, else the one followed first, in the
+ * place of the first in the list. `merged` says which feed gave way to which.
+ */
+export function withoutTwins(lib: PodcastLibrary, now: number): { lib: PodcastLibrary; merged: { from: string; to: string }[] } {
+  const shows: FollowedShow[] = []
+  const merged: { from: string; to: string }[] = []
+  for (const show of lib.shows) {
+    const at = shows.findIndex((s) => sameShow(s, show))
+    if (at < 0) {
+      shows.push(show)
+      continue
+    }
+    const there = shows[at]
+    if (keepsOver(show, there)) {
+      shows[at] = { ...show, followedAt: Math.min(show.followedAt, there.followedAt), ...(there.pinned || show.pinned ? { pinned: true } : {}) }
+      merged.push({ from: there.feedUrl, to: show.feedUrl })
+    } else {
+      if (show.pinned && !there.pinned) shows[at] = { ...there, pinned: true }
+      merged.push({ from: show.feedUrl, to: there.feedUrl })
+    }
+  }
+  return merged.length ? { lib: touch({ ...lib, shows }, now), merged } : { lib, merged }
+}
+
+/**
+ * Where someone got to in one feed's episodes, carried to the same episodes
+ * (by title) in another feed of the show: kept when it gives way to a
+ * members' feed. Progress already there is left alone.
+ */
+export function carryProgress(lib: PodcastLibrary, from: readonly { id: string; title: string }[], to: readonly { id: string; title: string }[], now: number): PodcastLibrary {
+  const byTitle = new Map(to.map((e) => [nameKey(e.title), e.id]))
+  let progress: PodcastLibrary['progress'] | null = null
+  for (const e of from) {
+    const p = lib.progress[e.id]
+    const id = p && byTitle.get(nameKey(e.title))
+    if (!p || !id || lib.progress[id]) continue
+    progress ??= { ...lib.progress }
+    progress[id] = p
+  }
+  return progress ? touch({ ...lib, progress }, now) : lib
 }
 
 /** Pin a show to the top of the list, or unpin it. */
