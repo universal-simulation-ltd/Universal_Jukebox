@@ -11,6 +11,13 @@ const podcasts: Draft['podcasts'] = {
   'shows': 'Programmi',
   'suggested': 'Programmi popolari da provare', // the row of popular shows on the Podcasts page (Apple's chart)
   'latest_episodes': 'Ultimi episodi', // the row of the newest unplayed episodes at the top of the Podcasts page
+  'episode_order': 'Ordine degli episodi', // the row of chips choosing how a show page lists its episodes
+  'order_newest': 'Più recenti', // chip: newest episode first
+  'order_oldest': 'Prima i più vecchi', // chip: oldest episode the feed holds first (feeds often carry only their newest few hundred)
+  'order_unplayed': 'Da ascoltare', // chip: only episodes not yet played
+  'order_random': 'Casuale', // chip: episodes in a shuffled order
+  'hide_short': 'Nascondi brevi', // chip: leave out episodes much shorter than the show usually is
+  'all_played': 'Tutto ascoltato', // shown when Unplayed is chosen and every episode has been played
   'about_show': 'Informazioni sul podcast',
   'hide_about': 'Nascondi informazioni',
   'open_show': 'Apri {title}', // the podcast player's record: opens the show's page

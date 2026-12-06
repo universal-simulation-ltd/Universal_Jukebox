@@ -10,6 +10,13 @@ export default {
   'shows': 'Shows', // section label above the shows followed
   'suggested': 'Popular shows to try', // the row of popular shows on the Podcasts page (Apple's chart)
   'latest_episodes': 'Latest episodes', // the row of the newest unplayed episodes at the top of the Podcasts page
+  'episode_order': 'Episode order', // the row of chips choosing how a show page lists its episodes
+  'order_newest': 'Newest', // chip: newest episode first
+  'order_oldest': 'Oldest first', // chip: oldest episode the feed holds first (feeds often carry only their newest few hundred)
+  'order_unplayed': 'Unplayed', // chip: only episodes not yet played
+  'order_random': 'Random', // chip: episodes in a shuffled order
+  'hide_short': 'Hide short', // chip: leave out episodes much shorter than the show usually is
+  'all_played': 'All played', // shown when Unplayed is chosen and every episode has been played
   'about_show': 'About this podcast',
   'hide_about': 'Hide about',
   'open_show': 'Open {title}', // the podcast player's record: opens the show's page

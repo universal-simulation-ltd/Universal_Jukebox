@@ -353,3 +353,23 @@ export function newestDate(episodes: readonly Dated[]): number | undefined {
   for (const e of episodes) if (e.published !== undefined && (best === undefined || e.published > best)) best = e.published
   return best
 }
+
+/**
+ * Under this many seconds an episode is a short one: a third of the show's
+ * usual (median) length (James, 2026-12-06: "hide episodes that are less than
+ * a third the normal length … those moment ones … which only last five or 10
+ * minutes"). Null when too few episodes give a length to judge by.
+ */
+export function shortUnder(episodes: readonly { durationSec?: number }[]): number | null {
+  const lengths = episodes.map((e) => e.durationSec ?? 0).filter((d) => d > 0).sort((a, b) => a - b)
+  if (lengths.length < 3) return null
+  const mid = Math.floor(lengths.length / 2)
+  const median = lengths.length % 2 ? lengths[mid] : (lengths[mid - 1] + lengths[mid]) / 2
+  return median / 3
+}
+
+/** `episodes` without the short ones (an episode with no length given stays). */
+export function withoutShort<E extends { durationSec?: number }>(episodes: readonly E[]): E[] {
+  const under = shortUnder(episodes)
+  return under === null ? [...episodes] : episodes.filter((e) => !e.durationSec || e.durationSec >= under)
+}

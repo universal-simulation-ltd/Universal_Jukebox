@@ -460,6 +460,32 @@ export interface Settings {
    * this app puts it back.
    */
   podcastHideSuggestions: boolean
+  /**
+   * How each show's episodes are listed on its page, by feed address (James,
+   * 2026-12-06: "a few different ways to organize it … starting from episode
+   * 1 at the top, random, unplayed"). A show not here is newest first.
+   */
+  podcastOrder: Record<string, PodcastOrder>
+  /**
+   * Leave out episodes under a third of the show's usual length (James,
+   * 2026-12-06: "often I don't wanna see those moment ones … which only last
+   * five or 10 minutes"). Worded as hiding, so it starts off (the suite's rule).
+   */
+  podcastHideShort: boolean
+}
+
+/** A show page's episode order. */
+export type PodcastOrder = 'newest' | 'oldest' | 'unplayed' | 'random'
+const PODCAST_ORDERS: readonly PodcastOrder[] = ['newest', 'oldest', 'unplayed', 'random']
+
+/** Only known orders, and never the default (a show not listed is newest first). */
+export function sanitisePodcastOrder(raw: unknown): Record<string, PodcastOrder> {
+  const out: Record<string, PodcastOrder> = {}
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out
+  for (const [feed, order] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof feed === 'string' && feed && order !== 'newest' && PODCAST_ORDERS.includes(order as PodcastOrder)) out[feed] = order as PodcastOrder
+  }
+  return out
 }
 
 export const DEFAULTS: Settings = {
@@ -533,6 +559,8 @@ export const DEFAULTS: Settings = {
   podcastSpeed: SPEED_DEFAULT,
   podcastAutoDownload: false,
   podcastHideSuggestions: false,
+  podcastOrder: {},
+  podcastHideShort: false,
 }
 
 /** The longest fade either control offers. Also the clamp used when reading. */
@@ -936,6 +964,8 @@ function readStored(given?: Record<string, unknown>): Settings {
     podcastSpeed: clampSpeed((stored as { podcastSpeed?: unknown }).podcastSpeed ?? DEFAULTS.podcastSpeed),
     podcastAutoDownload: (stored as { podcastAutoDownload?: unknown }).podcastAutoDownload === true,
     podcastHideSuggestions: (stored as { podcastHideSuggestions?: unknown }).podcastHideSuggestions === true,
+    podcastOrder: sanitisePodcastOrder((stored as { podcastOrder?: unknown }).podcastOrder),
+    podcastHideShort: (stored as { podcastHideShort?: unknown }).podcastHideShort === true,
   }
 }
 
@@ -1176,6 +1206,8 @@ export function settingsBlob(state: Settings): Settings {
     podcastSpeed: state.podcastSpeed,
     podcastAutoDownload: state.podcastAutoDownload,
     podcastHideSuggestions: state.podcastHideSuggestions,
+    podcastOrder: state.podcastOrder,
+    podcastHideShort: state.podcastHideShort,
   }
 }
 

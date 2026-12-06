@@ -11,6 +11,13 @@ const podcasts: Draft['podcasts'] = {
   'shows': 'Programlar',
   'suggested': 'Denemeniz için popüler programlar', // the row of popular shows on the Podcasts page (Apple's chart)
   'latest_episodes': 'En yeni bölümler', // the row of the newest unplayed episodes at the top of the Podcasts page
+  'episode_order': 'Bölüm sırası', // the row of chips choosing how a show page lists its episodes
+  'order_newest': 'En yeni', // chip: newest episode first
+  'order_oldest': 'En eskiden', // chip: oldest episode the feed holds first (feeds often carry only their newest few hundred)
+  'order_unplayed': 'Dinlenmemiş', // chip: only episodes not yet played
+  'order_random': 'Rastgele', // chip: episodes in a shuffled order
+  'hide_short': 'Kısaları gizle', // chip: leave out episodes much shorter than the show usually is
+  'all_played': 'Hepsi dinlendi', // shown when Unplayed is chosen and every episode has been played
   'about_show': 'Bu podcast hakkında',
   'hide_about': 'Bilgiyi gizle',
   'open_show': '{title} programını aç', // the podcast player's record: opens the show's page

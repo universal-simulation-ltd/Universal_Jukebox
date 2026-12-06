@@ -459,3 +459,13 @@ describe('pinned shows', () => {
     expect(lib.shows.find((s) => s.id === 'a')?.pinned).toBeUndefined()
   })
 })
+
+describe('short episodes', () => {
+  it('are under a third of the median length', async () => {
+    const { shortUnder, withoutShort } = await import('./library')
+    const eps = [{ durationSec: 3600 }, { durationSec: 3000 }, { durationSec: 300 }, { durationSec: 3300 }, {}]
+    expect(shortUnder(eps)).toBeCloseTo(3150 / 3)
+    expect(withoutShort(eps)).toEqual([{ durationSec: 3600 }, { durationSec: 3000 }, { durationSec: 3300 }, {}])
+    expect(shortUnder([{ durationSec: 60 }, { durationSec: 3600 }])).toBeNull()
+  })
+})

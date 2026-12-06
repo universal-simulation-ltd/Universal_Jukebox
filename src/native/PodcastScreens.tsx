@@ -15,13 +15,13 @@ import { haptic } from '../lib/haptics'
 import { isNativeShell, nativePlatform } from '../lib/nativeFile'
 import { hasNativeImporter, pickTextWithNativePicker } from '../lib/nativeImport'
 import { canDownload } from '../lib/podcasts/downloads'
-import { fractionPlayed, isFollowing, isPlayed, newCount, shownOrder, unplayedCount, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
+import { fractionPlayed, isFollowing, isPlayed, newCount, shownOrder, unplayedCount, withoutShort, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
 import { appleLookupUrl, appleTopUrls, countryOf, looksLikeFeedUrl, normaliseFeedUrl, parseAppleSearch, parseAppleTop, pickSuggestions, type ChartShow, type FoundShow } from '../lib/podcasts/search'
 import { formatSpeed } from '../lib/podcasts/speed'
 import { SpeedWheel } from './SpeedWheel'
 import { podcastShown, refOf, usePodcastStore, type FeedProblem } from '../stores/podcastStore'
 import { usePlayerStore, currentTrack } from '../stores/playerStore'
-import { useSettingsStore } from '../stores/settingsStore'
+import { useSettingsStore, type PodcastOrder } from '../stores/settingsStore'
 import { useKeepAwake } from '../lib/keepAwake'
 import PlayModes from '../components/PlayModes'
 import { PullDrawer } from './PullDrawer'
@@ -78,6 +78,18 @@ export function Art({ src, fallback, className = '' }: { src?: string; fallback?
  * view transition ended it after ~65 ms, so the screen just cut to the
  * player. An album's Play holds its page the same way while the record cues.
  */
+/** `list` in an order fixed by `seed`: the same shuffle until the seed changes. */
+function shuffled<T>(list: readonly T[], seed: number): T[] {
+  const out = [...list]
+  let x = Math.floor(seed * 2 ** 31) || 1
+  for (let i = out.length - 1; i > 0; i--) {
+    x = (x * 1103515245 + 12345) & 0x7fffffff
+    const j = x % (i + 1)
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
 function playThenOpen(ep: EpisodeRef): void {
   const open = () => navigate({ view: 'podcasts', pod: 'playing' })
   void usePodcastStore.getState().play(ep)
@@ -419,6 +431,12 @@ function ShowScreen({ id }: { id: string }) {
   const [arrivedByMorph] = useState(() => document.documentElement.classList.contains('jb-morph'))
   const pull = usePullToRefresh(() => { if (feedUrl) void refreshFeed(feedUrl) })
   const heroArt = useArt(feed?.show.artwork ?? followed?.artwork ?? exploring?.artwork)
+  // How the episodes are listed (each show its own) and whether short ones show.
+  const orders = useSettingsStore((s) => s.podcastOrder)
+  const hideShort = useSettingsStore((s) => s.podcastHideShort)
+  const setSetting = useSettingsStore((s) => s.set)
+  // Random: a new shuffle each time it is picked, kept while the page is open.
+  const [seed, setSeed] = useState(() => Math.random())
 
   // Opened: what is here now is no longer "new".
   useEffect(() => {
@@ -430,8 +448,24 @@ function ShowScreen({ id }: { id: string }) {
 
   if (!feedUrl) return <p className="jx-empty">{t('podcasts.show_gone')}</p>
   const title = feed?.show.title ?? followed?.title ?? exploring?.title ?? feedUrl
-  const episodes = feed?.episodes ?? []
-  const unplayed = unplayedCount(lib, followed, episodes)
+  const allEpisodes = feed?.episodes ?? []
+  const unplayed = unplayedCount(lib, followed, allEpisodes)
+  const order: PodcastOrder = orders[feedUrl] ?? 'newest'
+  // Newest first, short ones left out if so chosen: what Play latest and Play
+  // random choose from, whatever the list's order.
+  const episodes = hideShort ? withoutShort(allEpisodes) : allEpisodes
+  const listed =
+    order === 'oldest' ? [...episodes].reverse()
+    : order === 'unplayed' ? episodes.filter((e) => !isPlayed(lib, e.id))
+    : order === 'random' ? shuffled(episodes, seed)
+    : episodes
+  const pickOrder = (next: PodcastOrder) => {
+    if (next === 'random') setSeed(Math.random())
+    const rest = { ...orders }
+    delete rest[feedUrl]
+    setSetting('podcastOrder', next === 'newest' ? rest : { ...rest, [feedUrl]: next })
+    haptic('tap')
+  }
   const problem = problems[feedUrl]
   const artwork = feed?.show.artwork ?? followed?.artwork ?? exploring?.artwork
   // Like an album's Play and Shuffle (James, 2026-12-05): the newest episode,
@@ -481,7 +515,7 @@ function ShowScreen({ id }: { id: string }) {
         </button>
         <h1 className="jx-h1">{title}</h1>
         {(feed?.show.author ?? followed?.author ?? exploring?.author) && <p className="jx-sub">{feed?.show.author ?? followed?.author ?? exploring?.author}</p>}
-        <p className="jx-sub">{[t.plural('podcasts.episodes', episodes.length), t.plural('podcasts.unplayed_count', unplayed)].join(' · ')}</p>
+        <p className="jx-sub">{[t.plural('podcasts.episodes', allEpisodes.length), t.plural('podcasts.unplayed_count', unplayed)].join(' · ')}</p>
       </div>
       {/* Play latest and Play random, as an album has Play and Shuffle.
           Unfollow and the unplayed filter live on the Podcasts page now (a
@@ -526,8 +560,21 @@ function ShowScreen({ id }: { id: string }) {
       )}
       {problem && <p className="jx-card">{problemText(t, problem)}</p>}
       {refreshingFeeds[feedUrl] && !feed && <p className="jx-empty">{t('common.loading')}</p>}
-      {feed && episodes.length === 0 && <p className="jx-empty">{t('podcasts.no_episodes')}</p>}
-      <EpisodeList first={5} episodes={episodes.map((e) => ({ ...refOf(e, feed!.show), notes: e.notes }))} />
+      {feed && allEpisodes.length === 0 && <p className="jx-empty">{t('podcasts.no_episodes')}</p>}
+      {allEpisodes.length > 0 && (
+        <div className="jx-pod-orders" data-swipe-x="row" role="group" aria-label={t('podcasts.episode_order')}>
+          {(['newest', 'oldest', 'unplayed', 'random'] as const).map((o) => (
+            <button key={o} type="button" className={`jx-chip${order === o ? ' on' : ''}`} aria-pressed={order === o} onClick={() => pickOrder(o)}>
+              {t(`podcasts.order_${o}`)}
+            </button>
+          ))}
+          <button type="button" className={`jx-chip${hideShort ? ' on' : ''}`} aria-pressed={hideShort} onClick={() => { setSetting('podcastHideShort', !hideShort); haptic('tap') }}>
+            {t('podcasts.hide_short')}
+          </button>
+        </div>
+      )}
+      {allEpisodes.length > 0 && listed.length === 0 && <p className="jx-empty">{t('podcasts.all_played')}</p>}
+      <EpisodeList key={order === 'random' ? `random-${seed}` : order} first={5} episodes={listed.map((e) => ({ ...refOf(e, feed!.show), notes: e.notes }))} />
     </div>
   )
 }
@@ -1297,6 +1344,7 @@ function LatestEpisodes() {
   const t = useT()
   const lib = usePodcastStore((s) => s.lib)
   const feeds = usePodcastStore((s) => s.feeds)
+  const hideShort = useSettingsStore((s) => s.podcastHideShort)
   const latest = useMemo(() => {
     const out: { ref: EpisodeRef; showArt?: string; published?: number; durationSec?: number }[] = []
     for (const show of lib.shows) {
@@ -1304,7 +1352,7 @@ function LatestEpisodes() {
       if (!feed) continue
       // Newest first in a feed: its first few are all that can make the row.
       let taken = 0
-      for (const ep of feed.episodes) {
+      for (const ep of hideShort ? withoutShort(feed.episodes) : feed.episodes) {
         if (taken >= LATEST) break
         if (isPlayed(lib, ep.id)) continue
         out.push({ ref: refOf(ep, feed.show), showArt: feed.show.artwork ?? show.artwork, published: ep.published, durationSec: ep.durationSec })
@@ -1312,7 +1360,7 @@ function LatestEpisodes() {
       }
     }
     return out.sort((a, b) => (b.published ?? 0) - (a.published ?? 0)).slice(0, LATEST)
-  }, [lib, feeds])
+  }, [lib, feeds, hideShort])
   if (latest.length === 0) return null
 
   return (
