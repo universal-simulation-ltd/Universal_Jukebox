@@ -228,5 +228,7 @@ button.jx-pod-suggest-follow:disabled { opacity: 1; }
 .jx-pod-orders::-webkit-scrollbar { display: none; }
 .jx-pod-orders .jx-chip { flex: none; }
 
-/* The shows' order: the same chips, under the Shows heading. */
-.jx-pod-shows-order { margin: 4px -16px 6px; }
+/* The Shows heading with its order button on the same line. */
+.jx-pod-shows-head { padding-right: 0; }
+.jx-pod-shows-order { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; }
+.jx-pod-shows-order svg { width: 15px; height: 15px; }

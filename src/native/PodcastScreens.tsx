@@ -240,6 +240,9 @@ export function PodcastsTab({ route }: { route: Route }) {
   }
 }
 
+/** The shows' orders, in the order the button turns through them. */
+const SHOWS_ORDERS = ['followed', 'latest', 'name'] as const
+
 function PodcastHome() {
   const t = useT()
   const lib = usePodcastStore((s) => s.lib)
@@ -329,18 +332,29 @@ function PodcastHome() {
 
       <LatestEpisodes />
 
-      <p className="jx-label">{t('podcasts.shows')}</p>
-      {/* How the shows are listed (James, 2026-12-06: "a way to reorder it, for
-          example by name or latest episode date"). Pinned stay on top. */}
-      {lib.shows.length > 1 && (
-        <div className="jx-pod-orders jx-pod-shows-order" data-swipe-x="row" role="group" aria-label={t('podcasts.shows_order')}>
-          {(['followed', 'latest', 'name'] as const).map((o) => (
-            <button key={o} type="button" className={`jx-chip${showsOrder === o ? ' on' : ''}`} aria-pressed={showsOrder === o} onClick={() => { setSetting('podcastShowsOrder', o); haptic('tap') }}>
-              {t(`podcasts.shows_order_${o}`)}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* The heading, and one button beside it that turns through how the
+          shows are listed (James, 2026-12-06: "just use one button on the same
+          line as shows, which rotates between them"). Pinned stay on top. */}
+      <div className="jx-pod-suggest-head jx-pod-shows-head">
+        <p className="jx-label">{t('podcasts.shows')}</p>
+        {lib.shows.length > 1 && (
+          <button
+            type="button"
+            className="jx-link jx-pod-shows-order"
+            aria-label={`${t('podcasts.shows_order')}: ${t(`podcasts.shows_order_${showsOrder}`)}`}
+            onClick={() => {
+              const next = SHOWS_ORDERS[(SHOWS_ORDERS.indexOf(showsOrder) + 1) % SHOWS_ORDERS.length]
+              setSetting('podcastShowsOrder', next)
+              haptic('tap')
+            }}
+          >
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M6 3v14M3 14l3 3 3-3M14 17V3M11 6l3-3 3 3" />
+            </svg>
+            {t(`podcasts.shows_order_${showsOrder}`)}
+          </button>
+        )}
+      </div>
       {lib.shows.length === 0 ? (
         <div className="jx-card jx-pod-empty">
           <p>{t('podcasts.empty')}</p>
