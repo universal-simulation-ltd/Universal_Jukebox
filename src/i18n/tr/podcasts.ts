@@ -22,6 +22,12 @@ const podcasts: Draft['podcasts'] = {
   'find_shows': 'Programlar', // the switch on the Find page: search for shows
   'find_episodes': 'Bölümler', // the switch on the Find page: search episodes of any show
   'find_episodes_heading': 'Bölüm bul', // the Find page's heading while searching episodes
+  'search_everything': 'Podcast ve bölüm ara', // the Podcasts page's search box, pulled down twice
+  'search_your_shows': 'Programların', // search results: shows you follow
+  'search_your_episodes': 'Bölümlerin', // search results: episodes of shows you follow
+  'search_all_episodes': 'Tüm podcast’lerden bölümler', // search results: episodes of any show, from Apple
+  'search_more_shows': 'Takip edilecek programlar', // search results: shows you don't follow yet
+  'search_nothing': '“{query}” için sonuç yok.', // search results: nothing anywhere
   'episode_search_placeholder': 'Bir konuk, bir isim, bir konu', // placeholder for the episode search
   'episode_search_label': 'Tüm podcast’lerde bölüm ara', // the episode search box, for screen readers
   'alert_me': '“{term}” için haber ver', // button: get a notification when a new episode mentions these words

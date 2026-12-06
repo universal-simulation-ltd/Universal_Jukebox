@@ -22,6 +22,12 @@ const podcasts: Draft['podcasts'] = {
   'find_shows': 'Programas', // the switch on the Find page: search for shows
   'find_episodes': 'Episodios', // the switch on the Find page: search episodes of any show
   'find_episodes_heading': 'Buscar episodios', // the Find page's heading while searching episodes
+  'search_everything': 'Buscar podcasts y episodios', // the Podcasts page's search box, pulled down twice
+  'search_your_shows': 'Tus programas', // search results: shows you follow
+  'search_your_episodes': 'Tus episodios', // search results: episodes of shows you follow
+  'search_all_episodes': 'Episodios de todos los podcasts', // search results: episodes of any show, from Apple
+  'search_more_shows': 'Programas para seguir', // search results: shows you don't follow yet
+  'search_nothing': 'No se encontró nada para «{query}».', // search results: nothing anywhere
   'episode_search_placeholder': 'Un invitado, un nombre, un tema', // placeholder for the episode search
   'episode_search_label': 'Buscar episodios de cualquier podcast', // the episode search box, for screen readers
   'alert_me': 'Avisarme de “{term}”', // button: get a notification when a new episode mentions these words

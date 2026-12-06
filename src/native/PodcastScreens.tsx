@@ -263,6 +263,17 @@ function PodcastHome() {
   // the top"). The pull that refreshed is gone: the ↻ by the heading does it.
   const [drawer, setDrawer] = useState(false)
   const openDrawer = () => { setDrawer(true); markTipSeen('podcastPull') }
+  // A second pull brings up a search box over them, for everything: your
+  // shows, Apple's, and episodes of any show (`GlobalResults`).
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
+  const q = query.trim()
+  const closeSearch = () => {
+    setQuery('')
+    setSearchOpen(false)
+    searchInput.current?.blur()
+  }
   const pin = usePodcastStore((s) => s.pin)
   const [options, setOptions] = useState<FollowedShow | null>(null)
   const undo = useUndo<{ lib: PodcastLibrary; text: string }>((x) => restore(x.lib))
@@ -308,7 +319,20 @@ function PodcastHome() {
       </div>
 
       <PullHint drawerShown={drawer} onOpen={openDrawer} tip="podcastPull" text={t('podcasts.pull_hint')} />
-      <PullDrawer shown={drawer} onOpen={openDrawer} onScrolledAway={() => setDrawer(false)}>
+      <PullDrawer
+        shown={drawer || q !== ''}
+        onOpen={openDrawer}
+        onScrolledAway={q ? undefined : () => { setDrawer(false); setSearchOpen(false) }}
+        onPullAgain={() => {
+          setSearchOpen(true)
+          searchInput.current?.focus({ preventScroll: true })
+        }}
+      >
+      {/* The keyboard's search key puts the keyboard away: the results are
+          already there, Apple's a moment after typing stops. */}
+      <div className={`jx-pod-gsearch${searchOpen || q ? ' on' : ''}`} onKeyDown={(e) => { if (e.key === 'Enter') searchInput.current?.blur() }}>
+        <SearchBox input={searchInput} query={query} setQuery={setQuery} label={t('podcasts.search_everything')} onClose={closeSearch} />
+      </div>
       <ul className="jx-list">
         <li>
           <button type="button" className="jx-row" onClick={() => navigate({ view: 'podcasts', pod: 'upnext' })}>
@@ -335,6 +359,7 @@ function PodcastHome() {
       </ul>
       </PullDrawer>
 
+      {q ? <GlobalResults query={q} /> : <>
       <LatestEpisodes />
 
       {/* The heading, and one button beside it for how the shows are listed
@@ -426,6 +451,7 @@ function PodcastHome() {
       {/* Below the shows followed (James, 2026-12-05: "place it below their
           podcasts not above"), and hidden for good from its own button. */}
       {!hideSuggestions && <Suggestions onHide={() => { setSetting('podcastHideSuggestions', true); hidden.deleted(true) }} />}
+      </>}
       {undo.item && <UndoToast text={undo.item.text} onUndo={() => void undo.undo()} />}
       {hidden.item && <UndoToast text={t('podcasts.suggested_hidden')} onUndo={() => void hidden.undo()} />}
       {options && (
@@ -865,13 +891,188 @@ function EpisodeSheet({ ep, onClose }: { ep: EpisodeRef & { notes?: string }; on
   )
 }
 
+/**
+ * Everything a search on the Podcasts page finds (James, 2026-12-06: "swipe
+ * down again, show a search ... it searches yours, but it also searches
+ * podcasts to find and people who might be featured in a podcast episode").
+ * Your own shows and their episodes as you type; then, a moment after typing
+ * stops, Apple's directory for shows to follow and for episodes of any show
+ * that mention the words (a guest's name, say), with an alert for them.
+ */
+function GlobalResults({ query }: { query: string }) {
+  const t = useT()
+  const lib = usePodcastStore((s) => s.lib)
+  const feeds = usePodcastStore((s) => s.feeds)
+  const search = usePodcastStore((s) => s.search)
+  const followFeed = usePodcastStore((s) => s.followFeed)
+  const alerts = useSettingsStore((s) => s.podcastAlerts)
+  const alertUndo = useUndo<PodcastAlert[]>((before) => restoreAlerts(before))
+  const [adding, setAdding] = useState<Record<string, boolean>>({})
+  const [message, setMessage] = useState<string | null>(null)
+  const [remote, setRemote] = useState<{ q: string; shows: FoundShow[] | null; episodes: FoundEpisode[] | null } | null>(null)
+  const q = fold(query)
+
+  const shows = useMemo(() => lib.shows.filter((s) => fold(`${s.title} ${s.author ?? ''}`).includes(q)), [lib.shows, q])
+  const episodes = useMemo(() => {
+    const found: (EpisodeRef & { notes?: string })[] = []
+    for (const f of Object.values(feeds)) {
+      if (!isFollowing(lib, f.feedUrl)) continue
+      for (const ep of f.episodes) if (fold(ep.title).includes(q) || fold(ep.notes ?? '').includes(q)) found.push({ ...refOf(ep, f.show), notes: ep.notes })
+    }
+    return found.sort((a, b) => (b.published ?? 0) - (a.published ?? 0))
+  }, [feeds, lib, q])
+
+  // Apple, once typing has stopped for a moment; an answer to an older
+  // search is dropped.
+  useEffect(() => {
+    if (query.length < 2) return
+    let live = true
+    const timer = window.setTimeout(() => {
+      void Promise.allSettled([search(query), getJson(appleEpisodeSearchUrl(query, countryOf(navigator.language))).then(parseAppleEpisodes)]).then(([s, e]) => {
+        if (!live) return
+        setRemote({ q: query, shows: s.status === 'fulfilled' ? s.value : null, episodes: e.status === 'fulfilled' ? e.value : null })
+      })
+    }, 600)
+    return () => {
+      live = false
+      window.clearTimeout(timer)
+    }
+  }, [query, search])
+
+  const fresh = remote?.q === query ? remote : null
+  // Apple's copy of an episode already listed as yours is left out. Apple
+  // may give the feed a different address, so the title and show count too.
+  const mine = new Set(episodes.flatMap((e) => [e.id, fold(`${e.title}\n${e.showTitle}`)]))
+  const moreShows = (fresh?.shows ?? []).filter((r) => !isFollowing(lib, r.feedUrl) && !lib.shows.some((s) => fold(s.title) === fold(r.title)))
+  const anywhere = (fresh?.episodes ?? []).filter((e) => !isFollowing(lib, e.feedUrl) && !mine.has(refOfFound(e).id) && !mine.has(fold(`${e.title}\n${e.show}`)))
+  const waiting = query.length >= 2 && !fresh
+  const failed = fresh && !fresh.shows && !fresh.episodes
+
+  const add = async (r: FoundShow) => {
+    setAdding((a) => ({ ...a, [r.feedUrl]: true }))
+    const problem = await followFeed(r.feedUrl, r)
+    setAdding((a) => {
+      const next = { ...a }
+      delete next[r.feedUrl]
+      return next
+    })
+    setMessage(problem ? problemText(t, problem) : t('podcasts.followed', { title: r.title }))
+    if (!problem) haptic('tap')
+  }
+
+  const alertOn = alerts.find((a) => a.term.toLowerCase() === query.toLowerCase())
+  const toggleAlert = async () => {
+    if (alertOn) return alertUndo.deleted(removeAlert(alertOn.term))
+    const ok = await addAlert(query, (fresh?.episodes ?? []).map((e) => e.trackId))
+    haptic('tap')
+    if (!ok) setMessage(t('podcasts.alert_no_permission'))
+  }
+
+  const nothing = !waiting && !shows.length && !episodes.length && !moreShows.length && !anywhere.length
+  return (
+    // Each part shows its first five, the rest folded under its end, so all
+    // four are in reach; the Find page (+) has more shows.
+    <div className="jx-pod-global">
+      {message && <p className="jx-card" role="status">{message}</p>}
+      {shows.length > 0 && (
+        <>
+          <p className="jx-label">{t('podcasts.search_your_shows')}</p>
+          <ul className="jx-list">
+            {shows.map((show) => (
+              <li key={show.id}>
+                <button type="button" className="jx-row" onClick={() => navigate({ view: 'podcasts', pod: 'show', showId: show.id })}>
+                  <Art src={show.artwork} className="jx-thumb" />
+                  <span>
+                    <b>{show.title}</b>
+                    <small>{show.author}</small>
+                  </span>
+                  <span className="jx-chev" aria-hidden>›</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {episodes.length > 0 && (
+        <>
+          <p className="jx-label">{t('podcasts.search_your_episodes')}</p>
+          <EpisodeList showShow episodes={episodes} first={5} />
+        </>
+      )}
+      {moreShows.length > 0 && (
+        <>
+          <p className="jx-label">{t('podcasts.search_more_shows')}</p>
+          <FoundShowRows results={moreShows.slice(0, 5)} adding={adding} onAdd={(r) => void add(r)} />
+        </>
+      )}
+      {(anywhere.length > 0 || (fresh?.episodes && alertsSupported())) && (
+        <>
+          <p className="jx-label">{t('podcasts.search_all_episodes')}</p>
+          {alertsSupported() && fresh?.episodes && (
+            <button type="button" className={`jx-btn${alertOn ? ' on' : ''}`} onClick={() => void toggleAlert()} aria-pressed={!!alertOn}>
+              <IconBell /> {t(alertOn ? 'podcasts.alert_set' : 'podcasts.alert_me', { term: query })}
+            </button>
+          )}
+          {anywhere.length > 0 && <EpisodeList showShow episodes={anywhere.map(refOfFound)} first={5} />}
+        </>
+      )}
+      {waiting && <p className="jx-fine" aria-live="polite">{t('podcasts.searching')}</p>}
+      {failed && <p className="jx-fine" role="status">{t('podcasts.search_failed')}</p>}
+      {nothing && !failed && <p className="jx-empty">{t('podcasts.search_nothing', { query })}</p>}
+      {alertUndo.item && <UndoToast text={t('podcasts.alert_removed')} onUndo={() => void alertUndo.undo()} />}
+    </div>
+  )
+}
+
+/** Shows found in Apple's directory: tap one to look round it, followed or
+ *  not, or follow it from the button beside it. */
+function FoundShowRows({ results, adding, onAdd }: { results: FoundShow[]; adding: Record<string, boolean>; onAdd(show: FoundShow): void }) {
+  const t = useT()
+  const lib = usePodcastStore((s) => s.lib)
+  const explore = usePodcastStore((s) => s.explore)
+  return (
+    <ul className="jx-list">
+      {results.map((r) => {
+        const on = isFollowing(lib, r.feedUrl)
+        return (
+          <li key={r.feedUrl}>
+            <div className="jx-pod-ep">
+              <button
+                type="button"
+                className="jx-row"
+                // Opens the show's page to look round, followed or not;
+                // the Follow button beside it (or on the page) follows it.
+                onClick={() => navigate({ view: 'podcasts', pod: 'show', showId: explore(r.feedUrl, { title: r.title, author: r.author, artwork: r.artwork }) })}
+              >
+                <Art src={r.artwork} className="jx-thumb" />
+                <span>
+                  <b>{r.title}</b>
+                  <small>{[r.author, r.genre].filter(Boolean).join(' · ')}</small>
+                </span>
+              </button>
+              <button
+                type="button"
+                className={`jx-pod-follow${on ? ' on' : ''}`}
+                disabled={on || !!adding[r.feedUrl]}
+                onClick={() => onAdd(r)}
+                aria-label={on ? t('podcasts.following') : t('podcasts.follow_named', { title: r.title })}
+              >
+                {on ? t('podcasts.following') : adding[r.feedUrl] ? '…' : t('podcasts.follow')}
+              </button>
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 // ── Find ─────────────────────────────────────────────────────────────────────
 
 function FindScreen() {
   const t = useT()
   const search = usePodcastStore((s) => s.search)
   const followFeed = usePodcastStore((s) => s.followFeed)
-  const explore = usePodcastStore((s) => s.explore)
   const importOpml = usePodcastStore((s) => s.importOpml)
   const exportOpml = usePodcastStore((s) => s.exportOpml)
   const lib = usePodcastStore((s) => s.lib)
@@ -1065,41 +1266,7 @@ function FindScreen() {
         </>
       )}
       {mode === 'shows' && results && results.length === 0 && <p className="jx-empty">{t('podcasts.no_results', { query: query.trim() })}</p>}
-      {mode === 'shows' && results && results.length > 0 && (
-        <ul className="jx-list">
-          {results.map((r) => {
-            const on = isFollowing(lib, r.feedUrl)
-            return (
-              <li key={r.feedUrl}>
-                <div className="jx-pod-ep">
-                  <button
-                    type="button"
-                    className="jx-row"
-                    // Opens the show's page to look round, followed or not;
-                    // the Follow button beside it (or on the page) follows it.
-                    onClick={() => navigate({ view: 'podcasts', pod: 'show', showId: explore(r.feedUrl, { title: r.title, author: r.author, artwork: r.artwork }) })}
-                  >
-                    <Art src={r.artwork} className="jx-thumb" />
-                    <span>
-                      <b>{r.title}</b>
-                      <small>{[r.author, r.genre].filter(Boolean).join(' · ')}</small>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`jx-pod-follow${on ? ' on' : ''}`}
-                    disabled={on || !!adding[r.feedUrl]}
-                    onClick={() => void add(r.feedUrl, r)}
-                    aria-label={on ? t('podcasts.following') : t('podcasts.follow_named', { title: r.title })}
-                  >
-                    {on ? t('podcasts.following') : adding[r.feedUrl] ? '…' : t('podcasts.follow')}
-                  </button>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      {mode === 'shows' && results && results.length > 0 && <FoundShowRows results={results} adding={adding} onAdd={(r) => void add(r.feedUrl, r)} />}
       {mode === 'shows' && (<>
       <p className="jx-label">{t('podcasts.opml_title')}</p>
       <p className="jx-sub">{t('podcasts.opml_note')}</p>

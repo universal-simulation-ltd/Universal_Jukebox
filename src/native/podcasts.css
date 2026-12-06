@@ -219,3 +219,10 @@ button.jx-pod-suggest-follow:disabled { opacity: 1; }
 .jx-pod-shows-head { padding-right: 0; }
 .jx-pod-shows-order { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; }
 .jx-pod-shows-order svg { width: 15px; height: 15px; }
+
+/* The Podcasts page's search box: hidden in the drawer until a second pull
+   (PodcastHome). Kept in the page, not unmounted, so the pull's own release
+   can focus it and bring the keyboard up on iOS. */
+.jx-pod-gsearch { max-height: 0; opacity: 0; overflow: hidden; margin-bottom: -12px; transition: max-height .24s cubic-bezier(.2,.8,.2,1), opacity .2s ease-out, margin-bottom .24s; }
+.jx-pod-gsearch.on { max-height: 64px; opacity: 1; margin-bottom: 0; }
+.jx-pod-global { display: flex; flex-direction: column; gap: 10px; }

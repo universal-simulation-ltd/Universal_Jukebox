@@ -21,6 +21,12 @@ export default {
   'find_shows': 'Shows', // the switch on the Find page: search for shows
   'find_episodes': 'Episodes', // the switch on the Find page: search episodes of any show
   'find_episodes_heading': 'Find episodes', // the Find page's heading while searching episodes
+  'search_everything': 'Search podcasts and episodes', // the Podcasts page's search box, pulled down twice
+  'search_your_shows': 'Your shows', // search results: shows you follow
+  'search_your_episodes': 'Your episodes', // search results: episodes of shows you follow
+  'search_all_episodes': 'Episodes from all podcasts', // search results: episodes of any show, from Apple
+  'search_more_shows': 'Shows to follow', // search results: shows you don't follow yet
+  'search_nothing': 'Nothing found for “{query}”.', // search results: nothing anywhere
   'episode_search_placeholder': 'A guest, a name, a topic', // placeholder for the episode search
   'episode_search_label': 'Search episodes of any podcast', // the episode search box, for screen readers
   'alert_me': 'Alert me about “{term}”', // button: get a notification when a new episode mentions these words

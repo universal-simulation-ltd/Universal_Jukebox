@@ -22,6 +22,12 @@ const podcasts: Draft['podcasts'] = {
   'find_shows': 'Shows', // the switch on the Find page: search for shows
   'find_episodes': 'Folgen', // the switch on the Find page: search episodes of any show
   'find_episodes_heading': 'Folgen finden', // the Find page's heading while searching episodes
+  'search_everything': 'Podcasts und Folgen suchen', // the Podcasts page's search box, pulled down twice
+  'search_your_shows': 'Deine Sendungen', // search results: shows you follow
+  'search_your_episodes': 'Deine Folgen', // search results: episodes of shows you follow
+  'search_all_episodes': 'Folgen aus allen Podcasts', // search results: episodes of any show, from Apple
+  'search_more_shows': 'Sendungen zum Folgen', // search results: shows you don't follow yet
+  'search_nothing': 'Nichts gefunden für „{query}“.', // search results: nothing anywhere
   'episode_search_placeholder': 'Ein Gast, ein Name, ein Thema', // placeholder for the episode search
   'episode_search_label': 'Folgen aller Podcasts durchsuchen', // the episode search box, for screen readers
   'alert_me': 'Benachrichtigen bei „{term}“', // button: get a notification when a new episode mentions these words
