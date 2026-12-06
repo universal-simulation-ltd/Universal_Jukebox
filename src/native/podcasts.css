@@ -227,3 +227,6 @@ button.jx-pod-suggest-follow:disabled { opacity: 1; }
 }
 .jx-pod-orders::-webkit-scrollbar { display: none; }
 .jx-pod-orders .jx-chip { flex: none; }
+
+/* The shows' order: the same chips, under the Shows heading. */
+.jx-pod-shows-order { margin: 4px -16px 6px; }

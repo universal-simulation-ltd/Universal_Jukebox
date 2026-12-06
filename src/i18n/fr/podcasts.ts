@@ -18,6 +18,10 @@ const podcasts: Draft['podcasts'] = {
   'order_random': 'Au hasard', // chip: episodes in a shuffled order
   'hide_short': 'Masquer les courts', // chip: leave out episodes much shorter than the show usually is
   'all_played': 'Tout est écouté', // shown when Unplayed is chosen and every episode has been played
+  'shows_order': 'Ordre des émissions', // the chips choosing how the Podcasts page lists followed shows
+  'shows_order_followed': 'Suivies', // chip: shows in the order they were followed
+  'shows_order_latest': 'Dernier épisode', // chip: show with the newest episode first
+  'shows_order_name': 'A–Z', // chip: shows by name
   'about_show': 'À propos de ce podcast',
   'hide_about': 'Masquer la présentation',
   'open_show': 'Ouvrir {title}', // the podcast player's record: opens the show's page

@@ -260,6 +260,7 @@ function PodcastHome() {
   const [options, setOptions] = useState<FollowedShow | null>(null)
   const undo = useUndo<{ lib: PodcastLibrary; text: string }>((x) => restore(x.lib))
   const hideSuggestions = useSettingsStore((s) => s.podcastHideSuggestions)
+  const showsOrder = useSettingsStore((s) => s.podcastShowsOrder)
   const setSetting = useSettingsStore((s) => s.set)
   const hidden = useUndo<boolean>(() => setSetting('podcastHideSuggestions', false))
   const sel = useHoldSelect(lib.shows.map((s) => s.id), { back: false })
@@ -329,6 +330,17 @@ function PodcastHome() {
       <LatestEpisodes />
 
       <p className="jx-label">{t('podcasts.shows')}</p>
+      {/* How the shows are listed (James, 2026-12-06: "a way to reorder it, for
+          example by name or latest episode date"). Pinned stay on top. */}
+      {lib.shows.length > 1 && (
+        <div className="jx-pod-orders jx-pod-shows-order" data-swipe-x="row" role="group" aria-label={t('podcasts.shows_order')}>
+          {(['followed', 'latest', 'name'] as const).map((o) => (
+            <button key={o} type="button" className={`jx-chip${showsOrder === o ? ' on' : ''}`} aria-pressed={showsOrder === o} onClick={() => { setSetting('podcastShowsOrder', o); haptic('tap') }}>
+              {t(`podcasts.shows_order_${o}`)}
+            </button>
+          ))}
+        </div>
+      )}
       {lib.shows.length === 0 ? (
         <div className="jx-card jx-pod-empty">
           <p>{t('podcasts.empty')}</p>
@@ -346,7 +358,7 @@ function PodcastHome() {
           )}
           <SwipeGroup>
             <ul className="jx-list">
-              {shownOrder(lib.shows).map((show) => {
+              {shownOrder(lib.shows, showsOrder, (show) => episodesOf(show)[0]?.published).map((show) => {
                 const eps = episodesOf(show)
                 const fresh = newCount(lib, show, eps)
                 const latest = eps[0]?.published

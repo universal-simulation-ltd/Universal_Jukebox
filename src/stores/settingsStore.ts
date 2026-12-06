@@ -1,3 +1,4 @@
+import type { ShowsOrder } from '../lib/podcasts/library'
 import { DEFAULT_ERAS, sanitiseEras, type DeckEras } from '../lib/decks'
 import { hiddenLast, normaliseHidden, normaliseOrder, PHONE_TABS } from '../lib/tabs'
 import { barsPocketPlayer } from '../lib/nativeFile'
@@ -472,6 +473,8 @@ export interface Settings {
    * five or 10 minutes"). Worded as hiding, so it starts off (the suite's rule).
    */
   podcastHideShort: boolean
+  /** How the Podcasts page lists the shows (pinned always first). */
+  podcastShowsOrder: ShowsOrder
 }
 
 /** A show page's episode order. */
@@ -561,6 +564,7 @@ export const DEFAULTS: Settings = {
   podcastHideSuggestions: false,
   podcastOrder: {},
   podcastHideShort: false,
+  podcastShowsOrder: 'followed',
 }
 
 /** The longest fade either control offers. Also the clamp used when reading. */
@@ -966,6 +970,7 @@ function readStored(given?: Record<string, unknown>): Settings {
     podcastHideSuggestions: (stored as { podcastHideSuggestions?: unknown }).podcastHideSuggestions === true,
     podcastOrder: sanitisePodcastOrder((stored as { podcastOrder?: unknown }).podcastOrder),
     podcastHideShort: (stored as { podcastHideShort?: unknown }).podcastHideShort === true,
+    podcastShowsOrder: ((o) => (o === 'latest' || o === 'name' ? o : 'followed'))((stored as { podcastShowsOrder?: unknown }).podcastShowsOrder),
   }
 }
 
@@ -1208,6 +1213,7 @@ export function settingsBlob(state: Settings): Settings {
     podcastHideSuggestions: state.podcastHideSuggestions,
     podcastOrder: state.podcastOrder,
     podcastHideShort: state.podcastHideShort,
+    podcastShowsOrder: state.podcastShowsOrder,
   }
 }
 

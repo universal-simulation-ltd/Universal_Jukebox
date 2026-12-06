@@ -10,6 +10,8 @@
 // `podcasts/downloads.ts`), and the speed and auto-download settings (Tune
 // this app, `settingsStore`).
 
+import { compareNameNumeric } from '../collate'
+
 export const LIBRARY_VERSION = 1
 export const LIBRARY_KEY = 'jukebox:podcasts:v1'
 
@@ -184,9 +186,19 @@ export function setPinned(lib: PodcastLibrary, feedUrl: string, pinned: boolean,
   return touch({ ...lib, shows }, now)
 }
 
-/** The shows as the list shows them: pinned first, each group in its own order. */
-export function shownOrder(shows: readonly FollowedShow[]): FollowedShow[] {
-  return [...shows.filter((s) => s.pinned), ...shows.filter((s) => !s.pinned)]
+/** How the Podcasts page lists the shows (James, 2026-12-06: "by name or latest episode date"). */
+export type ShowsOrder = 'followed' | 'latest' | 'name'
+
+/**
+ * The shows as the list shows them: pinned first, each group in `order` —
+ * as followed, newest episode first (`latestOf`, epoch ms; none last), or by
+ * name (a leading "The" ignored, numbers as numbers).
+ */
+export function shownOrder(shows: readonly FollowedShow[], order: ShowsOrder = 'followed', latestOf?: (show: FollowedShow) => number | undefined): FollowedShow[] {
+  const sorted = [...shows]
+  if (order === 'name') sorted.sort((x, y) => compareNameNumeric(x.title, y.title))
+  else if (order === 'latest' && latestOf) sorted.sort((x, y) => (latestOf(y) ?? 0) - (latestOf(x) ?? 0))
+  return [...sorted.filter((s) => s.pinned), ...sorted.filter((s) => !s.pinned)]
 }
 
 /** Stop following these shows. Where someone was in their episodes, and Up Next, stay. */

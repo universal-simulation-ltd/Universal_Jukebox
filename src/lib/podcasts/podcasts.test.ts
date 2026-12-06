@@ -469,3 +469,18 @@ describe('short episodes', () => {
     expect(shortUnder([{ durationSec: 60 }, { durationSec: 3600 }])).toBeNull()
   })
 })
+
+describe('shows order', () => {
+  it('sorts by name or newest episode, pinned first', async () => {
+    const { shownOrder } = await import('./library')
+    const shows = [
+      { id: 'b', feedUrl: 'b', title: 'The Zed Show', followedAt: 1 },
+      { id: 'a', feedUrl: 'a', title: 'Alpha', followedAt: 2 },
+      { id: 'c', feedUrl: 'c', title: 'Mid', followedAt: 3, pinned: true },
+    ]
+    const latest: Record<string, number> = { a: 10, b: 30 }
+    expect(shownOrder(shows).map((s) => s.id)).toEqual(['c', 'b', 'a'])
+    expect(shownOrder(shows, 'name').map((s) => s.id)).toEqual(['c', 'a', 'b'])
+    expect(shownOrder(shows, 'latest', (s) => latest[s.id]).map((s) => s.id)).toEqual(['c', 'b', 'a'])
+  })
+})
