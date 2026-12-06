@@ -19,6 +19,22 @@ const podcasts: Draft['podcasts'] = {
   'hide_short': 'Nascondi brevi', // chip: leave out episodes much shorter than the show usually is
   'all_played': 'Tutto ascoltato', // shown when Unplayed is chosen and every episode has been played
   'no_episode_match': 'Nessun episodio corrisponde.', // a search inside a show found no episode
+  'find_shows': 'Programmi', // the switch on the Find page: search for shows
+  'find_episodes': 'Episodi', // the switch on the Find page: search episodes of any show
+  'find_episodes_heading': 'Trova episodi', // the Find page's heading while searching episodes
+  'episode_search_placeholder': 'Un ospite, un nome, un argomento', // placeholder for the episode search
+  'episode_search_label': 'Cerca episodi di qualsiasi podcast', // the episode search box, for screen readers
+  'alert_me': 'Avvisami per “{term}”', // button: get a notification when a new episode mentions these words
+  'alert_set': 'Avviso attivo per “{term}”', // button state: the alert exists; a tap removes it
+  'alerts': 'Avvisi', // heading over the saved alerts
+  'alerts_note': 'Controllato qualche volta al giorno, quando l’iPhone lo consente.', // how often alerts are checked
+  'alert_new_one': 'Nuovo episodio: {term}', // notification title, one new episode
+  'alert_new_other': '{count} nuovi episodi: {term}', // notification title, several new episodes
+  'alert_no_permission': 'Le notifiche di Jukebox sono disattivate. Attivale nell’app Impostazioni.', // notifications are refused in iOS Settings
+  'alert_removed': 'Avviso rimosso', // toast after removing an alert, with Undo
+  'alert_since': 'Dal {date}', // under an alert: when it was set
+  'remove_alert_named': 'Rimuovi l’avviso per {term}', // swipe action, for screen readers
+  'no_episode_results': 'Nessun episodio trovato per “{query}”.', // an episode search found nothing
   'shows_order': 'Ordine dei programmi', // the chips choosing how the Podcasts page lists followed shows
   'shows_order_followed': 'Seguiti', // chip: shows in the order they were followed
   'shows_order_latest': 'Ultimo episodio', // chip: show with the newest episode first

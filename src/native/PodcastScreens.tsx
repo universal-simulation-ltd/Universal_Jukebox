@@ -38,11 +38,14 @@ import { PodcastDeck } from '../components/Deck'
 import { rgba, useArtColour } from '../lib/sleeveColour'
 import { chapterAt, chaptersFromNotes, linkTimes, parseJsonChapters, type Chapter } from '../lib/podcasts/chapters'
 import { getJson } from '../lib/podcasts/net'
+import { appleEpisodeSearchUrl, parseAppleEpisodes, refOfFound, type FoundEpisode } from '../lib/podcasts/episodeSearch'
+import { addAlert, alertsSupported, removeAlert, restoreAlerts, useFindRequest } from '../lib/podcasts/alerts'
+import type { PodcastAlert } from '../stores/settingsStore'
 import { artSrc, initArtCache, useArt } from '../lib/podcasts/artCache'
 import { useRevealWhenOpened } from '../lib/revealAboveBars'
 import { VinylRecordFace } from '../components/decks/VinylRecord'
 import { fallbackHue } from '../lib/art'
-import { IconShuffle, IconBack15, IconDownload, IconDownloaded, IconForward30, IconGrip, IconMore, IconPause, IconPlay, IconPlus, IconPodcast, IconQueue, IconSearch } from './icons'
+import { IconBell, IconShuffle, IconBack15, IconDownload, IconDownloaded, IconForward30, IconGrip, IconMore, IconPause, IconPlay, IconPlus, IconPodcast, IconQueue, IconSearch } from './icons'
 import './podcasts.css'
 
 type T = ReturnType<typeof useT>
@@ -878,7 +881,15 @@ function FindScreen() {
   const [message, setMessage] = useState<string | null>(null)
   const [adding, setAdding] = useState<Record<string, boolean>>({})
   const input = useRef<HTMLInputElement>(null)
-  const isUrl = looksLikeFeedUrl(query)
+  // Shows, or episodes of any show (James, 2026-12-06: "search podcasts that
+  // I don't follow for episodes with, say, a particular actor").
+  const [mode, setMode] = useState<'shows' | 'episodes'>('shows')
+  const [episodes, setEpisodes] = useState<FoundEpisode[] | null>(null)
+  const [searched, setSearched] = useState('')
+  const alerts = useSettingsStore((s) => s.podcastAlerts)
+  const canAlert = alertsSupported()
+  const alertUndo = useUndo<PodcastAlert[]>((before) => restoreAlerts(before))
+  const isUrl = mode === 'shows' && looksLikeFeedUrl(query)
 
   const add = async (feedUrl: string, hint?: Partial<Pick<FoundShow, 'title' | 'author' | 'artwork'>>) => {
     setAdding((a) => ({ ...a, [feedUrl]: true }))
@@ -892,21 +903,46 @@ function FindScreen() {
     if (!problem) haptic('tap')
   }
 
-  const submit = async () => {
-    const q = query.trim()
+  const submit = async (term = query, as = mode) => {
+    const q = term.trim()
     if (!q) return
     input.current?.blur()
     setMessage(null)
-    if (isUrl) return void add(normaliseFeedUrl(q))
+    if (as === 'shows' && looksLikeFeedUrl(q)) return void add(normaliseFeedUrl(q))
     setBusy(true)
     try {
-      setResults(await search(q))
+      if (as === 'episodes') {
+        setEpisodes(parseAppleEpisodes(await getJson(appleEpisodeSearchUrl(q, countryOf(navigator.language)))))
+        setSearched(q)
+      } else setResults(await search(q))
     } catch {
-      setResults(null)
+      if (as === 'episodes') setEpisodes(null)
+      else setResults(null)
       setMessage(t('podcasts.search_failed'))
     } finally {
       setBusy(false)
     }
+  }
+
+  // A tapped alert notification: its results, here.
+  const request = useFindRequest((r) => r.n)
+  useEffect(() => {
+    const term = useFindRequest.getState().term
+    if (!term) return
+    setMode('episodes')
+    setQuery(term)
+    void submit(term, 'episodes')
+  }, [request]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const alertOn = alerts.find((a) => a.term.toLowerCase() === searched.toLowerCase())
+  const toggleAlert = async () => {
+    if (alertOn) {
+      alertUndo.deleted(removeAlert(alertOn.term))
+      return
+    }
+    const ok = await addAlert(searched, (episodes ?? []).map((e) => e.trackId))
+    haptic('tap')
+    if (!ok) setMessage(t('podcasts.alert_no_permission'))
   }
 
   const fromFile = async (text: string) => {
@@ -945,7 +981,21 @@ function FindScreen() {
 
   return (
     <div className="jx-page">
-      <h1 className="jx-h1">{t('podcasts.find')}</h1>
+      <h1 className="jx-h1">{t(mode === 'episodes' ? 'podcasts.find_episodes_heading' : 'podcasts.find')}</h1>
+      <div className="jx-found jx-found-two" role="tablist" aria-label={t('podcasts.find')}>
+        {(['shows', 'episodes'] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="tab"
+            aria-selected={mode === m}
+            className={`jx-found-tab${mode === m ? ' on' : ''}`}
+            onClick={() => { setMode(m); setMessage(null) }}
+          >
+            {t(m === 'shows' ? 'podcasts.find_shows' : 'podcasts.find_episodes')}
+          </button>
+        ))}
+      </div>
       <form
         className="jx-search"
         role="search"
@@ -964,8 +1014,8 @@ function FindScreen() {
           spellCheck={false}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('podcasts.search_placeholder')}
-          aria-label={t('podcasts.search_label')}
+          placeholder={t(mode === 'episodes' ? 'podcasts.episode_search_placeholder' : 'podcasts.search_placeholder')}
+          aria-label={t(mode === 'episodes' ? 'podcasts.episode_search_label' : 'podcasts.search_label')}
         />
       </form>
       {query.trim() && (
@@ -975,8 +1025,47 @@ function FindScreen() {
       )}
       <p className="jx-fine">{t('podcasts.search_note')}</p>
       {message && <p className="jx-card" role="status">{message}</p>}
-      {results && results.length === 0 && <p className="jx-empty">{t('podcasts.no_results', { query: query.trim() })}</p>}
-      {results && results.length > 0 && (
+      {mode === 'episodes' && (
+        <>
+          {episodes && canAlert && searched && (
+            <button type="button" className={`jx-btn${alertOn ? ' on' : ''}`} onClick={() => void toggleAlert()} aria-pressed={!!alertOn}>
+              <IconBell /> {t(alertOn ? 'podcasts.alert_set' : 'podcasts.alert_me', { term: searched })}
+            </button>
+          )}
+          {episodes && episodes.length === 0 && <p className="jx-empty">{t('podcasts.no_episode_results', { query: searched })}</p>}
+          {episodes && episodes.length > 0 && <EpisodeList showShow episodes={episodes.map(refOfFound)} />}
+          {canAlert && alerts.length > 0 && (
+            <>
+              <p className="jx-label">{t('podcasts.alerts')}</p>
+              <p className="jx-fine">{t('podcasts.alerts_note')}</p>
+              <SwipeGroup>
+                <ul className="jx-list">
+                  {alerts.map((a) => (
+                    <li key={a.term}>
+                      <SwipeRow
+                        id={a.term}
+                        frontClassName="jx-pod-front"
+                        right={{ text: t('common.remove'), label: t('podcasts.remove_alert_named', { term: a.term }), tone: 'danger', onAction: () => alertUndo.deleted(removeAlert(a.term)) }}
+                      >
+                        <button type="button" className="jx-row" onClick={() => { setQuery(a.term); void submit(a.term, 'episodes') }}>
+                          <span className="jx-pod-icon" aria-hidden><IconBell /></span>
+                          <span>
+                            <b>{a.term}</b>
+                            <small>{t('podcasts.alert_since', { date: dateText(t, a.at) })}</small>
+                          </span>
+                        </button>
+                      </SwipeRow>
+                    </li>
+                  ))}
+                </ul>
+              </SwipeGroup>
+            </>
+          )}
+          {alertUndo.item && <UndoToast text={t('podcasts.alert_removed')} onUndo={() => void alertUndo.undo()} />}
+        </>
+      )}
+      {mode === 'shows' && results && results.length === 0 && <p className="jx-empty">{t('podcasts.no_results', { query: query.trim() })}</p>}
+      {mode === 'shows' && results && results.length > 0 && (
         <ul className="jx-list">
           {results.map((r) => {
             const on = isFollowing(lib, r.feedUrl)
@@ -1011,6 +1100,7 @@ function FindScreen() {
           })}
         </ul>
       )}
+      {mode === 'shows' && (<>
       <p className="jx-label">{t('podcasts.opml_title')}</p>
       <p className="jx-sub">{t('podcasts.opml_note')}</p>
       <div className="jx-actions">
@@ -1035,6 +1125,7 @@ function FindScreen() {
         )}
         <button type="button" className="jx-btn" disabled={lib.shows.length === 0} onClick={() => void save()}>{t('podcasts.export_opml')}</button>
       </div>
+      </>)}
     </div>
   )
 }

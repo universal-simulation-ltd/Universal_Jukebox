@@ -475,6 +475,39 @@ export interface Settings {
   podcastHideShort: boolean
   /** How the Podcasts page lists the shows (pinned always first). */
   podcastShowsOrder: ShowsOrder
+  /**
+   * Words to be told about (James, 2026-12-06: "set an alert for that actor so
+   * that if he appears in any podcasts, I get notified"): each one searched
+   * across every podcast, and an episode published after `at` that hasn't been
+   * seen brings a notification (`lib/podcasts/alerts.ts`). Synced, so an alert
+   * set on one device is checked on the others.
+   */
+  podcastAlerts: PodcastAlert[]
+}
+
+/** A saved episode search that notifies. */
+export interface PodcastAlert {
+  term: string
+  /** When it was set, epoch ms: only episodes published since count. */
+  at: number
+  /** Apple's ids of the matches already known, newest kept. */
+  seen: string[]
+}
+
+/** Matches remembered per alert. */
+export const ALERT_SEEN_MAX = 400
+
+export function sanitiseAlerts(raw: unknown): PodcastAlert[] {
+  if (!Array.isArray(raw)) return []
+  const out: PodcastAlert[] = []
+  for (const a of raw as Record<string, unknown>[]) {
+    const term = typeof a?.term === 'string' ? a.term.trim() : ''
+    if (!term || out.some((b) => b.term.toLowerCase() === term.toLowerCase())) continue
+    const at = typeof a.at === 'number' && Number.isFinite(a.at) ? a.at : Date.now()
+    const seen = Array.isArray(a.seen) ? (a.seen as unknown[]).filter((x): x is string => typeof x === 'string').slice(-ALERT_SEEN_MAX) : []
+    out.push({ term, at, seen })
+  }
+  return out.slice(0, 50)
 }
 
 /** A show page's episode order. */
@@ -565,6 +598,7 @@ export const DEFAULTS: Settings = {
   podcastOrder: {},
   podcastHideShort: false,
   podcastShowsOrder: 'followed',
+  podcastAlerts: [],
 }
 
 /** The longest fade either control offers. Also the clamp used when reading. */
@@ -971,6 +1005,7 @@ function readStored(given?: Record<string, unknown>): Settings {
     podcastOrder: sanitisePodcastOrder((stored as { podcastOrder?: unknown }).podcastOrder),
     podcastHideShort: (stored as { podcastHideShort?: unknown }).podcastHideShort === true,
     podcastShowsOrder: ((o) => (o === 'latest' || o === 'name' ? o : 'followed'))((stored as { podcastShowsOrder?: unknown }).podcastShowsOrder),
+    podcastAlerts: sanitiseAlerts((stored as { podcastAlerts?: unknown }).podcastAlerts),
   }
 }
 
@@ -1214,6 +1249,7 @@ export function settingsBlob(state: Settings): Settings {
     podcastOrder: state.podcastOrder,
     podcastHideShort: state.podcastHideShort,
     podcastShowsOrder: state.podcastShowsOrder,
+    podcastAlerts: state.podcastAlerts,
   }
 }
 

@@ -327,6 +327,7 @@ html.jx-phone.dark {
 /* While searching: how many on each tab, right under the box (FoundIn) —
    the tab bar says it too, but the keyboard covers that. */
 .jx-found { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; margin-top: 10px; border-radius: 12px; background: var(--jx-line); }
+.jx-found.jx-found-two { grid-template-columns: repeat(2, 1fr); margin: 4px 0 12px; }
 .jx-found-tab { display: flex; align-items: baseline; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 4px; border: 0; border-radius: 9px; background: none; font-size: 14px; font-weight: 550; white-space: nowrap; }
 .jx-found-tab b { font-weight: 700; font-variant-numeric: tabular-nums; }
 .jx-found-tab.on { background: var(--jx-bg); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }

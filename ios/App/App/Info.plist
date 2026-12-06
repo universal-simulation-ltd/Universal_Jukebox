@@ -108,6 +108,12 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>fetch</string>
+	</array>
+	<!-- Podcast alerts' background look (`PodcastAlerts` in NotifyPlugin.swift). -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>uk.co.unisim.jukebox.alerts</string>
 	</array>
 	<!-- How music actually GETS onto the phone, and the native answer to the
 	     folder this app asks for in a browser. iOS has no directory picker:

@@ -19,6 +19,22 @@ const podcasts: Draft['podcasts'] = {
   'hide_short': 'Kurze ausblenden', // chip: leave out episodes much shorter than the show usually is
   'all_played': 'Alle gehört', // shown when Unplayed is chosen and every episode has been played
   'no_episode_match': 'Keine Folge passt.', // a search inside a show found no episode
+  'find_shows': 'Shows', // the switch on the Find page: search for shows
+  'find_episodes': 'Folgen', // the switch on the Find page: search episodes of any show
+  'find_episodes_heading': 'Folgen finden', // the Find page's heading while searching episodes
+  'episode_search_placeholder': 'Ein Gast, ein Name, ein Thema', // placeholder for the episode search
+  'episode_search_label': 'Folgen aller Podcasts durchsuchen', // the episode search box, for screen readers
+  'alert_me': 'Benachrichtigen bei „{term}“', // button: get a notification when a new episode mentions these words
+  'alert_set': 'Benachrichtigung an für „{term}“', // button state: the alert exists; a tap removes it
+  'alerts': 'Benachrichtigungen', // heading over the saved alerts
+  'alerts_note': 'Wird mehrmals am Tag geprüft, wenn dein iPhone es zulässt.', // how often alerts are checked
+  'alert_new_one': 'Neue Folge: {term}', // notification title, one new episode
+  'alert_new_other': '{count} neue Folgen: {term}', // notification title, several new episodes
+  'alert_no_permission': 'Mitteilungen für Jukebox sind aus. Schalte sie in der Einstellungen-App ein.', // notifications are refused in iOS Settings
+  'alert_removed': 'Benachrichtigung entfernt', // toast after removing an alert, with Undo
+  'alert_since': 'Seit {date}', // under an alert: when it was set
+  'remove_alert_named': 'Benachrichtigung für {term} entfernen', // swipe action, for screen readers
+  'no_episode_results': 'Keine Folgen für „{query}“ gefunden.', // an episode search found nothing
   'shows_order': 'Sortierung der Shows', // the chips choosing how the Podcasts page lists followed shows
   'shows_order_followed': 'Gefolgt', // chip: shows in the order they were followed
   'shows_order_latest': 'Neueste Folge', // chip: show with the newest episode first

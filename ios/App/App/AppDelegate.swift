@@ -28,6 +28,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // launch the app in the background, with no scene and no web view, and
         // the session must be live to hear it (`WatchBridge.swift`).
         WatchBridge.shared.start()
+        // Podcast alerts' background look — registered before launch ends, as iOS requires.
+        PodcastAlerts.register()
         return true
     }
 

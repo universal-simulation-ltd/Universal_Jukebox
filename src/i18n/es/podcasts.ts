@@ -19,6 +19,22 @@ const podcasts: Draft['podcasts'] = {
   'hide_short': 'Ocultar cortos', // chip: leave out episodes much shorter than the show usually is
   'all_played': 'Todo escuchado', // shown when Unplayed is chosen and every episode has been played
   'no_episode_match': 'Ningún episodio coincide.', // a search inside a show found no episode
+  'find_shows': 'Programas', // the switch on the Find page: search for shows
+  'find_episodes': 'Episodios', // the switch on the Find page: search episodes of any show
+  'find_episodes_heading': 'Buscar episodios', // the Find page's heading while searching episodes
+  'episode_search_placeholder': 'Un invitado, un nombre, un tema', // placeholder for the episode search
+  'episode_search_label': 'Buscar episodios de cualquier podcast', // the episode search box, for screen readers
+  'alert_me': 'Avisarme de “{term}”', // button: get a notification when a new episode mentions these words
+  'alert_set': 'Aviso activado para “{term}”', // button state: the alert exists; a tap removes it
+  'alerts': 'Avisos', // heading over the saved alerts
+  'alerts_note': 'Se comprueba varias veces al día, cuando tu iPhone lo permite.', // how often alerts are checked
+  'alert_new_one': 'Nuevo episodio: {term}', // notification title, one new episode
+  'alert_new_other': '{count} episodios nuevos: {term}', // notification title, several new episodes
+  'alert_no_permission': 'Las notificaciones de Jukebox están desactivadas. Actívalas en la app Ajustes.', // notifications are refused in iOS Settings
+  'alert_removed': 'Aviso eliminado', // toast after removing an alert, with Undo
+  'alert_since': 'Desde el {date}', // under an alert: when it was set
+  'remove_alert_named': 'Quitar el aviso de {term}', // swipe action, for screen readers
+  'no_episode_results': 'No se encontraron episodios para “{query}”.', // an episode search found nothing
   'shows_order': 'Orden de los programas', // the chips choosing how the Podcasts page lists followed shows
   'shows_order_followed': 'Seguidos', // chip: shows in the order they were followed
   'shows_order_latest': 'Último episodio', // chip: show with the newest episode first

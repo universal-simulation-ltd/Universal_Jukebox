@@ -33,6 +33,8 @@ class JukeboxViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(LoudnessPlugin())
         // A notification for each new song, replacing the last.
         bridge?.registerPluginInstance(NotifyPlugin())
+        // Podcast alerts: a name searched across every podcast (`PodcastAlerts`).
+        bridge?.registerPluginInstance(AlertsPlugin())
         // "Keep awake" on Now Playing — the screen left on for the lyrics.
         bridge?.registerPluginInstance(KeepAwakePlugin())
         // The music itself, played natively — and the queue run natively

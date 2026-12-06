@@ -2,6 +2,7 @@ import Foundation
 import UserNotifications
 import UIKit
 import Capacitor
+import BackgroundTasks
 
 /// A notification each time a new song starts — one, replaced every time, never
 /// a stack (James, 2026-09-13: "replace each notification and don't stack
@@ -110,7 +111,11 @@ public class NotifyPlugin: CAPPlugin, CAPBridgedPlugin, NotificationHandlerProto
     }
 
     public func didReceive(response: UNNotificationResponse) {
-        // A tap has already brought the app forward, which is all it is for.
+        // A tap has already brought the app forward, which is all a song's or
+        // Hits' card is for. An alert's opens its results (`PodcastAlerts`).
+        if let term = response.notification.request.content.userInfo["alertTerm"] as? String {
+            PodcastAlerts.opened(term)
+        }
     }
 
     private func state(_ done: @escaping (String) -> Void) {
@@ -139,5 +144,212 @@ public class NotifyPlugin: CAPPlugin, CAPBridgedPlugin, NotificationHandlerProto
         } catch {
             return nil
         }
+    }
+}
+
+
+// MARK: - Podcast alerts
+
+/// A word or a name searched across every podcast, and a notification when a
+/// new episode mentions it (James, 2026-12-06: "set an alert for that actor so
+/// that if he appears in any podcasts, I get notified" — checked by the phone).
+/// The page owns the list (`src/lib/podcasts/alerts.ts`) and hands it here; the
+/// check is this code's, the same whether the app asked on opening or iOS woke
+/// it in the background (`BGAppRefreshTask`, timing iOS's own: a few times a
+/// day). New is an Apple id not seen before, published after the alert was set.
+enum PodcastAlerts {
+    static let task = "uk.co.unisim.jukebox.alerts"
+    private static let key = "podcastAlerts"
+    private static let wordsKey = "podcastAlertWords"
+    private static let countryKey = "podcastAlertCountry"
+    private static let openedKey = "podcastAlertOpened"
+    static let seenMax = 400
+    /// Told when a notification is tapped with the app running (`AlertsPlugin`).
+    static var onOpened: ((String) -> Void)?
+
+    struct Alert: Codable {
+        var term: String
+        var at: Double
+        var seen: [String]
+    }
+
+    static var alerts: [Alert] {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
+            return (try? JSONDecoder().decode([Alert].self, from: data)) ?? []
+        }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: key) }
+    }
+
+    static func save(_ list: [Alert], words: [String: String], country: String?) {
+        alerts = list
+        UserDefaults.standard.set(words, forKey: wordsKey)
+        UserDefaults.standard.set(country, forKey: countryKey)
+        schedule()
+    }
+
+    /// From `didFinishLaunching`, before it returns (iOS's rule for the handler).
+    static func register() {
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: task, using: nil) { t in
+            guard let refresh = t as? BGAppRefreshTask else { return t.setTaskCompleted(success: false) }
+            schedule()
+            var finished = false
+            refresh.expirationHandler = { if !finished { finished = true; refresh.setTaskCompleted(success: false) } }
+            check { _ in
+                if !finished { finished = true; refresh.setTaskCompleted(success: true) }
+            }
+        }
+    }
+
+    /// Ask iOS for the next background look, a few hours on. Nothing to watch, nothing asked.
+    static func schedule() {
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: task)
+        guard !alerts.isEmpty else { return }
+        let request = BGAppRefreshTaskRequest(identifier: task)
+        request.earliestBeginDate = Date(timeIntervalSinceNow: 3 * 3600)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    static func opened(_ term: String) {
+        if let tell = onOpened { tell(term) } else { UserDefaults.standard.set(term, forKey: openedKey) }
+    }
+
+    static func takeOpened() -> String? {
+        let term = UserDefaults.standard.string(forKey: openedKey)
+        UserDefaults.standard.removeObject(forKey: openedKey)
+        return term
+    }
+
+    /// Search each alert's words; notify for what is new. `done` gets each term's count of new episodes.
+    static func check(done: @escaping ([String: Int]) -> Void) {
+        let list = alerts
+        guard !list.isEmpty else { return done([:]) }
+        let country = UserDefaults.standard.string(forKey: countryKey)
+        #if DEBUG
+        // Debug builds only: launched with `-JukeboxAlertTest YES`, every match
+        // counts as new, so a notification can be seen without waiting for one.
+        let testing = UserDefaults.standard.bool(forKey: "JukeboxAlertTest")
+        #else
+        let testing = false
+        #endif
+        let group = DispatchGroup()
+        let lock = NSLock()
+        var updated = list
+        var found: [String: Int] = [:]
+        for (i, alert) in list.enumerated() {
+            guard let url = searchURL(alert.term, country: country) else { continue }
+            group.enter()
+            var req = URLRequest(url: url, timeoutInterval: 20)
+            req.setValue("application/json", forHTTPHeaderField: "Accept")
+            URLSession.shared.dataTask(with: req) { data, _, _ in
+                defer { group.leave() }
+                guard let data = data,
+                      let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let results = json["results"] as? [[String: Any]] else { return }
+                let iso = ISO8601DateFormatter()
+                var seen = Set(alert.seen)
+                var fresh: [(title: String, show: String)] = []
+                var ids: [String] = []
+                for r in results {
+                    guard let raw = r["trackId"] else { continue }
+                    let id = "\(raw)"
+                    ids.append(id)
+                    if seen.contains(id) && !testing { continue }
+                    seen.insert(id)
+                    let date = (r["releaseDate"] as? String).flatMap { iso.date(from: $0) }
+                    if testing || (date.map { $0.timeIntervalSince1970 * 1000 > alert.at } ?? false) {
+                        fresh.append((r["trackName"] as? String ?? "", r["collectionName"] as? String ?? ""))
+                    }
+                }
+                lock.lock()
+                updated[i].seen = Array((alert.seen + ids.filter { !alert.seen.contains($0) }).suffix(seenMax))
+                found[alert.term] = fresh.count
+                lock.unlock()
+                if !fresh.isEmpty { notify(alert.term, fresh) }
+            }.resume()
+        }
+        group.notify(queue: .main) {
+            // Merge into what is saved now: the page may have changed the list meanwhile.
+            var now = alerts
+            for a in updated {
+                if let j = now.firstIndex(where: { $0.term.lowercased() == a.term.lowercased() }) {
+                    now[j].seen = Array(Array(Set(now[j].seen).union(a.seen)).suffix(seenMax))
+                }
+            }
+            alerts = now
+            done(found)
+        }
+    }
+
+    private static func searchURL(_ term: String, country: String?) -> URL? {
+        var c = URLComponents(string: "https://itunes.apple.com/search")
+        var q = [
+            URLQueryItem(name: "media", value: "podcast"),
+            URLQueryItem(name: "entity", value: "podcastEpisode"),
+            URLQueryItem(name: "limit", value: "50"),
+            URLQueryItem(name: "term", value: term),
+        ]
+        if let country = country, country.count == 2 { q.append(URLQueryItem(name: "country", value: country)) }
+        c?.queryItems = q
+        return c?.url
+    }
+
+    /// One card per alert, replaced by its next: "New episode: Joe Wilkinson" — "Richard Ayoade · Train-ing It".
+    private static func notify(_ term: String, _ fresh: [(title: String, show: String)]) {
+        let words = UserDefaults.standard.dictionary(forKey: wordsKey) as? [String: String] ?? [:]
+        let content = UNMutableNotificationContent()
+        let template = fresh.count == 1 ? (words["one"] ?? "New episode: {term}") : (words["many"] ?? "{count} new episodes: {term}")
+        content.title = template.replacingOccurrences(of: "{term}", with: term).replacingOccurrences(of: "{count}", with: "\(fresh.count)")
+        let first = fresh[0]
+        content.body = [first.title, first.show].filter { !$0.isEmpty }.joined(separator: " · ")
+        content.userInfo = ["alertTerm": term]
+        let id = "uk.co.unisim.jukebox.alert.\(term.lowercased())"
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+    }
+}
+
+/// The page's way to the alerts (`src/lib/podcasts/alerts.ts`).
+@objc(AlertsPlugin)
+public class AlertsPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AlertsPlugin"
+    public let jsName = "JukeboxAlerts"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "get", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "check", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takeOpened", returnType: CAPPluginReturnPromise)
+    ]
+
+    override public func load() {
+        PodcastAlerts.onOpened = { [weak self] term in
+            self?.notifyListeners("opened", data: ["term": term], retainUntilConsumed: true)
+        }
+    }
+
+    @objc func set(_ call: CAPPluginCall) {
+        let raw = call.getArray("alerts", JSObject.self) ?? []
+        let list: [PodcastAlerts.Alert] = raw.compactMap { o in
+            guard let term = o["term"] as? String else { return nil }
+            let at = (o["at"] as? NSNumber)?.doubleValue ?? Date().timeIntervalSince1970 * 1000
+            let seen = (o["seen"] as? [Any])?.compactMap { $0 as? String } ?? []
+            return PodcastAlerts.Alert(term: term, at: at, seen: seen)
+        }
+        let words = call.getObject("words")?.compactMapValues { $0 as? String } ?? [:]
+        PodcastAlerts.save(list, words: words, country: call.getString("country"))
+        call.resolve()
+    }
+
+    @objc func get(_ call: CAPPluginCall) {
+        call.resolve(["alerts": PodcastAlerts.alerts.map { ["term": $0.term, "at": $0.at, "seen": $0.seen] as [String: Any] }])
+    }
+
+    @objc func check(_ call: CAPPluginCall) {
+        PodcastAlerts.check { found in
+            call.resolve(["found": found.map { ["term": $0.key, "count": $0.value] as [String: Any] }])
+        }
+    }
+
+    @objc func takeOpened(_ call: CAPPluginCall) {
+        if let term = PodcastAlerts.takeOpened() { call.resolve(["term": term]) } else { call.resolve([:]) }
     }
 }

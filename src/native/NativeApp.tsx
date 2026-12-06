@@ -47,6 +47,7 @@ import { AlbumScreen, ArtistScreen, QueueScreen } from './DetailScreens'
 import { IconAlbums, IconArtists, IconBack, IconBin, IconMix, IconPodcast, IconShelves, IconSongs, IconTune } from './icons'
 import { PodcastMini, PodcastsTab, usePodcastInMini } from './PodcastScreens'
 import { usePodcastStore } from '../stores/podcastStore'
+import { startAlerts, useFindRequest } from '../lib/podcasts/alerts'
 import { MixScreen } from './MixScreen'
 import { openingTab, setTabHidden, shownTabs, withShownOrder } from '../lib/tabs'
 import { AlbumsScreen, ArtistsScreen, SongsScreen } from './LibraryScreens'
@@ -347,6 +348,12 @@ export default function NativeApp() {
   // the app was away) — read once, whichever tab opens.
   useEffect(() => {
     void usePodcastStore.getState().hydrate()
+    // Podcast alerts: the phone's list kept current, a check if it's been a
+    // while, and a tapped notification opening its results on the Find page.
+    startAlerts((term) => {
+      useFindRequest.getState().ask(term)
+      navigate({ view: 'podcasts', pod: 'find' })
+    })
   }, [])
   const podcastInMini = usePodcastInMini()
 

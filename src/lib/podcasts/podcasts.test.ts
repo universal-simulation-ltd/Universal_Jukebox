@@ -484,3 +484,23 @@ describe('shows order', () => {
     expect(shownOrder(shows, 'latest', (s) => latest[s.id]).map((s) => s.id)).toEqual(['c', 'b', 'a'])
   })
 })
+
+describe('episode search', () => {
+  it('reads Apple episodes newest first, with the feed id', async () => {
+    const { parseAppleEpisodes, refOfFound, appleEpisodeSearchUrl } = await import('./episodeSearch')
+    const { episodeId } = await import('./rss')
+    const data = { results: [
+      { trackId: 1, trackName: 'Old', collectionName: 'Show', feedUrl: 'https://f/a', episodeUrl: 'https://a/1.mp3', episodeGuid: 'g1', releaseDate: '2025-01-01T00:00:00Z', trackTimeMillis: 60000 },
+      { trackId: 2, trackName: 'New', collectionName: 'Show', feedUrl: 'https://f/a', episodeUrl: 'https://a/2.mp3', releaseDate: '2026-01-01T00:00:00Z' },
+      { trackId: 2, trackName: 'Dup', feedUrl: 'https://f/a', episodeUrl: 'https://a/2.mp3' },
+      { trackId: 3, trackName: 'No audio', feedUrl: 'https://f/a' },
+    ] }
+    const eps = parseAppleEpisodes(data)
+    expect(eps.map((e) => e.title)).toEqual(['New', 'Old'])
+    expect(eps[1].durationSec).toBe(60)
+    expect(refOfFound(eps[1]).id).toBe(episodeId('https://f/a', 'g1'))
+    expect(refOfFound(eps[0]).id).toBe(episodeId('https://f/a', 'https://a/2.mp3'))
+    expect(appleEpisodeSearchUrl('joe w', 'gb')).toContain('entity=podcastEpisode')
+    expect(parseAppleEpisodes('nope')).toEqual([])
+  })
+})

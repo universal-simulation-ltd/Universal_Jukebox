@@ -19,6 +19,22 @@ const podcasts: Draft['podcasts'] = {
   'hide_short': 'Kısaları gizle', // chip: leave out episodes much shorter than the show usually is
   'all_played': 'Hepsi dinlendi', // shown when Unplayed is chosen and every episode has been played
   'no_episode_match': 'Eşleşen bölüm yok.', // a search inside a show found no episode
+  'find_shows': 'Programlar', // the switch on the Find page: search for shows
+  'find_episodes': 'Bölümler', // the switch on the Find page: search episodes of any show
+  'find_episodes_heading': 'Bölüm bul', // the Find page's heading while searching episodes
+  'episode_search_placeholder': 'Bir konuk, bir isim, bir konu', // placeholder for the episode search
+  'episode_search_label': 'Tüm podcast’lerde bölüm ara', // the episode search box, for screen readers
+  'alert_me': '“{term}” için haber ver', // button: get a notification when a new episode mentions these words
+  'alert_set': '“{term}” için uyarı açık', // button state: the alert exists; a tap removes it
+  'alerts': 'Uyarılar', // heading over the saved alerts
+  'alerts_note': 'iPhone izin verdiğinde günde birkaç kez kontrol edilir.', // how often alerts are checked
+  'alert_new_one': 'Yeni bölüm: {term}', // notification title, one new episode
+  'alert_new_other': '{count} yeni bölüm: {term}', // notification title, several new episodes
+  'alert_no_permission': 'Jukebox bildirimleri kapalı. Ayarlar uygulamasından açın.', // notifications are refused in iOS Settings
+  'alert_removed': 'Uyarı kaldırıldı', // toast after removing an alert, with Undo
+  'alert_since': '{date} tarihinden beri', // under an alert: when it was set
+  'remove_alert_named': '{term} uyarısını kaldır', // swipe action, for screen readers
+  'no_episode_results': '“{query}” için bölüm bulunamadı.', // an episode search found nothing
   'shows_order': 'Programların sırası', // the chips choosing how the Podcasts page lists followed shows
   'shows_order_followed': 'Takip sırası', // chip: shows in the order they were followed
   'shows_order_latest': 'En yeni bölüm', // chip: show with the newest episode first

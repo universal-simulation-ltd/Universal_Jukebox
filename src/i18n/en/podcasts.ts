@@ -18,6 +18,22 @@ export default {
   'hide_short': 'Hide short', // chip: leave out episodes much shorter than the show usually is
   'all_played': 'All played', // shown when Unplayed is chosen and every episode has been played
   'no_episode_match': 'No episodes match.', // a search inside a show found no episode
+  'find_shows': 'Shows', // the switch on the Find page: search for shows
+  'find_episodes': 'Episodes', // the switch on the Find page: search episodes of any show
+  'find_episodes_heading': 'Find episodes', // the Find page's heading while searching episodes
+  'episode_search_placeholder': 'A guest, a name, a topic', // placeholder for the episode search
+  'episode_search_label': 'Search episodes of any podcast', // the episode search box, for screen readers
+  'alert_me': 'Alert me about “{term}”', // button: get a notification when a new episode mentions these words
+  'alert_set': 'Alert on for “{term}”', // button state: the alert exists; a tap removes it
+  'alerts': 'Alerts', // heading over the saved alerts
+  'alerts_note': 'Checked a few times a day, when your iPhone allows.', // how often alerts are checked
+  'alert_new_one': 'New episode: {term}', // notification title, one new episode
+  'alert_new_other': '{count} new episodes: {term}', // notification title, several new episodes
+  'alert_no_permission': 'Notifications are off for Jukebox. Turn them on in the Settings app to be told.', // notifications are refused in iOS Settings
+  'alert_removed': 'Alert removed', // toast after removing an alert, with Undo
+  'alert_since': 'Since {date}', // under an alert: when it was set
+  'remove_alert_named': 'Remove the alert for {term}', // swipe action, for screen readers
+  'no_episode_results': 'No episodes found for “{query}”.', // an episode search found nothing
   'shows_order': 'How the shows are listed', // the chips choosing how the Podcasts page lists followed shows
   'shows_order_followed': 'Followed', // chip: shows in the order they were followed
   'shows_order_latest': 'Latest episode', // chip: show with the newest episode first

@@ -19,6 +19,22 @@ const podcasts: Draft['podcasts'] = {
   'hide_short': 'Masquer les courts', // chip: leave out episodes much shorter than the show usually is
   'all_played': 'Tout est écouté', // shown when Unplayed is chosen and every episode has been played
   'no_episode_match': 'Aucun épisode ne correspond.', // a search inside a show found no episode
+  'find_shows': 'Émissions', // the switch on the Find page: search for shows
+  'find_episodes': 'Épisodes', // the switch on the Find page: search episodes of any show
+  'find_episodes_heading': 'Trouver des épisodes', // the Find page's heading while searching episodes
+  'episode_search_placeholder': 'Un invité, un nom, un sujet', // placeholder for the episode search
+  'episode_search_label': 'Chercher des épisodes de tous les podcasts', // the episode search box, for screen readers
+  'alert_me': 'M’alerter pour « {term} »', // button: get a notification when a new episode mentions these words
+  'alert_set': 'Alerte active pour « {term} »', // button state: the alert exists; a tap removes it
+  'alerts': 'Alertes', // heading over the saved alerts
+  'alerts_note': 'Vérifié quelques fois par jour, quand votre iPhone le permet.', // how often alerts are checked
+  'alert_new_one': 'Nouvel épisode : {term}', // notification title, one new episode
+  'alert_new_other': '{count} nouveaux épisodes : {term}', // notification title, several new episodes
+  'alert_no_permission': 'Les notifications de Jukebox sont désactivées. Activez-les dans l’app Réglages.', // notifications are refused in iOS Settings
+  'alert_removed': 'Alerte supprimée', // toast after removing an alert, with Undo
+  'alert_since': 'Depuis le {date}', // under an alert: when it was set
+  'remove_alert_named': 'Supprimer l’alerte pour {term}', // swipe action, for screen readers
+  'no_episode_results': 'Aucun épisode trouvé pour « {query} ».', // an episode search found nothing
   'shows_order': 'Ordre des émissions', // the chips choosing how the Podcasts page lists followed shows
   'shows_order_followed': 'Suivies', // chip: shows in the order they were followed
   'shows_order_latest': 'Dernier épisode', // chip: show with the newest episode first
