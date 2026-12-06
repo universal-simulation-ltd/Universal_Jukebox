@@ -7,6 +7,7 @@
 import { useRef, useState } from 'react'
 import { ResumeChooser, useMiniHold } from './ResumeChooser'
 import Cover from '../components/Cover'
+import Record45 from '../components/Record45'
 import { useHoldToSeek } from '../lib/holdToSeek'
 import { navigate } from '../lib/route'
 import { useLibraryStore } from '../stores/libraryStore'
@@ -36,8 +37,7 @@ export function MiniPlayer() {
   const progress = durationSec > 0 ? Math.min(1, currentSec / durationSec) : 0
 
   return (
-    <div className="jx-mini">
-      <div className="jx-mini-line" style={{ transform: `scaleX(${progress})` }} aria-hidden />
+    <div className={`jx-mini${playing ? ' playing' : ''}`}>
       <button
         type="button"
         className="jx-mini-open"
@@ -73,10 +73,17 @@ export function MiniPlayer() {
         }}
         aria-label={t('native.mini_open', { title: track.title })}
       >
-        <Cover album={album} className="jx-mini-cover" />
-        <span>
+        {/* Pill B (James, 2026-12-06): the record peeks out of its sleeve
+            and spins while it plays, and slides back in on pause, as holding
+            a Latest card does. */}
+        <span className="jx-mini-sleeve" aria-hidden>
+          <span className="jx-mini-record"><Record45 album={album} /></span>
+          <Cover album={album} className="jx-mini-cover" />
+        </span>
+        <span className="jx-mini-words">
           <b>{track.title}</b>
           <small>{shownName(track.artist ?? track.albumArtist ?? album?.artist)}</small>
+          <i className="jx-mini-line" aria-hidden><i style={{ transform: `scaleX(${progress})` }} /></i>
         </span>
       </button>
       <button type="button" className="jx-mini-btn" onClick={toggle} aria-label={playing ? t('common.pause') : t('common.play')} aria-busy={loading || undefined}>

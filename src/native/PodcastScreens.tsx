@@ -2180,14 +2180,22 @@ export function PodcastMini() {
   const at = loaded ? player.currentSec : progress?.sec ?? 0
   const playing = loaded && player.playing
   return (
-    <div className="jx-mini">
+    <div className={`jx-mini${playing ? ' playing' : ''}`}>
       {choosing && <ResumeChooser onClose={() => setChoosing(false)} />}
-      <div className="jx-mini-line" style={{ transform: `scaleX(${duration ? Math.min(1, at / duration) : 0})` }} aria-hidden />
       <button type="button" className="jx-mini-open" {...hold.handlers} onClick={() => { if (!hold.consumed()) navigate({ view: 'podcasts', pod: 'playing' }) }} aria-label={t('podcasts.open_player', { title: current.title })}>
-        <Art src={current.artwork} className="jx-mini-cover" />
-        <span>
+        {/* Pill B, as the music's MiniPlayer: the episode's record peeks out of its sleeve while it plays. */}
+        <span className="jx-mini-sleeve" aria-hidden>
+          <span className="jx-mini-record">
+            <span className="relative block h-full w-full rounded-full bg-slate-900 shadow-md dark:bg-[#12192b]">
+              <VinylRecordFace url={artSrc(current.artwork)} hue={fallbackHue(current.feedUrl)} />
+            </span>
+          </span>
+          <Art src={current.artwork} className="jx-mini-cover" />
+        </span>
+        <span className="jx-mini-words">
           <b>{current.title}</b>
           <small>{current.showTitle}</small>
+          <i className="jx-mini-line" aria-hidden><i style={{ transform: `scaleX(${duration ? Math.min(1, at / duration) : 0})` }} /></i>
         </span>
       </button>
       <button type="button" className="jx-mini-btn" onClick={toggle} aria-label={playing ? t('common.pause') : t('common.play')} aria-busy={(loaded && player.loading) || undefined}>

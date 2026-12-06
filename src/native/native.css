@@ -492,17 +492,33 @@ html.dark .jx .jb-sleeve-disc { background-color: #232c40; box-shadow: 0 0 0 1px
 }
 .jx-mini {
   position: relative; overflow: hidden;
-  display: flex; align-items: center; gap: 4px;
-  height: var(--jx-mini-h); margin: 8px 0 2px; padding: 0 4px 0 8px;
-  background: var(--jx-row); border: 1px solid var(--jx-line); border-radius: 16px;
-  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.4);
+  display: flex; align-items: center; gap: 2px;
+  height: var(--jx-mini-h); margin: 8px 0 2px; padding: 0 4px 0 7px;
+  background: var(--jx-row); border: 1px solid var(--jx-line); border-radius: 999px;
+  box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.45);
 }
-.jx-mini-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--jx-acc); transform-origin: left; }
 .jx-mini-open { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; height: 100%; border: 0; background: none; padding: 0; text-align: left; }
-.jx-mini-open span { display: flex; flex-direction: column; min-width: 0; }
-.jx-mini-open b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.jx-mini-open small { font-size: 13px; color: var(--jx-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.jx-mini-cover { width: 46px; height: 46px; flex: none; border-radius: 8px !important; }
+/* Pill B: a round sleeve with its record peeking out to the right. */
+.jx-mini-sleeve { position: relative; width: 74px; height: 48px; flex: none; }
+.jx-mini-record {
+  position: absolute; left: 24px; top: 2px; width: 44px; height: 44px;
+  transition: transform 420ms cubic-bezier(.3, .7, .2, 1);
+  transform: translateX(-12px);
+}
+.jx-mini-record > span { animation: jx-spin 3.2s linear infinite; animation-play-state: paused; }
+.jx-mini.playing .jx-mini-record { transform: translateX(0); }
+.jx-mini.playing .jx-mini-record > span { animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) {
+  .jx-mini-record { transition: none; }
+  .jx-mini-record > span { animation: none; }
+}
+.jx-mini-cover { position: absolute !important; left: 0; top: 0; width: 48px; height: 48px; border-radius: 50% !important; box-shadow: 2px 0 6px rgba(0, 0, 0, 0.3); }
+.jx-mini-words { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.jx-mini-words b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jx-mini-words small { font-size: 13px; color: var(--jx-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Progress: a thin line under the words. */
+.jx-mini-line { display: block; position: relative; height: 3px; margin-top: 4px; border-radius: 2px; background: color-mix(in srgb, var(--jx-acc) 16%, transparent); overflow: hidden; }
+.jx-mini-line > i { position: absolute; inset: 0; background: var(--jx-acc); transform-origin: left; border-radius: 2px; }
 .jx-mini-btn { display: grid; place-items: center; width: 46px; height: 46px; border: 0; background: none; flex: none; }
 .jx-mini-btn svg { width: 24px; height: 24px; }
 .jx-mini-btn[aria-busy] { opacity: 0.5; }
