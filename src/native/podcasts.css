@@ -98,7 +98,7 @@
 }
 :root.dark .jx-pod-ground img, .dark .jx-pod-ground img { opacity: 0.24; }
 .jx-pod-words { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 6.5rem; width: 100%; text-align: center; }
-.jx-pod-words h1 { margin: 0; font-size: 22px; font-weight: 650; line-height: 1.25; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.jx-pod-words h1 { margin: 0; width: 100%; font-size: 22px; font-weight: 650; line-height: 1.25; }
 .jx-pod-show { border: 0; background: none; padding: 0; color: var(--jx-mute); font-size: 15px; }
 .jx-pod-deckrow { position: relative; display: flex; justify-content: center; width: 100vw; margin-left: calc(50% - 50vw); overflow: hidden; padding: 8px 0; }
 .jx-pod-transport { width: 100%; max-width: 24rem; padding: 10px 8px 0; -webkit-user-select: none; user-select: none; }

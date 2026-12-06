@@ -32,6 +32,7 @@ import { useLyricsStore } from '../stores/lyricsStore'
 import { requestLyricsReveal } from '../lib/lyricsReveal'
 import { useKeepAwake } from '../lib/keepAwake'
 import { rgba, useSleeveColour } from '../lib/sleeveColour'
+import OneLineTitle from './OneLineTitle'
 
 // The one screen in the suite that is genuinely pleasurable to leave open.
 //
@@ -391,16 +392,11 @@ function SongWords({ track, landscape, still = false }: { track: Track; landscap
   const album = 'mt-1 text-[14px] text-slate-500 lg:text-slate-600 dark:text-slate-400 lg:dark:text-slate-300'
   return (
     <div className={`flex flex-col justify-center ${landscape ? 'min-h-0 items-start' : 'min-h-[8rem] items-center lg:items-start'}`}>
-      <h1
-        data-w="title"
-        className={`font-semibold text-balance text-slate-900 dark:text-slate-100 ${
-          // Lying down: two lines at most, so a long title cannot push
-          // the transport under it off the screen.
-          landscape ? 'line-clamp-2 text-xl' : 'text-2xl sm:text-3xl'
-        }`}
-      >
-        {track.title}
-      </h1>
+      {/* One line, "…" past it, the whole title on a tap (`OneLineTitle`). */}
+      <OneLineTitle
+        text={track.title}
+        className={`w-full font-semibold text-slate-900 dark:text-slate-100 ${landscape ? 'text-left text-xl' : 'text-center text-2xl sm:text-3xl lg:text-left'}`}
+      />
       <p data-w="artist" className={`${landscape ? 'mt-1 truncate' : 'mt-2'} text-[15px] text-slate-600 lg:text-slate-700 dark:text-slate-300 lg:dark:text-slate-200`}>
         {track.artist ?? track.albumArtist ?? t('common.unknown_artist')}
       </p>

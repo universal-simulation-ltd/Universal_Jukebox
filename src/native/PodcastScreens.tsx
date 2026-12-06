@@ -24,6 +24,7 @@ import { usePlayerStore, currentTrack } from '../stores/playerStore'
 import { useSettingsStore, type PodcastOrder } from '../stores/settingsStore'
 import { useKeepAwake } from '../lib/keepAwake'
 import PlayModes from '../components/PlayModes'
+import OneLineTitle from '../components/OneLineTitle'
 import { PullDrawer } from './PullDrawer'
 import { PullHint } from './LibraryScreens'
 import { markTipSeen } from '../lib/tips'
@@ -1334,7 +1335,7 @@ function Suggestions({ onHide }: { onHide(): void }) {
 const LATEST = 12
 
 /**
- * The newest episodes not yet played, across every show followed, as a
+ * The newest episode not yet played of each show followed (one a show), as a
  * sideways row of cards at the top of the Podcasts page, the shape of
  * Popular shows to try (James, 2026-12-06: "Have a carousel like the Discover
  * New Podcasts, but with the latest episodes"). A tap plays it and opens the
@@ -1350,14 +1351,10 @@ function LatestEpisodes() {
     for (const show of lib.shows) {
       const feed = feeds[show.feedUrl]
       if (!feed) continue
-      // Newest first in a feed: its first few are all that can make the row.
-      let taken = 0
-      for (const ep of hideShort ? withoutShort(feed.episodes) : feed.episodes) {
-        if (taken >= LATEST) break
-        if (isPlayed(lib, ep.id)) continue
-        out.push({ ref: refOf(ep, feed.show), showArt: feed.show.artwork ?? show.artwork, published: ep.published, durationSec: ep.durationSec })
-        taken++
-      }
+      // One episode a show, its newest not yet played (James, 2026-12-06: "In
+      // the latest episodes, only show one episode from each podcast").
+      const ep = (hideShort ? withoutShort(feed.episodes) : feed.episodes).find((e) => !isPlayed(lib, e.id))
+      if (ep) out.push({ ref: refOf(ep, feed.show), showArt: feed.show.artwork ?? show.artwork, published: ep.published, durationSec: ep.durationSec })
     }
     return out.sort((a, b) => (b.published ?? 0) - (a.published ?? 0)).slice(0, LATEST)
   }, [lib, feeds, hideShort])
@@ -1490,7 +1487,8 @@ export function PodcastPlayer() {
       )}
 
       <div className="jx-pod-words">
-        <h1>{current.title}</h1>
+        {/* One line, "…" past it, the whole title on a tap (`OneLineTitle`). */}
+        <OneLineTitle text={current.title} className="jx-pod-title" />
         <button type="button" className="jx-pod-show" onClick={openShow}>
           {current.showTitle}
           {current.published ? ` · ${dateText(t, current.published)}` : ''}
