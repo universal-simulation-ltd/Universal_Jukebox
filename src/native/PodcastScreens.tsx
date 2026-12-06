@@ -7,7 +7,7 @@
 // action, a hold selects several).
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BottomSheet, SwipeGroup, SwipeRow, phoneConfirm, useHoldSelect, useUndo } from '@unisim/sdk'
+import { BottomSheet, ChipToggle, SwipeGroup, SwipeRow, phoneConfirm, useHoldSelect, useUndo } from '@unisim/sdk'
 import { useT } from '../i18n'
 import { navigate, type Route } from '../lib/route'
 import { clock, totalTime } from '../lib/format'
@@ -19,6 +19,7 @@ import { fractionPlayed, isFollowing, isPlayed, newCount, shownOrder, unplayedCo
 import { appleLookupUrl, appleTopUrls, countryOf, looksLikeFeedUrl, normaliseFeedUrl, parseAppleSearch, parseAppleTop, pickSuggestions, type ChartShow, type FoundShow } from '../lib/podcasts/search'
 import { formatSpeed } from '../lib/podcasts/speed'
 import { SpeedWheel } from './SpeedWheel'
+import { WheelSheet } from '../components/ValueWheel'
 import { podcastShown, refOf, usePodcastStore, type FeedProblem } from '../stores/podcastStore'
 import { usePlayerStore, currentTrack } from '../stores/playerStore'
 import { useSettingsStore, type PodcastOrder } from '../stores/settingsStore'
@@ -264,6 +265,7 @@ function PodcastHome() {
   const undo = useUndo<{ lib: PodcastLibrary; text: string }>((x) => restore(x.lib))
   const hideSuggestions = useSettingsStore((s) => s.podcastHideSuggestions)
   const showsOrder = useSettingsStore((s) => s.podcastShowsOrder)
+  const [pickingOrder, setPickingOrder] = useState(false)
   const setSetting = useSettingsStore((s) => s.set)
   const hidden = useUndo<boolean>(() => setSetting('podcastHideSuggestions', false))
   const sel = useHoldSelect(lib.shows.map((s) => s.id), { back: false })
@@ -332,9 +334,10 @@ function PodcastHome() {
 
       <LatestEpisodes />
 
-      {/* The heading, and one button beside it that turns through how the
-          shows are listed (James, 2026-12-06: "just use one button on the same
-          line as shows, which rotates between them"). Pinned stay on top. */}
+      {/* The heading, and one button beside it for how the shows are listed
+          (James, 2026-12-06: "just use one button on the same line as shows"),
+          which opens them on a wheel ("on all the rotating icons on click open
+          up a drawer with a spinner like we did for x speed"). Pinned stay on top. */}
       <div className="jx-pod-suggest-head jx-pod-shows-head">
         <p className="jx-label">{t('podcasts.shows')}</p>
         {lib.shows.length > 1 && (
@@ -342,11 +345,7 @@ function PodcastHome() {
             type="button"
             className="jx-link jx-pod-shows-order"
             aria-label={`${t('podcasts.shows_order')}: ${t(`podcasts.shows_order_${showsOrder}`)}`}
-            onClick={() => {
-              const next = SHOWS_ORDERS[(SHOWS_ORDERS.indexOf(showsOrder) + 1) % SHOWS_ORDERS.length]
-              setSetting('podcastShowsOrder', next)
-              haptic('tap')
-            }}
+            onClick={() => setPickingOrder(true)}
           >
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M6 3v14M3 14l3 3 3-3M14 17V3M11 6l3-3 3 3" />
@@ -355,6 +354,17 @@ function PodcastHome() {
           </button>
         )}
       </div>
+      {pickingOrder && (
+        <WheelSheet
+          title={t('podcasts.shows_order')}
+          label={t('podcasts.shows_order')}
+          values={SHOWS_ORDERS}
+          value={showsOrder}
+          format={(o) => t(`podcasts.shows_order_${o}`)}
+          onChange={(o) => setSetting('podcastShowsOrder', o)}
+          onClose={() => setPickingOrder(false)}
+        />
+      )}
       {lib.shows.length === 0 ? (
         <div className="jx-card jx-pod-empty">
           <p>{t('podcasts.empty')}</p>
@@ -589,15 +599,18 @@ function ShowScreen({ id }: { id: string }) {
       {refreshingFeeds[feedUrl] && !feed && <p className="jx-empty">{t('common.loading')}</p>}
       {feed && allEpisodes.length === 0 && <p className="jx-empty">{t('podcasts.no_episodes')}</p>}
       {allEpisodes.length > 0 && (
+        // The suite's own chips, the orange arc of the light bar (James,
+        // 2026-12-06: "Check the podcast chips, they should follow the Unisim
+        // light bar colours").
         <div className="jx-pod-orders" data-swipe-x="row" role="group" aria-label={t('podcasts.episode_order')}>
           {(['newest', 'oldest', 'unplayed', 'random'] as const).map((o) => (
-            <button key={o} type="button" className={`jx-chip${order === o ? ' on' : ''}`} aria-pressed={order === o} onClick={() => pickOrder(o)}>
+            <ChipToggle key={o} selected={order === o} onClick={() => pickOrder(o)}>
               {t(`podcasts.order_${o}`)}
-            </button>
+            </ChipToggle>
           ))}
-          <button type="button" className={`jx-chip${hideShort ? ' on' : ''}`} aria-pressed={hideShort} onClick={() => { setSetting('podcastHideShort', !hideShort); haptic('tap') }}>
+          <ChipToggle selected={hideShort} onClick={() => { setSetting('podcastHideShort', !hideShort); haptic('tap') }}>
             {t('podcasts.hide_short')}
-          </button>
+          </ChipToggle>
         </div>
       )}
       {allEpisodes.length > 0 && listed.length === 0 && <p className="jx-empty">{t('podcasts.all_played')}</p>}

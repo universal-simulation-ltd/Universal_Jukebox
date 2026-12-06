@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { SLEEP_MAX_MIN, SLEEP_PRESETS, nextSleep, sleepLeft } from '../lib/sleep'
+import { WheelSheet } from './ValueWheel'
+import { SLEEP_MAX_MIN, SLEEP_PRESETS, sleepLeft } from '../lib/sleep'
 import { useSleepStore } from '../stores/sleepStore'
 import { ModeButton } from './ModeButton'
 import { useDialogFocus } from '../lib/useDialogFocus'
 import { useT } from '../i18n'
 
-// "Sleep" in the row under the records (James, 2026-09-27): a tap steps 15,
+// "Sleep" in the row under the records (James, 2026-09-27): a tap stepped 15,
 // 30, 45, 60 minutes, then off; a hold opens a picker for any time — "e.g.
-// 2h15". The clock is `stores/sleepStore`, the rules `lib/sleep.ts`.
+// 2h15". Since 2026-12-06 a tap opens those times on a wheel (James: "on all
+// the rotating icons on click open up a drawer with a spinner"). The clock is `stores/sleepStore`, the rules `lib/sleep.ts`.
 
 /** A press this long is a hold, not a tap — iOS's own long-press is ~500ms. */
 const HOLD_MS = 450
@@ -18,12 +20,12 @@ export default function SleepButton() {
   const leftSec = useSleepStore((s) => s.leftSec)
   const start = useSleepStore((s) => s.start)
   const [picking, setPicking] = useState(false)
+  const [wheel, setWheel] = useState(false)
   const hold = useRef<number | null>(null)
   /** The hold opened the picker, so the click that ends it must not also step. */
   const held = useRef(false)
   const on = endsAt !== null
   const t = useT()
-  const next = nextSleep(minutes)
 
   const cancelHold = () => {
     if (hold.current !== null) window.clearTimeout(hold.current)
@@ -52,23 +54,28 @@ export default function SleepButton() {
       <ModeButton
         label={on ? sleepLeft(leftSec) : t('player.sleep')}
         on={on}
-        ariaLabel={
-          on
-            ? next
-              ? t.plural('player.sleep_aria_next', next, { left: sleepLeft(leftSec) })
-              : t('player.sleep_aria_to_off', { left: sleepLeft(leftSec) })
-            : t('player.sleep_aria_off')
-        }
+        ariaLabel={on ? `${t('player.sleep_timer')}, ${sleepLeft(leftSec)}` : t('player.sleep_timer')}
         onClick={() => {
           if (held.current) {
             held.current = false
             return
           }
-          start(next)
+          setWheel(true)
         }}
       >
         <MoonGlyph />
       </ModeButton>
+      {wheel && (
+        <WheelSheet<number | null>
+          title={t('player.sleep_timer')}
+          label={t('player.sleep_timer')}
+          values={wheelTimes(minutes)}
+          value={on ? minutes : null}
+          format={(m) => (m === null ? t('common.off') : presetText(t, m))}
+          onChange={(m) => start(m)}
+          onClose={() => setWheel(false)}
+        />
+      )}
       {picking && (
         <SleepPicker
           initial={minutes ?? 60}
@@ -82,6 +89,22 @@ export default function SleepButton() {
       )}
     </span>
   )
+}
+
+/** The wheel's times: off, the presets, an hour and a half, two hours, and a time set by the hold's picker. */
+function wheelTimes(current: number | null): (number | null)[] {
+  const times = [...SLEEP_PRESETS, 90, 120] as number[]
+  if (current !== null && !times.includes(current)) times.push(current)
+  return [null, ...times.sort((a, b) => a - b)]
+}
+
+/** "15 min", "1 hr", "1 hr 30". */
+function presetText(t: ReturnType<typeof useT>, m: number): string {
+  return m < 60
+    ? t('player.preset_min', { min: t.num(m) })
+    : m % 60
+      ? t('player.preset_hr_min', { hr: t.num(Math.floor(m / 60)), min: t.num(m % 60) })
+      : t('player.preset_hr', { hr: t.num(m / 60) })
 }
 
 const HOURS = Array.from({ length: SLEEP_MAX_MIN / 60 + 1 }, (_, i) => i)
@@ -142,11 +165,7 @@ function SleepPicker({ initial, on, onChoose, onClose }: { initial: number; on: 
         <div className="mt-3 flex flex-wrap justify-center gap-1.5">
           {[...SLEEP_PRESETS, 90, 120].map((m) => (
             <button key={m} type="button" onClick={() => onChoose(m)} className={chip}>
-              {m < 60
-                ? t('player.preset_min', { min: t.num(m) })
-                : m % 60
-                  ? t('player.preset_hr_min', { hr: t.num(Math.floor(m / 60)), min: t.num(m % 60) })
-                  : t('player.preset_hr', { hr: t.num(m / 60) })}
+              {presetText(t, m)}
             </button>
           ))}
         </div>

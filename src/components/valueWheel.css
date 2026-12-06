@@ -1,0 +1,15 @@
+/* The wheel a cycling button opens (`ValueWheel`): the phone's colours, with
+   fallbacks for the website, which has no --jx-* palette. */
+.jx-wheel { position: relative; margin: 4px 16px 24px; }
+.jx-wheel-band { position: absolute; left: 0; right: 0; border-radius: 12px; background: var(--jx-row2, rgba(127, 127, 127, 0.14)); pointer-events: none; }
+.jx-wheel-scroll {
+  position: relative; height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain;
+  scrollbar-width: none; -webkit-mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
+}
+.jx-wheel-scroll::-webkit-scrollbar { display: none; }
+.jx-wheel-scroll:focus-visible { outline: 2px solid var(--jx-acc, #e05504); outline-offset: 2px; border-radius: 12px; }
+.jx-wheel-row {
+  display: flex; width: 100%; align-items: center; justify-content: center; scroll-snap-align: center;
+  border: 0; background: none; color: var(--jx-fg, currentColor); font: inherit; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
