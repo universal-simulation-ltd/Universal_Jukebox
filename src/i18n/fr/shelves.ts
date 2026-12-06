@@ -146,6 +146,8 @@ const shelves: Draft['shelves'] = {
   'take_off_songs_one': 'Retirer {count} morceau de {name} ? Il reste dans votre bibliothèque.',
   'take_off_songs_other': 'Retirer {count} morceaux de {name} ? Ils restent dans votre bibliothèque.',
   'songs_on_named': 'Les morceaux de {name}',
+  'remove_shelf_ask': 'Retirer l’étagère {name} ?',
+  'remove_shelf_back': 'Vous pouvez la remettre dans Régler cette application, sous Votre bibliothèque.',
 }
 
 export default shelves

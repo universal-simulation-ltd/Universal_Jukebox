@@ -140,6 +140,8 @@ const shelves: Draft['shelves'] = {
   'take_off_songs_one': '{name}: {count} şarkı raftan kaldırılsın mı? Kitaplığınızda kalır.',
   'take_off_songs_other': '{name}: {count} şarkı raftan kaldırılsın mı? Kitaplığınızda kalır.',
   'songs_on_named': '{name} içindeki şarkılar',
+  'remove_shelf_ask': '{name} rafı kaldırılsın mı?',
+  'remove_shelf_back': 'Bu uygulamayı ayarla › Kitaplığınız bölümünden geri getirebilirsiniz.',
 }
 
 export default shelves

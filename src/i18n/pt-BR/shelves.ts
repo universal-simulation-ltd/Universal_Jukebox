@@ -144,6 +144,8 @@ const shelves: Draft['shelves'] = {
   'take_off_songs_one': 'Tirar {count} música de {name}? Ela continua na sua biblioteca.',
   'take_off_songs_other': 'Tirar {count} músicas de {name}? Elas continuam na sua biblioteca.',
   'songs_on_named': 'As músicas de {name}',
+  'remove_shelf_ask': 'Remover a prateleira {name}?',
+  'remove_shelf_back': 'Traga de volta em Ajustar este app, em Sua biblioteca.',
 }
 
 export default shelves

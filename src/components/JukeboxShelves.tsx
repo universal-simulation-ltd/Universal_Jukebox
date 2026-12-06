@@ -195,8 +195,12 @@ function MostPlayedShelf({ byId, albumOf, onRemove }: { byId: ReadonlyMap<string
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle)
   const name = t('shelves.most_played')
   const pill = CHIP
+  const askThenRemove = async () => {
+    // Asked first (James, 2026-12-06). "No thanks" on the Hits offer is not.
+    if (await askFirst(t('shelves.remove_shelf_ask', { name }), t('shelves.remove_shelf_back'), t('shelves.most_played_remove'), false)) onRemove()
+  }
   const remove = (
-    <button type="button" onClick={onRemove} aria-label={t('shelves.most_played_remove_label')} className={pill}>
+    <button type="button" onClick={askThenRemove} aria-label={t('shelves.most_played_remove_label')} className={pill}>
       {t('shelves.most_played_remove')}
     </button>
   )
@@ -275,8 +279,12 @@ function HitsShelf({ tracks, albumOf, onRemove }: { tracks: readonly Track[]; al
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle)
   const name = t('shelves.hits')
   const pill = CHIP
+  const askThenRemove = async () => {
+    // Asked first (James, 2026-12-06). "No thanks" on the Hits offer is not.
+    if (await askFirst(t('shelves.remove_shelf_ask', { name }), t('shelves.remove_shelf_back'), t('shelves.most_played_remove'), false)) onRemove()
+  }
   const remove = (
-    <button type="button" onClick={onRemove} aria-label={t('shelves.hits_remove_label')} className={pill}>
+    <button type="button" onClick={askThenRemove} aria-label={t('shelves.hits_remove_label')} className={pill}>
       {t('shelves.most_played_remove')}
     </button>
   )

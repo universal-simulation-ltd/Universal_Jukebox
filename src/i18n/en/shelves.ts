@@ -154,4 +154,6 @@ export default {
   'take_off_songs_one': 'Take {count} song off {name}? It stays in your library.', // asked before Remove selected in Fine-tune (web); {name} is the shelf’s name
   'take_off_songs_other': 'Take {count} songs off {name}? They stay in your library.',
   'songs_on_named': 'The songs on {name}', // screen reader: the list of a shelf’s songs in Fine-tune (web)
+  'remove_shelf_ask': 'Remove the {name} shelf?', // asked before Remove takes Most played or Hits away; {name} is the shelf
+  'remove_shelf_back': 'You can bring it back in Tune this app, under Your library.', // under that question
 } as const

@@ -140,6 +140,8 @@ const shelves: Draft['shelves'] = {
   'take_off_songs_one': '{count} Song aus {name} herausnehmen? Er bleibt in deiner Mediathek.',
   'take_off_songs_other': '{count} Songs aus {name} herausnehmen? Sie bleiben in deiner Mediathek.',
   'songs_on_named': 'Die Songs in {name}',
+  'remove_shelf_ask': 'Regal „{name}“ entfernen?',
+  'remove_shelf_back': 'Unter „Diese App anpassen“ › „Deine Mediathek“ holst du es zurück.',
 }
 
 export default shelves
