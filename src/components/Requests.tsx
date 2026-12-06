@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { installChipStyles } from '@unisim/sdk'
 import Cover from './Cover'
 import CoverFan from './CoverFan'
 import Record45 from './Record45'
@@ -31,8 +32,11 @@ const PLUS = { plus: true } as const
 type Slot = MusicRequest | typeof PLUS
 const isPlus = (slot: Slot): slot is typeof PLUS => slot === PLUS
 
-const pill =
-  'inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-1 text-[12.5px] font-medium text-slate-700 transition hover:border-orange-500 hover:text-orange-700 disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:text-orange-400'
+// The suite's Orbit chips (SDK chipStyles, slanted ends), as on the shelves
+// above. Got it and Remove are ordinary actions, so neither is green or red
+// (BRANDING.md → Chips); the green tick on the cover says it was got.
+const pill = 'u-chip disabled:opacity-40'
+installChipStyles()
 
 /** Each kind's tooltip in the switch — whole sentences, one per kind. */
 const KIND_DEFAULT: Record<RequestKind, MessageKey> = {
@@ -154,11 +158,7 @@ export default function Requests() {
                 type="button"
                 onClick={() => setGot(s.id, !s.gotAt)}
                 aria-pressed={!!s.gotAt}
-                className={
-                  s.gotAt
-                    ? pill
-                    : 'inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-1 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-emerald-700'
-                }
+                className={pill}
               >
                 {s.gotAt ? t('shelves.not_got_yet') : t('shelves.got_it')}
               </button>
@@ -170,7 +170,7 @@ export default function Requests() {
               <button
                 type="button"
                 onClick={() => remove(s.id)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-red-300 px-3 py-1 text-[12.5px] font-medium text-red-700 transition hover:border-red-500 dark:border-red-800 dark:text-red-400"
+                className={pill}
               >
                 {t('common.remove')}
               </button>
