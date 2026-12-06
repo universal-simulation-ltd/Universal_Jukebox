@@ -355,7 +355,10 @@ html.jx-phone.dark {
 .jx-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--jx-acc); box-shadow: 0 0 0 2px var(--jx-bg); }
 .jx-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .jx-chip {
-  min-height: 36px; padding: 0 14px; border-radius: 999px;
+  /* Square with 6px corners, as the suite's chips since SDK 0.265.0 (James,
+     2026-12-06: "the shared sdk just updated with new pills with more square
+     shape … introduce"); a pill before. */
+  min-height: 36px; padding: 0 14px; border-radius: 6px;
   border: 1px solid var(--jx-line); background: var(--jx-row); color: var(--jx-fg);
   font-size: 14px; font-weight: 600;
 }
