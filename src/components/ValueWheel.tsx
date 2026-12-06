@@ -6,7 +6,9 @@
 // A scroll-snapped column: the values scroll through a band in the middle, the
 // one in the band is the choice, with a tick as each passes. It is taken as the
 // wheel comes to rest, so there is nothing to confirm (suite rule: no Done);
-// the sheet closes as any other does. A tap on a value spins to it; the arrow
+// the sheet closes as any other does. A tap on a value spins to it, and a tap
+// on the one already in the band closes the sheet (James, 2026-12-06: "If
+// clicking a selected option on the wheel then close the drawer"); the arrow
 // keys step.
 //
 // ⚠️ `data-swipe-x`: a pull that starts on the wheel is the wheel's, never the
@@ -22,12 +24,14 @@ const ROW = 44
 /** Rows on show: the chosen one and two either side. */
 const SHOWN = 5
 
-export function ValueWheel<T>({ values, value, format, label, onChange, same = Object.is }: {
+export function ValueWheel<T>({ values, value, format, label, onChange, onTapChosen, same = Object.is }: {
   values: readonly T[]
   value: T
   format(value: T): string
   label: string
   onChange(value: T): void
+  /** The value already in the band was tapped: the sheet closes. */
+  onTapChosen?: () => void
   /** Whether two values are the one choice (numbers that should match closely, say). */
   same?: (a: T, b: T) => boolean
 }) {
@@ -103,7 +107,16 @@ export function ValueWheel<T>({ values, value, format, label, onChange, same = O
             data-i={i}
             className="jx-wheel-row"
             style={{ height: ROW }}
-            onClick={() => spinTo(i)}
+            onClick={() => {
+              const el = box.current
+              const resting = !!el && Math.abs(el.scrollTop - i * ROW) < 4
+              if (i === at.current && resting && onTapChosen) {
+                // Taken now, not after the settle, then closed.
+                window.clearTimeout(settle.current)
+                if (!same(values[i], value)) onChange(values[i])
+                onTapChosen()
+              } else spinTo(i)
+            }}
           >
             {format(v)}
           </button>
@@ -119,7 +132,7 @@ export function WheelSheet<T>({ title, onClose, ...wheel }: Parameters<typeof Va
     // No `jx` wrapper: that class is a whole screen tall; the phone's colours
     // are on the page root (`html.jx-phone`), the website's are the fallbacks.
     <BottomSheet label={title} title={title} onClose={onClose}>
-      <ValueWheel {...wheel} />
+      <ValueWheel {...wheel} onTapChosen={onClose} />
     </BottomSheet>
   )
 }

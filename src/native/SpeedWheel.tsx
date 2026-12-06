@@ -6,11 +6,13 @@
 import { ValueWheel } from '../components/ValueWheel'
 import { SPEEDS, formatSpeed } from '../lib/podcasts/speed'
 
-export function SpeedWheel({ speed, locale, label, onChange }: {
+export function SpeedWheel({ speed, locale, label, onChange, onTapChosen }: {
   speed: number
   locale?: string
   label: string
   onChange(speed: number): void
+  /** The speed already in the band was tapped: close the sheet. */
+  onTapChosen?: () => void
 }) {
   return (
     <ValueWheel
@@ -19,6 +21,7 @@ export function SpeedWheel({ speed, locale, label, onChange }: {
       format={(s) => formatSpeed(s, locale)}
       label={label}
       onChange={onChange}
+      onTapChosen={onTapChosen}
       same={(a, b) => Math.abs(a - b) < 0.001}
     />
   )

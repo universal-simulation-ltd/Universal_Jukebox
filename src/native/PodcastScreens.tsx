@@ -1652,7 +1652,7 @@ export function PodcastPlayer() {
           {/* A wheel to spin (2026-12-05), its speed taken as it comes to rest. */}
           {/* No `jx` wrapper: that class is a whole screen tall. The colours
               are on the page root (`html.jx-phone`). */}
-          <SpeedWheel speed={speed} locale={t.locale} label={t('podcasts.speed_title')} onChange={setSpeed} />
+          <SpeedWheel speed={speed} locale={t.locale} label={t('podcasts.speed_title')} onChange={setSpeed} onTapChosen={() => setPicking(false)} />
         </BottomSheet>
       )}
       {machines && <DeckPicker onClose={() => setMachines(false)} />}
