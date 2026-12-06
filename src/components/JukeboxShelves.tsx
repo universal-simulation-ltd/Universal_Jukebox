@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { SelectCheckbox, SelectionBar, useSelection } from '@unisim/sdk'
+import { SelectCheckbox, SelectionBar, installChipStyles, useSelection } from '@unisim/sdk'
 import Record45 from './Record45'
 import Requests from './Requests'
 import { ShelfRow } from './Shelf'
@@ -22,6 +22,13 @@ import type { Album, Track } from '../lib/types'
 import { compareNameNumeric } from '../lib/collate'
 import { useDialogFocus } from '../lib/useDialogFocus'
 import { askFirst, selectSeveral } from '../lib/selectSeveral'
+
+// The shelves' Play, Shuffle, Fine-tune and Remove are the suite's Orbit chips
+// (SDK chipStyles: slanted ends since 0.266.0), the same as Podcasts' chips.
+// Taking a record off is an ordinary action, so it is not red (BRANDING.md →
+// Chips). The faint ones are the ends of the shelf, where a move does nothing.
+const CHIP = 'u-chip disabled:opacity-40'
+installChipStyles()
 
 // The Jukebox tab: shelves you fill yourself, each one a playlist of songs
 // standing as 45s (James, 2026-09-11: "a jukebox tab that has a jukebox view
@@ -187,8 +194,7 @@ function MostPlayedShelf({ byId, albumOf, onRemove }: { byId: ReadonlyMap<string
   const shuffle = usePlayerStore((s) => s.shuffle)
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle)
   const name = t('shelves.most_played')
-  const pill =
-    'inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-1 text-[12.5px] font-medium text-slate-700 transition hover:border-orange-500 hover:text-orange-700 dark:border-slate-700 dark:text-slate-200 dark:hover:text-orange-400'
+  const pill = CHIP
   const remove = (
     <button type="button" onClick={onRemove} aria-label={t('shelves.most_played_remove_label')} className={pill}>
       {t('shelves.most_played_remove')}
@@ -268,8 +274,7 @@ function HitsShelf({ tracks, albumOf, onRemove }: { tracks: readonly Track[]; al
   const shuffle = usePlayerStore((s) => s.shuffle)
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle)
   const name = t('shelves.hits')
-  const pill =
-    'inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-1 text-[12.5px] font-medium text-slate-700 transition hover:border-orange-500 hover:text-orange-700 dark:border-slate-700 dark:text-slate-200 dark:hover:text-orange-400'
+  const pill = CHIP
   const remove = (
     <button type="button" onClick={onRemove} aria-label={t('shelves.hits_remove_label')} className={pill}>
       {t('shelves.most_played_remove')}
@@ -431,8 +436,7 @@ function JukeboxShelfRow({
     }
     if (picked && ids.includes(picked)) setPicked(null)
   }
-  const pill =
-    'inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-1 text-[12.5px] font-medium text-slate-700 transition hover:border-orange-500 hover:text-orange-700 dark:border-slate-700 dark:text-slate-200 dark:hover:text-orange-400'
+  const pill = CHIP
 
   return (
     <div>
@@ -565,7 +569,7 @@ function JukeboxShelfRow({
               toggle(shelfId, picked)
               setPicked(null)
             }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-red-300 px-3 py-1 text-[12.5px] font-medium text-red-700 transition hover:border-red-500 dark:border-red-800 dark:text-red-400"
+            className={CHIP}
           >
             {t('shelves.take_off')}
           </button>
