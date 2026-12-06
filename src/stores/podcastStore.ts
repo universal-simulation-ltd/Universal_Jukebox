@@ -144,6 +144,17 @@ function persist(lib: PodcastLibrary): void {
 }
 
 /** An episode as Up Next and the player keep it. */
+/** Where `lastStarted` is kept between launches (see the subscription at the end). */
+const LAST_STARTED = 'jukebox:last-started'
+function readLastStarted(): 'music' | 'podcast' | null {
+  try {
+    const v = localStorage.getItem(LAST_STARTED)
+    return v === 'music' || v === 'podcast' ? v : null
+  } catch {
+    return null
+  }
+}
+
 export function refOf(ep: FeedEpisode, show: Pick<FeedShow, 'title' | 'artwork'>): EpisodeRef {
   const ref: EpisodeRef = { id: ep.id, feedUrl: ep.feedUrl, showTitle: show.title, title: ep.title, url: ep.url }
   if (ep.type) ref.type = ep.type
@@ -296,7 +307,7 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
     downloadFailed: {},
     player: idle,
     playError: null,
-    lastStarted: null,
+    lastStarted: readLastStarted(),
 
     async hydrate() {
       if (get().hydrated) return
@@ -587,6 +598,20 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
     exportOpml() {
       return buildOpml(get().lib.shows.map((s) => ({ feedUrl: s.feedUrl, title: s.title })))
     },
+  }
+})
+
+// Which was started last, kept on the device: after a relaunch no song is
+// loaded yet, and without it the mini player fell back to the podcast (James,
+// 2026-12-06: "I play a podcast, then I play a song, then I close the app,
+// then I open the app, and the … play bar shows the podcast instead of the
+// music").
+usePodcastStore.subscribe((now, before) => {
+  if (now.lastStarted === before.lastStarted || !now.lastStarted) return
+  try {
+    localStorage.setItem(LAST_STARTED, now.lastStarted)
+  } catch {
+    // A nicety.
   }
 })
 
