@@ -21,6 +21,7 @@ import { engineWanted, enginePlugin } from '../audioEngine'
 import { isNativeShell, nativePlatform } from '../nativeFile'
 import { pluginRegistered } from '../nativePlugins'
 import { setCommandOverride } from '../mediaSession'
+import { useSettingsStore } from '../../stores/settingsStore'
 
 export interface PodcastTrack {
   id: string
@@ -220,6 +221,15 @@ function elementBackend(events: PodcastEvents): PodcastBackend {
     if (el) return el
     el = new Audio()
     el.preload = 'auto'
+    // Quiet (and the boost's share under full) on this element, the iPhone
+    // engine's way to the same `levelDb` (2026-12-06). An element's volume
+    // stops at full, so Loud is the iPhone's only (`applyPodcastVolume`).
+    const level = () => {
+      const db = useSettingsStore.getState().levelDb
+      if (el) el.volume = Math.max(0, Math.min(1, 10 ** (db / 20)))
+    }
+    level()
+    useSettingsStore.subscribe((s, before) => { if (s.levelDb !== before.levelDb) level() })
     el.addEventListener('timeupdate', () => tell())
     el.addEventListener('play', () => tell(true))
     el.addEventListener('pause', () => tell(true))

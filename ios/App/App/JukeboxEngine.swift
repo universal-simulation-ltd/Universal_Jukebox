@@ -358,6 +358,7 @@ final class JukeboxEngine: NSObject {
         }
         if let g = outputGain { self.outputGain = max(0, g) }
         applyAll()
+        applyPodcastVolume()
     }
 
     /// Stable volume measured after the song started (`audio.setLevel`).
@@ -1947,6 +1948,14 @@ final class PodcastDeck {
     var artwork: MPMediaItemArtwork?
     var artworkFor: URL?
     var lastEmit: CFTimeInterval = 0
+    /// The sleep timer's fade (1 until it starts to fade).
+    var sleep: Double = 1
+    /// Past full (Loud, the boost), the tap's gain, and the item it is on —
+    /// the music's `BoostTap` (James, 2026-12-06: "Quiet and loud should be
+    /// options on podcasts too").
+    let boost = BoostTap.Gain()
+    var boostedItem: AVPlayerItem?
+    var boosting: AVPlayerItem?
 }
 
 extension JukeboxEngine {
@@ -2010,7 +2019,8 @@ extension JukeboxEngine {
         item.audioTimePitchAlgorithm = .timeDomain
         observePodcast(item)
         p.player.replaceCurrentItem(with: item)
-        p.player.volume = sleepEndsAt == nil ? 1 : p.player.volume
+        if sleepEndsAt == nil { p.sleep = 1 }
+        applyPodcastVolume()
         p.wants = autoplay
         if autoplay {
             activateSession()
@@ -2029,7 +2039,8 @@ extension JukeboxEngine {
         enterPodcast()
         podcastInterrupted = false
         p.wants = true
-        if sleepEndsAt == nil { p.player.volume = 1 }
+        if sleepEndsAt == nil { p.sleep = 1 }
+        applyPodcastVolume()
         activateSession()
         if p.ready { p.player.playImmediately(atRate: p.rate) }
         publishPodcastNowPlaying()
@@ -2132,19 +2143,49 @@ extension JukeboxEngine {
         if p.wants { notePodcastPosition() }
         if p.wants, let ends = sleepEndsAt {
             let left = ends.timeIntervalSinceNow
-            p.player.volume = Float(EngineMaths.sleepGain(left, fade: sleepFadeSec))
+            p.sleep = EngineMaths.sleepGain(left, fade: sleepFadeSec)
+            applyPodcastVolume()
             if left <= 0 {
                 CommandLog.note("engine: sleep timer ended the podcast")
                 sleepEndsAt = nil
                 sleepEnded = true
                 podcastPause()
-                p.player.volume = 1
+                p.sleep = 1
+                applyPodcastVolume()
                 changed("sleep")
             }
-        } else if sleepEndsAt == nil, p.player.volume != 1 {
-            p.player.volume = 1
+        } else if sleepEndsAt == nil, p.sleep != 1 {
+            p.sleep = 1
+            applyPodcastVolume()
         }
         emitPodcast()
+    }
+
+    /// The podcast's level: the sleep fade times the page's output gain
+    /// (Quiet / Loud and the boost, `configure`). Under full it is the
+    /// player's volume; past it, `BoostTap` on the item, as on the music.
+    func applyPodcastVolume() {
+        let p = podcast
+        let level = p.sleep * outputGain
+        p.player.volume = Float(clamp(level))
+        p.boost.value = Float(max(1, min(level, 32)))
+        guard level > 1.0001, let item = p.player.currentItem, p.boostedItem !== item, p.boosting !== item else { return }
+        p.boosting = item
+        let gain = p.boost
+        DispatchQueue.global(qos: .userInitiated).async {
+            let track = item.asset.tracks(withMediaType: .audio).first
+            let mix = track.flatMap { BoostTap.mix(for: $0, gain: gain) }
+            DispatchQueue.main.async {
+                guard p.player.currentItem === item else { return }
+                p.boosting = nil
+                guard let mix = mix else {
+                    CommandLog.note("engine: no boost tap for this episode — held at full")
+                    return
+                }
+                item.audioMix = mix
+                p.boostedItem = item
+            }
+        }
     }
 
     private func observePodcast(_ item: AVPlayerItem) {

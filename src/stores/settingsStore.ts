@@ -577,14 +577,14 @@ export type ModeKey = (typeof MODE_KEYS)[number]
  * buttons that do nothing for it:
  *   - music: speed, Up Next and played are the podcast's;
  *   - podcasts: shuffle and the repeats (an episode list has no play order to
- *     change), love / shelf / About (about a SONG), Quiet / Loud (they turn the
- *     music's own audio, not the podcast's player) and Bedside (it shows the
- *     song on the deck).
+ *     change), love / shelf / About (about a SONG) and Bedside (it shows the
+ *     song on the deck). Quiet / Loud work on both (2026-12-06: the engine's
+ *     podcast player takes the same output gain).
  */
 export type PlayerKind = 'music' | 'podcast'
 const NOT_FOR: Record<PlayerKind, readonly ModeKey[]> = {
   music: ['speed', 'upNext', 'played'],
-  podcast: ['shuffle', 'repeatAll', 'repeatOne', 'love', 'shelf', 'about', 'quiet', 'loud', 'bedside'],
+  podcast: ['shuffle', 'repeatAll', 'repeatOne', 'love', 'shelf', 'about', 'bedside'],
 }
 /**
  * Buttons no drawer has any more, kept in `MODE_KEYS` only so a stored order
