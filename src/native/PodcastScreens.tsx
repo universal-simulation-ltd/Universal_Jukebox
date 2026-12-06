@@ -29,6 +29,7 @@ import OneLineTitle from '../components/OneLineTitle'
 import { PullDrawer } from './PullDrawer'
 import { PullHint } from './LibraryScreens'
 import { markTipSeen } from '../lib/tips'
+import { useHold } from './listDefaults'
 import { ResumeChooser, useMiniHold } from './ResumeChooser'
 import FoldUp from '../components/FoldUp'
 import { PlayedGlyph } from '../components/PodcastModeGlyphs'
@@ -465,6 +466,9 @@ function ShowScreen({ id }: { id: string }) {
   const aboutRef = useRevealWhenOpened<HTMLParagraphElement>(notesOpen, aboutRow)
   // Hold the sleeve: the record slides back in and out again, as on an album's page.
   const [slides, setSlides] = useState(0)
+  // The album page's own hold (`useHold`): a press-and-hold on the iPhone,
+  // where a context-menu event never comes.
+  const sleeveHold = useHold()
   const [arrivedByMorph] = useState(() => document.documentElement.classList.contains('jb-morph'))
   const pull = usePullToRefresh(() => { if (feedUrl) void refreshFeed(feedUrl) })
   const heroArt = useArt(feed?.show.artwork ?? followed?.artwork ?? exploring?.artwork)
@@ -533,8 +537,12 @@ function ShowScreen({ id }: { id: string }) {
         <button
           type="button"
           className="jx-hero-open jx-sleeve"
-          onClick={onNow ? () => navigate({ view: 'podcasts', pod: 'playing' }) : playLatest}
-          onContextMenu={(e) => { e.preventDefault(); setSlides((n) => n + 1) }}
+          {...sleeveHold.bind(() => setSlides((n) => n + 1))}
+          onClick={() => {
+            if (sleeveHold.consumed()) return
+            if (onNow) navigate({ view: 'podcasts', pod: 'playing' })
+            else playLatest()
+          }}
           disabled={!onNow && !episodes.length}
           aria-label={onNow ? t('podcasts.open_player', { title: onNow.title }) : t('podcasts.play_latest_named', { title })}
         >
@@ -614,7 +622,7 @@ function ShowScreen({ id }: { id: string }) {
         </div>
       )}
       {allEpisodes.length > 0 && listed.length === 0 && <p className="jx-empty">{t('podcasts.all_played')}</p>}
-      <EpisodeList key={order === 'random' ? `random-${seed}` : order} first={5} episodes={listed.map((e) => ({ ...refOf(e, feed!.show), notes: e.notes }))} />
+      <EpisodeList key={order === 'random' ? `random-${seed}` : order} first={5} selectable episodes={listed.map((e) => ({ ...refOf(e, feed!.show), notes: e.notes }))} />
     </div>
   )
 }
@@ -626,13 +634,20 @@ function ShowScreen({ id }: { id: string }) {
  * show 5 recent episodes … and then a 'swipe for more' hint in a similar way
  * to the secret drawer"). On a wider screen `FoldUp` simply shows them all.
  */
-function EpisodeList({ episodes, showShow = false, first }: { episodes: (EpisodeRef & { notes?: string })[]; showShow?: boolean; first?: number }) {
+function EpisodeList({ episodes, showShow = false, first, selectable = false }: { episodes: (EpisodeRef & { notes?: string })[]; showShow?: boolean; first?: number; selectable?: boolean }) {
   const t = useT()
   const lib = usePodcastStore((s) => s.lib)
   const queueLast = usePodcastStore((s) => s.queueLast)
+  const markPlayed = usePodcastStore((s) => s.markPlayed)
   const downloads = usePodcastStore((s) => s.downloads)
   const downloading = usePodcastStore((s) => s.downloading)
   const playingId = usePodcastStore((s) => (s.player.playing ? s.player.id : null))
+  // Hold selects, as an album's songs do (James, 2026-12-06: "Check podcasts
+  // have the same features as albums"): a hold ticks the episode, taps then
+  // tick or untick, and the bar over the list acts on the ticked ones. A list
+  // that isn't selectable keeps the hold for the episode's sheet.
+  const sel = useHoldSelect(selectable ? episodes.map((e) => e.id) : [], { back: false })
+  const picking = selectable && sel.selecting
   const [sheet, setSheet] = useState<(EpisodeRef & { notes?: string }) | null>(null)
   const [limit, setLimit] = useState(60)
   const [more, setMore] = useState(false)
@@ -665,9 +680,15 @@ function EpisodeList({ episodes, showShow = false, first }: { episodes: (Episode
             const dl = downloading[ep.id]
             const queued = lib.queue.some((q) => q.id === ep.id)
             return (
-              <li key={ep.id} className={played ? 'jx-pod-played' : undefined}>
+              <li
+                key={ep.id}
+                className={`${picking ? `jx-pick${sel.isSelected(ep.id) ? ' on' : ''}` : ''}${played ? ' jx-pod-played' : ''}` || undefined}
+                onTouchStart={selectable && !picking ? sel.holdStart(ep.id) : undefined}
+              >
                 <SwipeRow
                   id={ep.id}
+                  disabled={picking}
+                  focusActions={selectable ? [{ label: t('podcasts.select_named', { title: ep.title }), onClick: () => sel.start(ep.id) }] : undefined}
                   frontClassName="jx-pod-front"
                   right={{ text: t('podcasts.swipe_queue'), label: t('podcasts.play_last_named', { title: ep.title }), tone: 'accent', onAction: () => { queueLast(ep); setToast(t('podcasts.added_last')) } }}
                   // Swipe right: the episode's options, as on the shows list
@@ -681,11 +702,12 @@ function EpisodeList({ episodes, showShow = false, first }: { episodes: (Episode
                       className={`jx-row${playingId === ep.id ? ' on' : ''}`}
                       onClick={() => {
                         if (hold.current?.fired) return void (hold.current = null)
+                        if (picking) return sel.toggle(ep.id)
                         // Into Now Playing, as a song from an album goes (the
                         // show's sleeve travels onto the deck, `lib/morph.ts`).
                         playThenOpen(ep)
                       }}
-                      onPointerDown={(e) => { if (e.pointerType !== 'mouse') startHold(ep) }}
+                      onPointerDown={(e) => { if (e.pointerType !== 'mouse' && !selectable) startHold(ep) }}
                       onPointerUp={cancelHold}
                       onPointerLeave={cancelHold}
                       onPointerCancel={cancelHold}
@@ -721,8 +743,15 @@ function EpisodeList({ episodes, showShow = false, first }: { episodes: (Episode
             )
   }
 
+  const picked = () => episodes.filter((e) => sel.picked.includes(e.id))
   return (
     <>
+      {picking && (
+        <SelectBar count={sel.picked.length} onDone={sel.done}>
+          <button type="button" className="jx-link" disabled={!sel.picked.length} onClick={() => { picked().forEach((e) => queueLast(e)); setToast(t('podcasts.added_last')); sel.done() }}>{t('podcasts.play_last')}</button>
+          <button type="button" className="jx-link" disabled={!sel.picked.length} onClick={() => { markPlayed(sel.picked, true); sel.done() }}>{t('podcasts.mark_played')}</button>
+        </SelectBar>
+      )}
       <SwipeGroup>
         <ul className="jx-list">
 {(first !== undefined ? episodes.slice(0, first) : episodes.slice(0, limit)).map(row)}
