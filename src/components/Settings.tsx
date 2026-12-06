@@ -57,6 +57,7 @@ import {
   MODE_KEYS,
   MODE_LABELS,
   podcastOnlyMode,
+  RETIRED_MODES,
   NEEDLE_STEP_MAX,
   NEEDLE_STEP_MIN,
   OWNER_NAME_MAX,
@@ -181,7 +182,7 @@ export default function Settings() {
       s.hiddenModes.length === 0
         ? t('settings.summary_buttons_all')
         : (() => {
-            const listed = MODE_KEYS.filter((key) => phoneScreens() || !podcastOnlyMode(key))
+            const listed = MODE_KEYS.filter((key) => !RETIRED_MODES.includes(key) && (phoneScreens() || !podcastOnlyMode(key)))
             const on = listed.filter((key) => !s.hiddenModes.includes(key)).length
             return t.plural('settings.summary_buttons_shown', on, { total: t.num(listed.length) })
           })(),
@@ -526,7 +527,7 @@ export default function Settings() {
           <Row>
             <div className="flex flex-wrap gap-2">
               {/* The podcast player's buttons only where there are podcasts (the phone app). */}
-              {MODE_KEYS.filter((key) => phoneScreens() || !podcastOnlyMode(key)).map((key) => {
+              {MODE_KEYS.filter((key) => !RETIRED_MODES.includes(key) && (phoneScreens() || !podcastOnlyMode(key))).map((key) => {
                 const shown = !s.hiddenModes.includes(key)
                 return (
                   <button

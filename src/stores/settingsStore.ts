@@ -586,9 +586,16 @@ const NOT_FOR: Record<PlayerKind, readonly ModeKey[]> = {
   music: ['speed', 'upNext', 'played'],
   podcast: ['shuffle', 'repeatAll', 'repeatOne', 'love', 'shelf', 'about', 'quiet', 'loud', 'bedside'],
 }
+/**
+ * Buttons no drawer has any more, kept in `MODE_KEYS` only so a stored order
+ * or hidden list that names them still reads. Speed moved to the podcast
+ * player's own pill above the scrubber (James, 2026-12-06: "Remove playback
+ * speed from hidden drawer it's now on now playing screen").
+ */
+export const RETIRED_MODES: readonly ModeKey[] = ['speed']
 /** The drawer's buttons that mean something on this player. */
 export function modesFor(kind: PlayerKind): ModeKey[] {
-  return MODE_KEYS.filter((key) => !NOT_FOR[kind].includes(key))
+  return MODE_KEYS.filter((key) => !NOT_FOR[kind].includes(key) && !RETIRED_MODES.includes(key))
 }
 /** Only the podcast player has it. */
 export function podcastOnlyMode(key: ModeKey): boolean {

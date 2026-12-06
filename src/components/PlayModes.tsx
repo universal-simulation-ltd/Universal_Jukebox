@@ -17,9 +17,8 @@ import { haptic } from '../lib/haptics'
 import { currentTrack, usePlayerStore, type Repeat } from '../stores/playerStore'
 import { MODE_LABELS, drawerLines, linesToBreaks, modesFor, sanitiseModeOrder, useSettingsStore, type ModeKey, type PlayerKind } from '../stores/settingsStore'
 import { usePodcastStore } from '../stores/podcastStore'
-import { formatSpeed, nextSpeed } from '../lib/podcasts/speed'
 import { navigate } from '../lib/route'
-import { PlayedGlyph, SpeedGlyph, UpNextGlyph } from './PodcastModeGlyphs'
+import { PlayedGlyph, UpNextGlyph } from './PodcastModeGlyphs'
 import { openSettingsAt } from '../lib/settingsSection'
 import { useT } from '../i18n'
 
@@ -179,7 +178,6 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
     keepAwake: <KeepAwakeButton />,
     sleep: <SleepButton />,
     bedside: <BedsideButton />,
-    speed: podcast ? <SpeedButton /> : null,
     upNext: podcast ? <UpNextButton /> : null,
     played: podcast ? (
       <ModeButton
@@ -622,27 +620,6 @@ export function RepeatOneGlyph() {
       <path d="M4 8V7a3 3 0 0 1 3-3h9M16 12v1a3 3 0 0 1-3 3H4" />
       <path d="m13 1.5 3 2.5-3 2.5M7 13.5 4 16l3 2.5M10 8.2l1.2-.7V12.5" />
     </svg>
-  )
-}
-
-/**
- * The podcast's speed: a tap for the next. ⚠️ No hold of its own: a hold on
- * any drawer button edits the row (as the Player button gave up its picker);
- * the speed chooser is the speed shown between the times on the player.
- */
-function SpeedButton() {
-  const t = useT()
-  const speed = useSettingsStore((s) => s.podcastSpeed)
-  const setSpeed = usePodcastStore((s) => s.setSpeed)
-  return (
-    <ModeButton
-      label={formatSpeed(speed, t.locale)}
-      on={speed !== 1}
-      ariaLabel={t('podcasts.speed_aria', { speed: formatSpeed(speed, t.locale) })}
-      onClick={() => setSpeed(nextSpeed(speed))}
-    >
-      <SpeedGlyph />
-    </ModeButton>
   )
 }
 
