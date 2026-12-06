@@ -7,7 +7,7 @@
 // action, a hold selects several).
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BottomSheet, ChipToggle, SwipeGroup, SwipeRow, phoneConfirm, useHoldSelect, useUndo } from '@unisim/sdk'
+import { BottomSheet, ChipToggle, SwipeGroup, SwipeRow, openThenFocus, phoneConfirm, useHoldSelect, useSearchRequests, useUndo } from '@unisim/sdk'
 import { useT } from '../i18n'
 import { navigate, type Route } from '../lib/route'
 import { clock, totalTime } from '../lib/format'
@@ -274,6 +274,26 @@ function PodcastHome() {
     setSearchOpen(false)
     searchInput.current?.blur()
   }
+  // Tapping Podcasts again while on it opens the drawer with the search box
+  // and the keyboard, as the library tabs do (James, 2026-12-06: "Same for
+  // the podcasts"). The second tap of a double tap shuts it again.
+  useSearchRequests({
+    onOpen: () => {
+      openThenFocus(() => {
+        setDrawer(true)
+        setSearchOpen(true)
+      }, searchInput)
+      const field = searchInput.current
+      if (field && field.value) field.setSelectionRange(0, field.value.length)
+      markTipSeen('podcastPull')
+    },
+    onShut: () => {
+      if (query.trim()) return
+      searchInput.current?.blur()
+      setSearchOpen(false)
+      setDrawer(false)
+    },
+  })
   const pin = usePodcastStore((s) => s.pin)
   const [options, setOptions] = useState<FollowedShow | null>(null)
   const undo = useUndo<{ lib: PodcastLibrary; text: string }>((x) => restore(x.lib))
