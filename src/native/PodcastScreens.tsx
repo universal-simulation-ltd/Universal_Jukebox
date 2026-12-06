@@ -35,7 +35,7 @@ import { PodcastDeck } from '../components/Deck'
 import { rgba, useArtColour } from '../lib/sleeveColour'
 import { chapterAt, chaptersFromNotes, linkTimes, parseJsonChapters, type Chapter } from '../lib/podcasts/chapters'
 import { getJson } from '../lib/podcasts/net'
-import { initArtCache, useArt } from '../lib/podcasts/artCache'
+import { artSrc, initArtCache, useArt } from '../lib/podcasts/artCache'
 import { useRevealWhenOpened } from '../lib/revealAboveBars'
 import { VinylRecordFace } from '../components/decks/VinylRecord'
 import { fallbackHue } from '../lib/art'
@@ -1379,9 +1379,20 @@ function LatestEpisodes() {
                 className="jx-pod-suggest-card"
                 onClick={() => (on ? navigate({ view: 'podcasts', pod: 'playing' }) : playThenOpen(ref))}
               >
-                <span className="jx-pod-latest-art">
-                  <Art src={ref.artwork} fallback={showArt} className="jx-pod-suggest-art" />
-                  {share > 0 && <span className="jx-pod-latest-bar" aria-hidden><span style={{ width: `${Math.round(share * 100)}%` }} /></span>}
+                {/* The cover in its sleeve with the record half out, as an
+                    album is shown (James, 2026-12-06: "Latest episodes
+                    carousel show album + disc"). Still: twelve records
+                    sliding out at once is a lot for a row. */}
+                <span className="jx-sleeve jx-pod-latest-sleeve">
+                  <span className="jx-sleeve-disc still" aria-hidden>
+                    <span className="relative block h-full w-full rounded-full bg-slate-900 shadow-xl dark:bg-[#12192b]">
+                      <VinylRecordFace url={artSrc(ref.artwork ?? showArt)} hue={fallbackHue(ref.feedUrl)} />
+                    </span>
+                  </span>
+                  <span className="jx-sleeve-front jx-pod-latest-art">
+                    <Art src={ref.artwork} fallback={showArt} className="jx-pod-suggest-art" />
+                    {share > 0 && <span className="jx-pod-latest-bar" aria-hidden><span style={{ width: `${Math.round(share * 100)}%` }} /></span>}
+                  </span>
                 </span>
                 <b>{ref.title}</b>
                 <small>{[ref.showTitle, dateText(t, published)].filter(Boolean).join(' · ')}</small>

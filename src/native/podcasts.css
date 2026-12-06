@@ -205,7 +205,13 @@ button.jx-pod-suggest-follow:disabled { opacity: 1; }
 /* Latest episodes: the same row as Popular shows to try, above the shows,
    with how far each has been heard along the foot of its picture. */
 .jx-pod-latest { margin-top: 0; margin-bottom: 8px; }
-.jx-pod-latest-art { position: relative; display: block; width: 100%; }
+.jx-pod-latest-art { display: block; }
+/* The sleeve and record, sized to the card: the sleeve is a square, the
+   record reaching out to the right of it (`.jx-sleeve` in native.css). */
+.jx-pod-latest .jx-pod-suggest-row > li { width: 40vw; max-width: 176px; }
+.jx-sleeve.jx-pod-latest-sleeve { --s: min(30.3vw, 133px); position: relative; margin-bottom: 5px; }
+.jx-pod-latest-sleeve .jx-pod-suggest-art { width: var(--s); margin-bottom: 0; }
+.jx-pod-latest-sleeve .jx-pod-latest-bar { bottom: 8px; }
 .jx-pod-latest-bar {
   position: absolute; left: 8px; right: 8px; bottom: 13px; height: 4px; border-radius: 2px;
   background: rgba(255, 255, 255, 0.55); overflow: hidden;
