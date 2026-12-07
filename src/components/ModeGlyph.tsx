@@ -3,6 +3,7 @@ import { ShuffleGlyph } from './AlbumView'
 import { InfoGlyph } from './AboutTrack'
 import { ShelfGlyph } from './AddToShelf'
 import { BedsideGlyph } from './Bedside'
+import { HeadphonesGlyph } from './Headphones'
 import { AwakeGlyph } from './KeepAwakeButton'
 import { LoudGlyph, QuietGlyph } from './LevelButton'
 import { OutputGlyph } from './OutputButton'
@@ -45,6 +46,8 @@ export default function ModeGlyph({ mode }: { mode: ModeKey }) {
       return <MoonGlyph />
     case 'bedside':
       return <BedsideGlyph />
+    case 'headphones':
+      return <HeadphonesGlyph />
     case 'player':
       return <PlayerGlyph />
     case 'speed':

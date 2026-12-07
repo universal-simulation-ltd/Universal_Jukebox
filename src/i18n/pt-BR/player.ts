@@ -119,6 +119,15 @@ const player: Draft['player'] = {
   'bedside_aria': 'Cabeceira: o disco, a hora e o timer de desligamento, com pouca luz e a tela sempre ligada',
   'close_bedside': 'Fechar a cabeceira',
   'bedside_nothing_playing': 'Nada tocando',
+  'headphones': 'Fones',
+  'headphones_aria': 'Fones: um pequeno celular toca a música com os fones conectados; tire o plugue para pausar',
+  'close_headphones': 'Fechar Fones',
+  'headphones_pull_hint': 'Tire o plugue para pausar',
+  'headphones_plug_hint': 'Conecte de novo para tocar',
+  'headphones_unplug': 'Desconectar os fones',
+  'headphones_plug_in': 'Conectar os fones',
+  'headphones_previous': 'Anterior',
+  'headphones_next': 'Próxima',
 
   // Playback messages
   'error_cant_decode_browser': 'Este navegador não consegue decodificar esse arquivo. Se for um .m4a, pode ser Apple Lossless em vez de AAC — o Universal Converter pode convertê-lo em FLAC.',

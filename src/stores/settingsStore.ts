@@ -630,7 +630,7 @@ export const CROSSFADE_LIMITS = {
 
 /** Every button the row under Now Playing can show, in its order. */
 export const MODE_KEYS = [
-  'shuffle', 'repeatAll', 'repeatOne', 'love', 'shelf', 'about', 'output', 'quiet', 'loud', 'player', 'keepAwake', 'sleep', 'bedside',
+  'shuffle', 'repeatAll', 'repeatOne', 'love', 'shelf', 'about', 'output', 'quiet', 'loud', 'player', 'keepAwake', 'sleep', 'bedside', 'headphones',
   // The podcast player's own (2026-12-05: one drawer for music and podcasts).
   'speed', 'upNext', 'played',
 ] as const
@@ -650,7 +650,7 @@ export type ModeKey = (typeof MODE_KEYS)[number]
 export type PlayerKind = 'music' | 'podcast'
 const NOT_FOR: Record<PlayerKind, readonly ModeKey[]> = {
   music: ['speed', 'upNext', 'played'],
-  podcast: ['shuffle', 'repeatAll', 'repeatOne', 'love', 'shelf', 'about', 'bedside'],
+  podcast: ['shuffle', 'repeatAll', 'repeatOne', 'love', 'shelf', 'about', 'bedside', 'headphones'],
 }
 /**
  * Buttons no drawer has any more, kept in `MODE_KEYS` only so a stored order
@@ -682,6 +682,7 @@ const MODE_LABEL_KEYS: Record<ModeKey, MessageKey> = {
   keepAwake: 'settings.mode_keep_awake',
   sleep: 'settings.mode_sleep',
   bedside: 'settings.mode_bedside',
+  headphones: 'settings.mode_headphones',
   speed: 'settings.mode_speed',
   upNext: 'podcasts.up_next',
   played: 'podcasts.swipe_played',

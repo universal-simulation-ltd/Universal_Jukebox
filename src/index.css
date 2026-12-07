@@ -521,3 +521,16 @@ html.jb-morph-close::view-transition-old(root) {
     animation: none !important;
   }
 }
+
+/* Headphones (components/Headphones.tsx): the theme's colour where it is set
+   (`--jx-acc` / `--jx-fill`, from installThemeColour), else each look's own. */
+.jx-hp { --hp-acc: var(--jx-acc, #e05504); --hp-fill: var(--jx-fill, #c2410c); }
+html.jx-phone .jx-hp { --hp-acc: var(--jx-acc, #b42318); --hp-fill: var(--jx-fill, #b42318); }
+html.dark .jx-hp { --hp-acc: var(--jx-acc, #fb923c); }
+html.jx-phone.dark .jx-hp { --hp-acc: var(--jx-acc, #e5735f); }
+.jx-hp-pulse { fill: var(--hp-acc); filter: drop-shadow(0 0 4px var(--hp-acc)); }
+.jx-hp-acc { fill: var(--hp-acc); }
+.jx-hp-fill { background: var(--hp-fill); }
+.jx-hp-play { background: var(--hp-fill); }
+.jx-hp-bud { transform: scale(calc(1 + var(--hp-beat, 0) * 0.12)); transform-box: fill-box; transform-origin: center; }
+.jx-hp-buds .jx-hp-acc { filter: drop-shadow(0 0 calc(var(--hp-beat, 0) * 8px) var(--hp-acc)); }

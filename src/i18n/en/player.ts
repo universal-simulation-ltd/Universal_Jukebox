@@ -125,6 +125,15 @@ export default {
   'bedside_aria': 'Bedside: the record, the time and the sleep timer, dimmed, with the screen kept on',
   'close_bedside': 'Close bedside',
   'bedside_nothing_playing': 'Nothing playing', // under the clock when no song is on
+  'headphones': 'Headphones',
+  'headphones_aria': 'Headphones: a little phone playing the song with earphones plugged in; pull the plug out to pause',
+  'close_headphones': 'Close headphones',
+  'headphones_pull_hint': 'Pull the plug out to pause',
+  'headphones_plug_hint': 'Plug back in to play',
+  'headphones_unplug': 'Unplug the earphones',
+  'headphones_plug_in': 'Plug the earphones in',
+  'headphones_previous': 'Previous',
+  'headphones_next': 'Next',
 
   // Playback messages (lib/audio.ts, stores/playerStore.ts) — shown in a banner when a song will not play
   'error_cant_decode_browser': 'This browser can\'t decode that file. If it\'s an .m4a it may be Apple Lossless rather than AAC — Universal Converter can turn it into FLAC.',

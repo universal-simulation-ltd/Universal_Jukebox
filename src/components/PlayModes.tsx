@@ -7,6 +7,7 @@ import LevelButton from './LevelButton'
 import KeepAwakeButton from './KeepAwakeButton'
 import SleepButton from './SleepButton'
 import { BedsideButton } from './Bedside'
+import { HeadphonesButton } from './Headphones'
 import PlayerButton from './PlayerButton'
 import LoveButton from './LoveButton'
 import ModeGlyph from './ModeGlyph'
@@ -178,6 +179,7 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
     keepAwake: <KeepAwakeButton />,
     sleep: <SleepButton />,
     bedside: <BedsideButton />,
+    headphones: <HeadphonesButton />,
     upNext: podcast ? <UpNextButton /> : null,
     played: podcast ? (
       <ModeButton

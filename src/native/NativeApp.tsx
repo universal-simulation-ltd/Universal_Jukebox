@@ -22,6 +22,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { requestSearch, useTabReorder } from '@unisim/sdk'
 import { BedsideHost } from '../components/Bedside'
+import { HeadphonesHost } from '../components/Headphones'
 import ErrorBanner from '../components/ErrorBanner'
 import JukeboxShelves from '../components/JukeboxShelves'
 import NowPlaying from '../components/NowPlaying'
@@ -635,6 +636,7 @@ export default function NativeApp() {
         </p>
       )}
       <BedsideHost />
+      <HeadphonesHost />
       {/* "New features", once after an update (whatsNew.tsx). */}
       <NewFeatures />
       {/* Which tabs, on a fresh install's first open (TabChooser). */}

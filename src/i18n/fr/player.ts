@@ -119,6 +119,15 @@ const player: Draft['player'] = {
   'bedside_aria': 'Chevet : le disque, l’heure et le minuteur de veille, en lumière tamisée, avec l’écran maintenu allumé',
   'close_bedside': 'Fermer Chevet',
   'bedside_nothing_playing': 'Aucune lecture en cours',
+  'headphones': 'Écouteurs',
+  'headphones_aria': 'Écouteurs : un petit téléphone joue le morceau avec des écouteurs branchés ; débranchez pour mettre en pause',
+  'close_headphones': 'Fermer Écouteurs',
+  'headphones_pull_hint': 'Débranchez pour mettre en pause',
+  'headphones_plug_hint': 'Rebranchez pour lire',
+  'headphones_unplug': 'Débrancher les écouteurs',
+  'headphones_plug_in': 'Brancher les écouteurs',
+  'headphones_previous': 'Précédent',
+  'headphones_next': 'Suivant',
 
   // Playback messages (lib/audio.ts, stores/playerStore.ts)
   'error_cant_decode_browser': 'Ce navigateur ne peut pas décoder ce fichier. S’il s’agit d’un .m4a, il est peut-être en Apple Lossless plutôt qu’en AAC — Universal Converter peut le convertir en FLAC.',

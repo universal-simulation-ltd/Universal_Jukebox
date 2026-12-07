@@ -25,6 +25,7 @@ import NowPlaying from './components/NowPlaying'
 import PhoneSearch, { type PhoneSearchHandle } from './components/PhoneSearch'
 import { selectAllIn } from './lib/selectAll'
 import { BedsideHost } from './components/Bedside'
+import { HeadphonesHost } from './components/Headphones'
 import PlayerBar from './components/PlayerBar'
 import ScrollTopButton from './components/ScrollTopButton'
 import ScanBanner from './components/ScanBanner'
@@ -873,6 +874,7 @@ function WebApp() {
       {/* Above everything, and outside the Now Playing row its button is in,
           so turning the phone cannot close it — see `useBedside`. */}
       <BedsideHost />
+      <HeadphonesHost />
       <ScrollTopButton />
 
       {/* Not in the phone apps (James, 2026-09-28, from the UX review): there
