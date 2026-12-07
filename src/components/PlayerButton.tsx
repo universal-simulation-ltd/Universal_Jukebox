@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DECKS } from '../lib/decks'
-import { WheelSheet } from './ValueWheel'
+import { WheelSheet } from '@unisim/sdk'
+import './valueWheel.css'
 import { MODE_LABELS, deckSettings, useSettingsStore } from '../stores/settingsStore'
 import { DeckMiniature } from './Deck'
 import { ModeButton } from './ModeButton'

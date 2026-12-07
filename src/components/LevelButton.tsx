@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { quietUnavailable } from '../lib/audioGraph'
-import { WheelSheet } from './ValueWheel'
+import { WheelSheet } from '@unisim/sdk'
+import './valueWheel.css'
 import { LevelIcon } from './WheelIcons'
 import { LOUD_STEPS_DB, QUIET_STEPS_DB, useSettingsStore } from '../stores/settingsStore'
 import { ModeButton } from './ModeButton'

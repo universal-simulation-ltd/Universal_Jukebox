@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { WheelSheet } from './ValueWheel'
+import { WheelSheet } from '@unisim/sdk'
+import './valueWheel.css'
 import { SleepIcon } from './WheelIcons'
 import { SLEEP_MAX_MIN, SLEEP_PRESETS, sleepLeft } from '../lib/sleep'
 import { useSleepStore } from '../stores/sleepStore'

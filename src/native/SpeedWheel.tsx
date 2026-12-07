@@ -1,9 +1,9 @@
 // SpeedWheel.tsx — the podcast speed as a spinning wheel (James, 2026-12-05:
 // "Instead of number chips for 1x have a spinner to choose between them").
-// The wheel itself is `components/ValueWheel`, shared with every button that
-// used to cycle.
+// The wheel itself is the SDK's `ValueWheel` (0.271.0), the suite's spinner.
 
-import { ValueWheel } from '../components/ValueWheel'
+import { ValueWheel } from '@unisim/sdk'
+import '../components/valueWheel.css'
 import { SPEEDS, formatSpeed } from '../lib/podcasts/speed'
 import { SpeedIcon } from '../components/WheelIcons'
 

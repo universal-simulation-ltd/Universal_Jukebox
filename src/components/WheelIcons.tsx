@@ -1,4 +1,4 @@
-// WheelIcons.tsx — a picture beside each choice on a spinner (`ValueWheel`'s
+// WheelIcons.tsx — a picture beside each choice on a spinner (the SDK `ValueWheel`'s
 // `icon`), so the wheel reads at a glance (James, 2026-12-07: "Have a look in
 // every spinner if there's icons or images we can add to each choice to make
 // it more visual"). Each one DRAWS ITS VALUE, rather than being the same
