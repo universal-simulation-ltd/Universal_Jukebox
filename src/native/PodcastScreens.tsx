@@ -20,6 +20,7 @@ import { appleLookupUrl, appleTopUrls, countryOf, looksLikeFeedUrl, normaliseFee
 import { formatSpeed } from '../lib/podcasts/speed'
 import { SpeedWheel } from './SpeedWheel'
 import { WheelSheet } from '../components/ValueWheel'
+import { ShowsOrderIcon } from '../components/WheelIcons'
 import { podcastShown, refOf, usePodcastStore, type FeedProblem } from '../stores/podcastStore'
 import { usePlayerStore, currentTrack } from '../stores/playerStore'
 import { useSettingsStore, type PodcastOrder } from '../stores/settingsStore'
@@ -408,6 +409,7 @@ function PodcastHome() {
           values={SHOWS_ORDERS}
           value={showsOrder}
           format={(o) => t(`podcasts.shows_order_${o}`)}
+          icon={(o) => <ShowsOrderIcon order={o} />}
           onChange={(o) => setSetting('podcastShowsOrder', o)}
           onClose={() => setPickingOrder(false)}
         />

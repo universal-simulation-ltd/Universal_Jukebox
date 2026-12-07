@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { WheelSheet } from './ValueWheel'
+import { SleepIcon } from './WheelIcons'
 import { SLEEP_MAX_MIN, SLEEP_PRESETS, sleepLeft } from '../lib/sleep'
 import { useSleepStore } from '../stores/sleepStore'
 import { ModeButton } from './ModeButton'
@@ -72,6 +73,7 @@ export default function SleepButton() {
           values={wheelTimes(minutes)}
           value={on ? minutes : null}
           format={(m) => (m === null ? t('common.off') : presetText(t, m))}
+          icon={(m) => <SleepIcon minutes={m} />}
           onChange={(m) => start(m)}
           onClose={() => setWheel(false)}
         />

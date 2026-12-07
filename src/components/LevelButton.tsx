@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { quietUnavailable } from '../lib/audioGraph'
 import { WheelSheet } from './ValueWheel'
+import { LevelIcon } from './WheelIcons'
 import { LOUD_STEPS_DB, QUIET_STEPS_DB, useSettingsStore } from '../stores/settingsStore'
 import { ModeButton } from './ModeButton'
 import { useT } from '../i18n'
@@ -57,6 +58,7 @@ export default function LevelButton({ kind }: { kind: 'quiet' | 'loud' }) {
           values={values}
           value={nearest}
           format={(v) => (v === 0 ? t('common.off') : db(v))}
+          icon={(v) => <LevelIcon db={v} />}
           onChange={(v) => set('levelDb', v)}
           onClose={() => setPicking(false)}
         />

@@ -5,6 +5,7 @@
 
 import { ValueWheel } from '../components/ValueWheel'
 import { SPEEDS, formatSpeed } from '../lib/podcasts/speed'
+import { SpeedIcon } from '../components/WheelIcons'
 
 export function SpeedWheel({ speed, locale, label, onChange, onTapChosen }: {
   speed: number
@@ -19,6 +20,7 @@ export function SpeedWheel({ speed, locale, label, onChange, onTapChosen }: {
       values={SPEEDS}
       value={speed}
       format={(s) => formatSpeed(s, locale)}
+      icon={(s) => <SpeedIcon speed={s} speeds={SPEEDS} />}
       label={label}
       onChange={onChange}
       onTapChosen={onTapChosen}

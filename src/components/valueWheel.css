@@ -18,3 +18,8 @@
    the words line up whatever the machine's shape. */
 .jx-wheel-pair { display: inline-grid; grid-template-columns: 40px auto; align-items: center; column-gap: 14px; min-width: 62%; text-align: left; }
 .jx-wheel-icon { display: flex; height: 36px; width: 40px; align-items: center; justify-content: center; }
+
+/* The accent in a wheel's pictures (`WheelIcons`): the theme colour on the phone, the website's orange. */
+.jx-wheel-acc { color: var(--jx-acc, #e05504); }
+html.jx-phone .jx-wheel-acc { color: var(--jx-acc, #b42318); }
+html.jx-phone.dark .jx-wheel-acc { color: var(--jx-acc, #e5735f); }
