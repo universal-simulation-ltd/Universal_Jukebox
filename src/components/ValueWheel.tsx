@@ -14,7 +14,7 @@
 // ⚠️ `data-swipe-x`: a pull that starts on the wheel is the wheel's, never the
 // sheet's swipe-down-to-close (the SDK's `PULL_EXEMPT`).
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { BottomSheet } from '@unisim/sdk'
 import { haptic } from '../lib/haptics'
 import './valueWheel.css'
@@ -24,10 +24,12 @@ const ROW = 44
 /** Rows on show: the chosen one and two either side. */
 const SHOWN = 5
 
-export function ValueWheel<T>({ values, value, format, label, onChange, onTapChosen, same = Object.is }: {
+export function ValueWheel<T>({ values, value, format, icon, label, onChange, onTapChosen, same = Object.is }: {
   values: readonly T[]
   value: T
   format(value: T): string
+  /** A picture beside each value's word (the Player wheel's machines). */
+  icon?: (value: T) => ReactNode
   label: string
   onChange(value: T): void
   /** The value already in the band was tapped: the sheet closes. */
@@ -118,7 +120,14 @@ export function ValueWheel<T>({ values, value, format, label, onChange, onTapCho
               } else spinTo(i)
             }}
           >
-            {format(v)}
+            {icon ? (
+              <span className="jx-wheel-pair">
+                <span className="jx-wheel-icon" aria-hidden>{icon(v)}</span>
+                <span>{format(v)}</span>
+              </span>
+            ) : (
+              format(v)
+            )}
           </button>
         ))}
       </div>

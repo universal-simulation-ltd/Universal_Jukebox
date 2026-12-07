@@ -33,7 +33,6 @@ import { useHold } from './listDefaults'
 import { ResumeChooser, useMiniHold } from './ResumeChooser'
 import FoldUp from '../components/FoldUp'
 import { PlayedGlyph } from '../components/PodcastModeGlyphs'
-import DeckPicker from '../components/DeckPicker'
 import { PodcastDeck } from '../components/Deck'
 import { rgba, useArtColour } from '../lib/sleeveColour'
 import { chapterAt, chaptersFromNotes, linkTimes, parseJsonChapters, type Chapter } from '../lib/podcasts/chapters'
@@ -1809,7 +1808,6 @@ export function PodcastPlayer() {
     else if (x.wasPlaying && !state.player.playing) state.toggle()
   })
   const [picking, setPicking] = useState(false)
-  const [machines, setMachines] = useState(false)
   const [scrub, setScrub] = useState<number | null>(null)
   const [notesOpen, setNotesOpen] = useState(false)
   const [chaptersOpen, setChaptersOpen] = useState(false)
@@ -1895,7 +1893,6 @@ export function PodcastPlayer() {
             const show = usePodcastStore.getState().lib.shows.find((sh) => sh.feedUrl === current.feedUrl)
             navigate(show ? { view: 'podcasts', pod: 'show', showId: show.id } : { view: 'podcasts', pod: 'upnext' })
           }}
-          onLongPress={() => setMachines(true)}
           label={t('podcasts.open_show', { title: current.showTitle })}
         />
       </div>
@@ -1996,7 +1993,6 @@ export function PodcastPlayer() {
           <SpeedWheel speed={speed} locale={t.locale} label={t('podcasts.speed_title')} onChange={setSpeed} onTapChosen={() => setPicking(false)} />
         </BottomSheet>
       )}
-      {machines && <DeckPicker onClose={() => setMachines(false)} />}
       {undo.item && <UndoToast text={t('podcasts.marked_played')} onUndo={() => void undo.undo()} />}
     </div>
   )

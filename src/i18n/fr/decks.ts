@@ -170,8 +170,6 @@ const decks: Draft['decks'] = {
   'scrub_position': '{position} sur {duration}',
   'pocket_menu': 'MENU',
 
-  // The deck picker (DeckPicker.tsx)
-  'picker_title': 'Lire sur',
 
   // The row of round buttons under the song (PlayModes.tsx)
   'group_play_order': 'Ordre de lecture',

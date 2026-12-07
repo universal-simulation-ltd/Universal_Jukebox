@@ -158,7 +158,6 @@ const decks: Draft['decks'] = {
   'scrub_position': '{position} de {duration}',
   'pocket_menu': 'MENU',
 
-  'picker_title': 'Reproducir en',
 
   'group_play_order': 'Orden de reproducción',
   'group_sound': 'Sonido',

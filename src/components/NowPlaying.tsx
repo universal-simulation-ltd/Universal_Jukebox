@@ -1,6 +1,6 @@
 import { trackGenres } from '../lib/genres'
 import { useAlbumArt } from '../lib/madeSleeves'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { Chip, revealExpanded } from '@unisim/sdk'
 import { scrollToTopThen } from '../lib/scrollTop'
 import { useLandscapeStage } from '../lib/stageLayout'
@@ -27,7 +27,6 @@ import FoldUp from './FoldUp'
 import LyricsAround from './LyricsAround'
 import Visualiser from './Visualiser'
 import StageTransport from './StageTransport'
-import DeckPicker from './DeckPicker'
 import { useLyricsStore } from '../stores/lyricsStore'
 import { requestLyricsReveal } from '../lib/lyricsReveal'
 import { useKeepAwake } from '../lib/keepAwake'
@@ -91,9 +90,6 @@ export default function NowPlaying() {
   const cursor = usePlayerStore((s) => s.cursor)
   const albums = useLibraryStore((s) => s.albums)
   const deckPhase = usePlayerStore((s) => s.deckPhase)
-  /** The machine picker, from a long press on the deck — see `DeckPicker`. */
-  const [pickerOpen, setPickerOpen] = useState(false)
-  const closePicker = useCallback(() => setPickerOpen(false), [])
   /** "Up next", opened from the "+N" record — see `Queue`. */
   const [queueOpen, setQueueOpen] = useState(false)
   /** The row of round buttons, pulled up on a phone — see `FoldUp`. For this visit only. */
@@ -242,7 +238,6 @@ export default function NowPlaying() {
           ceremonial
           // The machine the album page's cover grows out of (`lib/morph.ts`).
           morph
-          onLongPress={() => setPickerOpen(true)}
           // The phone app: the record opens the queue, which takes the place
           // of the row of records under it (James, 2026-10-12).
           onOpen={phone ? () => navigate({ view: 'queue' }) : undefined}
@@ -367,7 +362,6 @@ export default function NowPlaying() {
         to shelf) to the line of shuffle, repeat etc to make ui cleaner up top"). */}
     <AboutTrack />
     {queueOpen && <Queue onHide={() => setQueueOpen(false)} />}
-    {pickerOpen && <DeckPicker onClose={closePicker} />}
     </>
   )
 }

@@ -13,9 +13,10 @@ import { ModeButton } from './ModeButton'
 //
 // The picture and the word are the machine ON NOW, not the next one — the row's
 // other buttons all say what is, and a tap is how you find out what comes after.
-// The long press on the deck itself (`DeckPicker`) is the way to jump straight
-// to one. (A hold on this button used to open that picker too; since
-// 2026-11-02 a hold on any button in the row edits the row — `PlayModes`.)
+// It is the ONE way to change machine from Now Playing (James, 2026-12-07:
+// "remove the long tap on the player … keep it to the quick action button"),
+// so the wheel shows each machine's picture beside its name. A hold on this
+// button edits the row, as on every button there (`PlayModes`).
 
 export default function PlayerButton() {
   const deck = useSettingsStore((s) => s.deck)
@@ -40,6 +41,7 @@ export default function PlayerButton() {
           values={decks}
           value={deck}
           format={(d) => DECKS[d].label}
+          icon={(d) => <DeckMiniature setting={d} box={34} />}
           onChange={(d) => set('deck', d)}
           onClose={() => setPicking(false)}
         />

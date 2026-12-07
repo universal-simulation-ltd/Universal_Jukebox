@@ -180,8 +180,6 @@ export default {
   'scrub_position': '{position} of {duration}', // screen reader: where those sliders are, e.g. “1:12 of 3:40”
   'pocket_menu': 'MENU', // printed on the pocket player's click wheel. Stays "MENU" in every language (GLOSSARY)
 
-  // ── The deck picker (DeckPicker.tsx), from a long press on the deck ──
-  'picker_title': 'Play on', // heading of the sheet listing the machines; keep short
 
   // ── The row of round buttons under the song (PlayModes.tsx) ──
   // The buttons' own words come from MODE_LABELS (stores/settingsStore.ts), shared with Tune this app.

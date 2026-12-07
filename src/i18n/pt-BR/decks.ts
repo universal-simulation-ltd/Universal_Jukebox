@@ -169,7 +169,6 @@ const decks: Draft['decks'] = {
   'pocket_menu': 'MENU',
 
   // The deck picker
-  'picker_title': 'Tocar em',
 
   // The row of round buttons under the song
   'group_play_order': 'Ordem de reprodução',

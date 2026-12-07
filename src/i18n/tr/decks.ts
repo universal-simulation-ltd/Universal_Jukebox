@@ -158,7 +158,6 @@ const decks: Draft['decks'] = {
   'scrub_position': '{position} / {duration}',
   'pocket_menu': 'MENU',
 
-  'picker_title': 'Çalar seç',
 
   'group_play_order': 'Çalma sırası',
   'group_sound': 'Ses',

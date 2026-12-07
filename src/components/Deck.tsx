@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAlbumArt } from '../lib/madeSleeves'
 import { fallbackHue } from '../lib/art'
 import { eraOrder, resolveDeck } from '../lib/decks'
@@ -96,12 +96,6 @@ interface DeckProps {
    */
   underArm?: ReactNode
   /**
-   * A long press (or a right-click) on the machine — Now Playing opens the
-   * machine picker with it (`DeckPicker`). The tap that follows is swallowed,
-   * so it does not also open the album.
-   */
-  onLongPress?: () => void
-  /**
    * A tap on the machine, instead of opening its album — the phone app opens
    * the queue (James, 2026-10-12). `openTip` is the tip's second line to match.
    */
@@ -114,14 +108,10 @@ interface DeckProps {
   morph?: boolean
 }
 
-/** How long a press is held before it is a long press. */
-const LONG_PRESS_MS = 500
 /** Two taps closer than this are a double tap (the scratch). */
 const DOUBLE_TAP_MS = 260
-/** How far the finger may wander and still be holding — a swipe starts at 8px. */
-const LONG_PRESS_SLOP = 8
 
-export default function Deck({ album, size, ceremonial = false, underArm, onLongPress, onOpen, openTip, morph = false }: DeckProps) {
+export default function Deck({ album, size, ceremonial = false, underArm, onOpen, openTip, morph = false }: DeckProps) {
   const t = useT()
   const playing = usePlayerStore((s) => s.playing)
   const ceremony = usePlayerStore((s) => s.ceremony)
@@ -254,53 +244,10 @@ export default function Deck({ album, size, ceremonial = false, underArm, onLong
         ? `jb-label-in ${active ? 1000 : 450}ms ease-out both`
         : 'jb-label-out 420ms ease-in both'
 
-  // The long press: a timer from the press, cancelled by lifting or by moving
-  // far enough to be a swipe (`DeckSwiper`), and a flag that eats the click.
-  const press = useRef<{ x: number; y: number; timer: number } | null>(null)
-  const longPressed = useRef(false)
-  const cancelPress = () => {
-    if (press.current) window.clearTimeout(press.current.timer)
-    press.current = null
-  }
-  useEffect(() => () => {
-    if (press.current) window.clearTimeout(press.current.timer)
-  }, [])
-  const pressHandlers = onLongPress
-    ? {
-        onPointerDown: (e: ReactPointerEvent) => {
-          if (e.button !== 0) return
-          cancelPress()
-          longPressed.current = false
-          const timer = window.setTimeout(() => {
-            press.current = null
-            longPressed.current = true
-            haptic('tap')
-            onLongPress()
-          }, LONG_PRESS_MS)
-          press.current = { x: e.clientX, y: e.clientY, timer }
-        },
-        onPointerMove: (e: ReactPointerEvent) => {
-          const at = press.current
-          if (at && Math.hypot(e.clientX - at.x, e.clientY - at.y) > LONG_PRESS_SLOP) cancelPress()
-        },
-        onPointerUp: cancelPress,
-        onPointerCancel: cancelPress,
-        onPointerLeave: cancelPress,
-        // A right-click, and Android's own long-press menu, open it too.
-        onContextMenu: (e: ReactMouseEvent) => {
-          e.preventDefault()
-          cancelPress()
-          longPressed.current = true
-          onLongPress()
-        },
-      }
-    : {}
 
+  // No long press on the machine any more (James, 2026-12-07: "remove the
+  // long tap on the player"): the Player button under the song chooses it.
   const openAlbum = () => {
-    if (longPressed.current) {
-      longPressed.current = false
-      return
-    }
     if (ceremonial) markTipSeen('record')
     if (onOpen) onOpen()
     else if (album) navigate({ view: 'album', albumId: album.id })
@@ -316,7 +263,7 @@ export default function Deck({ album, size, ceremonial = false, underArm, onLong
     if (firstTap.current !== null) window.clearTimeout(firstTap.current)
   }, [])
   const tapDeck = () => {
-    if (!ceremonial || longPressed.current) return openAlbum()
+    if (!ceremonial) return openAlbum()
     if (firstTap.current !== null) {
       window.clearTimeout(firstTap.current)
       firstTap.current = null
@@ -339,7 +286,6 @@ export default function Deck({ album, size, ceremonial = false, underArm, onLong
         ref={deckEl}
         data-morph={morph ? 'sleeve' : undefined}
         onClick={tapDeck}
-        {...pressHandlers}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
@@ -359,7 +305,7 @@ export default function Deck({ album, size, ceremonial = false, underArm, onLong
           // A double tap is the egg, never a zoom.
           touchAction: 'manipulation',
           // No iOS "save image" callout or text selection under a held finger.
-          ...(onLongPress ? { WebkitTouchCallout: 'none', userSelect: 'none', WebkitUserSelect: 'none' } : null),
+          ...(ceremonial ? { WebkitTouchCallout: 'none', userSelect: 'none', WebkitUserSelect: 'none' } : null),
           ...(slide && !mediumOnly ? slideOuter(slide) : null),
         }}
       >
@@ -552,14 +498,14 @@ function Notes({ at }: { at: NotesAnchor }) {
  * the podcast's numbers and only draws them. No ceremony, no swipe between
  * records, no double-tap scratch; the pocket player's wheel and the cassette's
  * rotary are back 15 s / on 30 s. A tap opens Up Next (as the music's record
- * opens its queue), a long press the machine picker. The jukebox's tubes don't
+ * opens its queue). The machine is chosen from the Player button. The jukebox's tubes don't
  * meter (`meter` in `decks/face.ts`).
  */
 /** A swipe that isn't happening: the music's deck at rest (`DeckSlide`). */
 const RESTING = { x: 0, y: 0, scale: 1, opacity: 1, animate: false }
 
 export function PodcastDeck({
-  url, sleeveUrl, hueKey, year, size, playing, loading, currentSec, durationSec, toggle, seek, skip, onOpen, onLongPress, label,
+  url, sleeveUrl, hueKey, year, size, playing, loading, currentSec, durationSec, toggle, seek, skip, onOpen, label,
 }: {
   url: string | null
   /** The record player's sleeve: the show's picture (the label is the episode's). */
@@ -576,7 +522,6 @@ export function PodcastDeck({
   seek(sec: number): void
   skip(by: number): void
   onOpen(): void
-  onLongPress(): void
   label: string
 }) {
   const setting = useSettingsStore((s) => s.deck)
@@ -599,40 +544,15 @@ export function PodcastDeck({
   const spinning = playing
   // The needle on the record while it plays, and while it is being fetched.
   const engaged = playing || loading
-  const press = useRef<number | null>(null)
-  const longPressed = useRef(false)
-  const cancel = () => {
-    if (press.current !== null) window.clearTimeout(press.current)
-    press.current = null
-  }
-  useEffect(() => cancel, [])
   return (
     <div
       role="button"
       tabIndex={0}
       aria-label={label}
-      onClick={() => {
-        if (longPressed.current) { longPressed.current = false; return }
-        onOpen()
-      }}
+      onClick={onOpen}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen() }
       }}
-      onPointerDown={(e) => {
-        if (e.button !== 0) return
-        cancel()
-        longPressed.current = false
-        press.current = window.setTimeout(() => {
-          press.current = null
-          longPressed.current = true
-          haptic('tap')
-          onLongPress()
-        }, LONG_PRESS_MS)
-      }}
-      onPointerUp={cancel}
-      onPointerCancel={cancel}
-      onPointerLeave={cancel}
-      onContextMenu={(e) => { e.preventDefault(); cancel(); longPressed.current = true; onLongPress() }}
       // The machine the show's page sleeve travels onto and grows back out of
       // (`lib/morph.ts`), when it isn't the record player (whose parts do).
       data-morph={parts ? undefined : 'sleeve'}
