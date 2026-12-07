@@ -423,6 +423,22 @@ export function Medium({ album, style }: { album: Album | undefined; style: Deck
     )
   }
 
+  // The phone of the Headphones player, small: the art on its screen.
+  if (style === 'headphones') {
+    return (
+      <div className="flex h-[76px] w-[76px] items-center justify-center">
+        <div className="relative h-[72px] w-[42px] rounded-[8px] bg-[#1c1714] p-[3px] shadow-md">
+          <div className="flex h-full flex-col items-center rounded-[6px] bg-[#f6f2ec] pt-[4px]">
+            <div className="h-[30px] w-[30px] overflow-hidden rounded-[2px]">
+              <Cover album={album} className="h-full w-full" rounded={false} />
+            </div>
+            <span className="mt-auto mb-[6px] block h-[10px] w-[10px] rounded-full bg-[#b42318]" />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   if (style === 'cassette') {
     return (
       <div className="flex h-[76px] w-[76px] items-center">

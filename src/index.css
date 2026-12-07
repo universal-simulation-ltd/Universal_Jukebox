@@ -532,5 +532,13 @@ html.jx-phone.dark .jx-hp { --hp-acc: var(--jx-acc, #e5735f); }
 .jx-hp-acc { fill: var(--hp-acc); }
 .jx-hp-fill { background: var(--hp-fill); }
 .jx-hp-play { background: var(--hp-fill); }
+.jx-hp-wire { stroke: #2a2420; }
+.jx-hp-body { fill: #1c1714; }
+.jx-hp-phone { fill: #1c1714; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
+.jx-hp-fill-svg { fill: var(--hp-fill); }
+.jx-hp-play-svg { fill: var(--hp-fill); }
+html.dark .jx-hp-wire { stroke: #d8d0c6; }
+html.dark .jx-hp-body { fill: #e8e1d8; }
+html.dark .jx-hp-phone { fill: #2b2522; stroke: rgba(255,255,255,.14); stroke-width: .6; }
 .jx-hp-bud { transform: scale(calc(1 + var(--hp-beat, 0) * 0.12)); transform-box: fill-box; transform-origin: center; }
-.jx-hp-buds .jx-hp-acc { filter: drop-shadow(0 0 calc(var(--hp-beat, 0) * 8px) var(--hp-acc)); }
+.jx-hp-glow, .jx-hp-buds .jx-hp-acc { filter: drop-shadow(0 0 calc(var(--hp-beat, 0) * 8px) var(--hp-acc)); }

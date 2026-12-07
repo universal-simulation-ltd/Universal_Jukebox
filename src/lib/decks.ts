@@ -128,6 +128,7 @@ export const DECKS: Record<DeckSetting, DeckCopy> = {
   // The pocket player says "album" where the others say record, disc or reel:
   // what changes on it is the album on its screen.
   pocket: copyFor('pocket'),
+  headphones: copyFor('headphones'),
   // ⚠️ The one entry that is not a machine. Every sentence in its keys has to
   // stay true whichever machine is currently up, so none of them names a
   // mechanism — they say "record" because that is what a jukebox holds and

@@ -132,6 +132,8 @@ async function draw(
     drawReelToReel(ctx, STILL, img, input.hue)
   } else if (input.style === 'pocket') {
     drawPocket(ctx, STILL, img, input.hue)
+  } else if (input.style === 'headphones') {
+    drawHeadphones(ctx, STILL, img, input.hue)
   } else {
     // ⚠️ Every machine has its own branch above, so this is `never` — and a
     // new `DeckStyle` reaching it fails the build, as `Medium`'s last case
@@ -458,6 +460,59 @@ function drawReelToReel(ctx: CanvasRenderingContext2D, S: number, img: HTMLImage
 }
 
 /** `PocketDeck`: the cover on the screen, the click wheel below it. */
+/** `HeadphonesDeck`: the phone with the cover on its screen, the earphones' wire below. */
+function drawHeadphones(ctx: CanvasRenderingContext2D, S: number, img: HTMLImageElement | null, hue: number): void {
+  const h = S * 0.9
+  const u = h / 150
+  const ox = (S - 100 * u) / 2
+  const oy = (S - h) / 2
+  const X = (v: number) => ox + v * u
+  const Y = (v: number) => oy + v * u
+  // The wire and the two earphones.
+  ctx.strokeStyle = '#2a2420'
+  ctx.lineWidth = 1.9 * u
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(X(50), Y(100))
+  ctx.bezierCurveTo(X(50), Y(112), X(36), Y(108), X(38), Y(118))
+  ctx.bezierCurveTo(X(40), Y(126), X(56), Y(120), X(52), Y(128))
+  ctx.stroke()
+  ctx.lineWidth = 1.5 * u
+  for (const dx of [-13, 13]) {
+    ctx.beginPath()
+    ctx.moveTo(X(52), Y(128))
+    ctx.quadraticCurveTo(X(52 + dx * 0.4), Y(136), X(52 + dx), Y(137))
+    ctx.stroke()
+    ctx.fillStyle = '#1c1714'
+    ctx.beginPath()
+    ctx.ellipse(X(52 + dx), Y(141), 6.2 * u, 5.4 * u, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#b42318'
+    circle(ctx, X(52 + dx), Y(141), 2.9 * u)
+    ctx.fill()
+  }
+  // The phone.
+  ctx.save()
+  ctx.shadowColor = 'rgba(0,0,0,0.45)'
+  ctx.shadowBlur = S * 0.04
+  ctx.shadowOffsetY = S * 0.015
+  ctx.fillStyle = '#1c1714'
+  rounded(ctx, X(24), Y(2), 52 * u, 92 * u, 9 * u)
+  ctx.fill()
+  ctx.restore()
+  ctx.fillStyle = '#f6f2ec'
+  rounded(ctx, X(27), Y(5), 46 * u, 86 * u, 6.5 * u)
+  ctx.fill()
+  ctx.save()
+  rounded(ctx, X(31), Y(10), 38 * u, 38 * u, 2.5 * u)
+  ctx.clip()
+  drawCover(ctx, img, hue, X(31), Y(10), 38 * u, 38 * u)
+  ctx.restore()
+  ctx.fillStyle = '#b42318'
+  circle(ctx, X(50), Y(75), 6.5 * u)
+  ctx.fill()
+}
+
 function drawPocket(ctx: CanvasRenderingContext2D, S: number, img: HTMLImageElement | null, hue: number): void {
   const h = S * 0.88
   const w = h / 1.4

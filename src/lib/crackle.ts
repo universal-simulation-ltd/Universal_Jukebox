@@ -175,6 +175,13 @@ const CUES: Record<DeckStyle, CuePart[]> = {
     { kind: 'noise', at: 0.14, freq: 4600, q: 3, peak: 0.16, seconds: 0.04, pops: 0 },
     { kind: 'tone', at: 0.26, wave: 'sine', from: 980, to: 760, peak: 0.14, seconds: 0.09 },
   ],
+  // Headphones: the plug going into the jack (a scrape and a firm click), then
+  // the faint hum of a line coming alive in the earphones.
+  headphones: [
+    { kind: 'noise', at: 0, freq: 2800, q: 1.2, peak: 0.14, seconds: 0.06, pops: 0 },
+    { kind: 'noise', at: 0.08, freq: 1500, q: 2.4, peak: 0.3, seconds: 0.04, pops: 0 },
+    { kind: 'tone', at: 0.12, wave: 'sine', from: 100, to: 100, peak: 0.05, seconds: 0.4 },
+  ],
 }
 
 interface ToneSpec {

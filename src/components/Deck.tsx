@@ -16,6 +16,7 @@ import ReelToReelDeck from './decks/ReelToReelDeck'
 import JukeboxDeck from './decks/JukeboxDeck'
 import VinylDeck from './decks/VinylDeck'
 import PocketDeck from './decks/PocketDeck'
+import HeadphonesDeck from './decks/HeadphonesDeck'
 import Tip from './Tip'
 import { markTipSeen } from '../lib/tips'
 import { DeckSlideContext, slideInner, slideOuter } from './decks/slide'
@@ -80,6 +81,7 @@ const FACES: Record<DeckStyle, React.ComponentType<DeckFaceProps>> = {
   reel: ReelToReelDeck,
   jukebox: JukeboxDeck,
   pocket: PocketDeck,
+  headphones: HeadphonesDeck,
 }
 
 interface DeckProps {

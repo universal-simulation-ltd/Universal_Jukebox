@@ -163,7 +163,6 @@ const settings: Draft['settings'] = {
   'mode_keep_awake': 'Resta acceso',
   'mode_sleep': 'Timer',
   'mode_bedside': 'Comodino',
-  'mode_headphones': 'Cuffie',
   'mode_speed': 'Velocità', // podcast playback speed, in the drawer under the player
   'mode_love': 'Preferito',
   'your_name': 'Il tuo nome',

@@ -220,4 +220,8 @@ export const SHAPES: Record<
   // A pocket player is PORTRAIT — the 100 × 140 of `PocketDeck`'s own drawing —
   // and its corners are the body's. Its notes leave the screen, upper right.
   pocket: { frame: { ratio: 1.4, radius: '12% / 8.6%' }, notes: { right: '10%', top: '22%' } },
+  // The phone and its earphones (`HeadphonesDeck`, 100 × 150). The outline is
+  // the phone's width over the whole drawing, so the ring and the lyrics hug
+  // a tall rounded shape; the notes leave the phone's top right.
+  headphones: { frame: { ratio: 1.5, radius: '14% / 9.3%' }, notes: { right: '20%', top: '8%' } },
 }

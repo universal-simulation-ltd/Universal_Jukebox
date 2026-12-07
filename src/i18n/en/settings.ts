@@ -196,7 +196,6 @@ export default {
   'mode_keep_awake': 'Keep awake', // keeps the screen on
   'mode_sleep': 'Sleep', // the sleep timer
   'mode_bedside': 'Bedside', // the bedside clock screen
-  'mode_headphones': 'Headphones',
   'mode_speed': 'Speed', // podcast playback speed, in the drawer under the player
   'mode_love': 'Love', // the word under the ♥ button in Now Playing's row; keep to ~10 characters
   'your_name': 'Your name', // label of the name box when signed in

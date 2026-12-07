@@ -162,7 +162,6 @@ const settings: Draft['settings'] = {
   'mode_keep_awake': 'Ekran açık',
   'mode_sleep': 'Uyku',
   'mode_bedside': 'Başucu',
-  'mode_headphones': 'Kulaklık',
   'mode_speed': 'Hız', // podcast playback speed, in the drawer under the player
   'mode_love': 'Sevdim',
   'your_name': 'Adınız',

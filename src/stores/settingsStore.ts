@@ -119,7 +119,7 @@ export type ListTab = Exclude<HomeTab, 'jukebox' | 'mix' | 'podcasts'>
  * ⚠️ This is a MACHINE, always one of these four. What the user may have
  * chosen is a `DeckSetting`, which has one more value — see below.
  */
-export type DeckStyle = 'vinyl' | 'cd' | 'cassette' | 'reel' | 'jukebox' | 'pocket'
+export type DeckStyle = 'vinyl' | 'cd' | 'cassette' | 'reel' | 'jukebox' | 'pocket' | 'headphones'
 
 /**
  * What the user picked, which is not quite the same thing.
@@ -152,7 +152,7 @@ export type DeckSetting = DeckStyle | 'automatic'
  * ⚠️ `automatic` is LAST on purpose: it is the option that is not a machine, and
  * putting it at the end of the radio list keeps the four real ones together.
  */
-export const DECK_SETTINGS: DeckSetting[] = ['vinyl', 'cd', 'cassette', 'reel', 'jukebox', 'pocket', 'automatic']
+export const DECK_SETTINGS: DeckSetting[] = ['vinyl', 'cd', 'cassette', 'reel', 'jukebox', 'pocket', 'headphones', 'automatic']
 
 /** The machines to offer, in order: `DECK_SETTINGS` less the pocket player on iPhone/iPad (`barsPocketPlayer`). */
 export function deckSettings(): DeckSetting[] {
@@ -630,7 +630,7 @@ export const CROSSFADE_LIMITS = {
 
 /** Every button the row under Now Playing can show, in its order. */
 export const MODE_KEYS = [
-  'shuffle', 'repeatAll', 'repeatOne', 'love', 'shelf', 'about', 'output', 'quiet', 'loud', 'player', 'keepAwake', 'sleep', 'bedside', 'headphones',
+  'shuffle', 'repeatAll', 'repeatOne', 'love', 'shelf', 'about', 'output', 'quiet', 'loud', 'player', 'keepAwake', 'sleep', 'bedside',
   // The podcast player's own (2026-12-05: one drawer for music and podcasts).
   'speed', 'upNext', 'played',
 ] as const
@@ -650,7 +650,7 @@ export type ModeKey = (typeof MODE_KEYS)[number]
 export type PlayerKind = 'music' | 'podcast'
 const NOT_FOR: Record<PlayerKind, readonly ModeKey[]> = {
   music: ['speed', 'upNext', 'played'],
-  podcast: ['shuffle', 'repeatAll', 'repeatOne', 'love', 'shelf', 'about', 'bedside', 'headphones'],
+  podcast: ['shuffle', 'repeatAll', 'repeatOne', 'love', 'shelf', 'about', 'bedside'],
 }
 /**
  * Buttons no drawer has any more, kept in `MODE_KEYS` only so a stored order
@@ -682,7 +682,6 @@ const MODE_LABEL_KEYS: Record<ModeKey, MessageKey> = {
   keepAwake: 'settings.mode_keep_awake',
   sleep: 'settings.mode_sleep',
   bedside: 'settings.mode_bedside',
-  headphones: 'settings.mode_headphones',
   speed: 'settings.mode_speed',
   upNext: 'podcasts.up_next',
   played: 'podcasts.swipe_played',

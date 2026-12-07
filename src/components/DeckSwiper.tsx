@@ -13,6 +13,7 @@ import { ARC_ACROSS, ARC_RISE, DeckSlideContext, type DeckSlide } from './decks/
 import { Medium } from './UpNextReel'
 import { HalfSleeve, Sleeve, VinylRecord } from './decks/VinylRecord'
 import PocketDeck from './decks/PocketDeck'
+import HeadphonesDeck from './decks/HeadphonesDeck'
 import ReelToReelDeck from './decks/ReelToReelDeck'
 import { fallbackHue } from '../lib/art'
 import { grooveRings } from '../lib/grooves'
@@ -1123,6 +1124,8 @@ function rowStyle(side: 'left' | 'right', size: number, top: number, motion: Pee
 const WHOLE: Partial<Record<DeckStyle, React.ComponentType<DeckFaceProps>>> = {
   pocket: PocketDeck,
   reel: ReelToReelDeck,
+  // The phone and its earphones: no medium to take out either.
+  headphones: HeadphonesDeck,
 }
 
 function Drawn({

@@ -174,7 +174,6 @@ const settings: Draft['settings'] = {
   'mode_keep_awake': 'Anti-veille',
   'mode_sleep': 'Veille',
   'mode_bedside': 'Chevet',
-  'mode_headphones': 'Écouteurs',
   'mode_speed': 'Vitesse', // podcast playback speed, in the drawer under the player
   'mode_love': 'J’adore',
   'your_name': 'Votre prénom',
