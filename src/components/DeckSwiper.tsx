@@ -11,7 +11,7 @@ import { usePlayerStore } from '../stores/playerStore'
 import { useSettingsStore, type DeckStyle } from '../stores/settingsStore'
 import { ARC_ACROSS, ARC_RISE, DeckSlideContext, type DeckSlide } from './decks/slide'
 import { Medium } from './UpNextReel'
-import { HalfSleeve, Sleeve, VinylRecord } from './decks/VinylRecord'
+import { HalfSleeve, SLEEVE_HALF_MS, Sleeve, VinylRecord } from './decks/VinylRecord'
 import PocketDeck from './decks/PocketDeck'
 import HeadphonesDeck from './decks/HeadphonesDeck'
 import ReelToReelDeck from './decks/ReelToReelDeck'
@@ -508,6 +508,13 @@ export default function DeckSwiper({
       // player to reach its well. Only while it is coming on: at rest a peek
       // sits under the player's edge, as it always has.
       raised: seat !== undefined && Math.abs(slot + drag) < 1,
+      // ⚠️ STEP BY STEP WITH THE FINGER (James, 2026-12-07: "as you're
+      // swiping, have the one vinyl going into the album whilst the other
+      // one's going out"). The record playing closes into its sleeve as it
+      // goes (`away`, in VinylDeck); the one coming slides out of its own on
+      // the same travel, half off by the time it reaches the middle, which is
+      // where the deck's `HalfSleeve` takes over (already settled: `carryTo`).
+      out: Math.max(0, Math.min(1, 1 - Math.abs(slot + drag))),
     }
   }
 
@@ -641,9 +648,9 @@ export default function DeckSwiper({
         // Landing where the row was taking it: the well, if the player stayed.
         const same = isSame(style, deckStyle, album?.id, showing)
         setArriving({ album, style, track, seat, same })
-        // Its sleeve, which carried it in, starts sliding half off it —
-        // unless it came in bare, under the sleeve already there.
-        if (!same) setSleeveAt(Date.now())
+        // Its sleeve came half off it on the way in, with the row (`out`):
+        // the deck's sleeve starts where that one finished, not again.
+        if (!same) setSleeveAt(Date.now() - SLEEVE_HALF_MS)
         // ⚠️ `onDeck` — THE RECORD IS ALREADY HERE. The swipe has carried
         // it to the middle and is holding a still picture of it there;
         // without this the player runs its own record change over the
@@ -961,6 +968,12 @@ interface PeekMotion {
   ease?: string
   /** Drawn over the deck — a disc on its way into a player that is staying. */
   raised?: boolean
+  /**
+   * How far its record is out of its sleeve, 0 → 1 (half off, as it plays):
+   * the record player's sleeve opening as it comes to the middle, in step
+   * with the finger (`rowMotion`).
+   */
+  out?: number
 }
 
 /**
@@ -1025,7 +1038,7 @@ const Peek = forwardRef<
       className="absolute hover:opacity-90 focus-visible:opacity-100 lg:hidden"
       style={rowStyle(side, size, top, motion, style)}
     >
-      <Drawn album={album} style={style} deck={deck} shown={size} grooves={grooves} record={bare} />
+      <Drawn album={album} style={style} deck={deck} shown={size} grooves={grooves} record={bare} out={motion.out} glide={glideOf(motion)} />
     </button>
   )
 })
@@ -1049,7 +1062,7 @@ function Queued({ album, bare, style, side, size, deck, grooves, top, motion }: 
 }) {
   return (
     <div className="pointer-events-none absolute lg:hidden" style={rowStyle(side, size, top, motion, style)} aria-hidden>
-      <Drawn album={album} style={style} deck={deck} shown={size} grooves={grooves} record={bare} />
+      <Drawn album={album} style={style} deck={deck} shown={size} grooves={grooves} record={bare} out={motion.out} glide={glideOf(motion)} />
     </div>
   )
 }
@@ -1065,6 +1078,11 @@ function Queued({ album, bare, style, side, size, deck, grooves, top, motion }: 
  * a swipe still lands each record where the row draws it.
  */
 const SLEEVE_CLEAR_PX = 30
+
+/** The sleeve's slide off its record, on the row's own clock when the row glides. */
+function glideOf(motion: PeekMotion): string {
+  return motion.transition === 'move' ? `transform ${motion.ms ?? 240}ms ${motion.ease ?? 'cubic-bezier(.2,.8,.2,1)'}` : 'none'
+}
 
 function rowStyle(side: 'left' | 'right', size: number, top: number, motion: PeekMotion, style?: DeckStyle): React.CSSProperties {
   const clear = style === 'vinyl' && side === 'right' ? SLEEVE_CLEAR_PX : 0
@@ -1129,7 +1147,7 @@ const WHOLE: Partial<Record<DeckStyle, React.ComponentType<DeckFaceProps>>> = {
 }
 
 function Drawn({
-  album, style, deck, shown, grooves, record = false,
+  album, style, deck, shown, grooves, record = false, out = 0, glide = 'none',
 }: {
   album: Album | undefined
   style: DeckStyle
@@ -1138,6 +1156,10 @@ function Drawn({
   grooves?: number
   /** The record itself, not its sleeve — the one just come on, under the sleeve sliding off it. */
   record?: boolean
+  /** A sleeve's record this far out of it, 0 → 1 (half off): coming to the middle (`PeekMotion.out`). */
+  out?: number
+  /** How the sleeve gets there: a CSS transition, or `none` to follow the finger. */
+  glide?: string
 }) {
   const art = useAlbumArt(album)
   // ⚠️ A RECORD BESIDE THE TURNTABLE IS ITS SLEEVE (James, 2026-11-02: "Side
@@ -1149,7 +1171,16 @@ function Drawn({
   if (style === 'vinyl' && !record) {
     return (
       <span className="absolute left-0 top-0 block" style={{ width: shown, height: shown }}>
-        <Sleeve album={album} />
+        {/* The record behind it, coming out as the sleeve slides off to the
+            left; drawn only once there is any of it to see. */}
+        {out > 0.01 && (
+          <span className="absolute left-0 top-0 block origin-top-left" style={{ width: deck, height: deck, transform: `scale(${shown / deck})` }}>
+            <VinylRecord album={album} grooves={grooves} />
+          </span>
+        )}
+        <span className="absolute inset-0 block" style={{ transform: `translateX(${-50 * out}%)`, transition: glide }}>
+          <Sleeve album={album} />
+        </span>
       </span>
     )
   }
