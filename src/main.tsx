@@ -140,6 +140,8 @@ installBoxStyles()
 // The phone also redraws the website's components through Tailwind's orange
 // scale, the play button's gradient, rings, tick boxes and the scrubber
 // (native.css), so those follow it too.
+// `appIcon`: the home-screen icon follows the theme colour too (AppIcon-<id>,
+// rendered by scripts/app-icon.mjs; SDK 0.272.0).
 installThemeColour((c) => {
   const s = c.scale
   return `
@@ -156,7 +158,7 @@ html.jx-phone .from-\\[\\#FE8C01\\] { --tw-gradient-from: ${s[600]}; }
 html.jx-phone .to-\\[\\#E05504\\] { --tw-gradient-to: ${s[800]}; }
 html.jx-phone .ring-\\[\\#E05504\\] { --tw-ring-color: ${c.fill}; }
 html.jx-phone .accent-\\[\\#E05504\\] { accent-color: ${c.fill}; }`
-})
+}, { appIcon: true })
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

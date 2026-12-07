@@ -50,6 +50,28 @@ const PAPER = '#f6f2ec'
 const ACCENT = process.env.ACCENT ?? 'headshell'
 const ORANGE = 'url(#orange)'
 
+/**
+ * The ground and label in each of the suite's theme colours (SDK
+ * `THEME_COLOURS`, Tailwind v3 scales): the home-screen icon follows the
+ * colour picked in the Hub (James, 2026-12-07: "Try doing the app icon change
+ * to jukebox when the theme color changes in the hub"; plan:
+ * Docs_UNI_SIM/theme-colour-plan.md, Part 2). Jukebox's own is the default
+ * (no `tone`): the 1024 `AppIcon`. Each of these is `AppIcon-<id>`, an
+ * alternate icon iOS switches to (SDK `installThemeColour(…, { appIcon: true })`).
+ * Ground: 600 → 900 down the diagonal; label: 700; the flat ground under it 900.
+ */
+const TONES = {
+  red: ['#dc2626', '#7f1d1d', '#b91c1c'],
+  orange: ['#ea580c', '#7c2d12', '#c2410c'],
+  gold: ['#d97706', '#78350f', '#b45309'],
+  green: ['#059669', '#064e3b', '#047857'],
+  teal: ['#0d9488', '#134e4a', '#0f766e'],
+  blue: ['#2563eb', '#1e3a8a', '#1d4ed8'],
+  purple: ['#7c3aed', '#4c1d95', '#6d28d9'],
+  pink: ['#db2777', '#831843', '#be185d'],
+}
+const OWN = ['#d23a24', '#8a1a10', '#b42318']
+
 const pt = (cx, cy, r, deg) => {
   const a = (deg * Math.PI) / 180
   return [(cx + r * Math.cos(a)).toFixed(1), (cy + r * Math.sin(a)).toFixed(1)]
@@ -66,7 +88,8 @@ const wedge = (cx, cy, r, a1, a2) => {
  *   wide — the 108dp adaptive canvas (viewBox widened, see the header);
  *   back / arm — which layers to draw (both by default).
  */
-function svg({ wide = false, back = true, arm = true } = {}) {
+function svg({ wide = false, back = true, arm = true, tone = OWN } = {}) {
+  const [top, bottom, labelFill] = tone
   const box = wide ? '-318 -318 1660 1660' : '0 0 1024 1024'
   const [cx, cy, r, label] = [400, 700, 600, 190]
   let grooves = ''
@@ -80,7 +103,7 @@ function svg({ wide = false, back = true, arm = true } = {}) {
     ${grooves}
     <path d="${wedge(cx, cy, r - 6, -150, -112)}" fill="#fff" fill-opacity="0.07"/>
     <path d="${wedge(cx, cy, r - 6, 30, 68)}" fill="#fff" fill-opacity="0.05"/>
-    <circle cx="${cx}" cy="${cy}" r="${label}" fill="#b42318"/>
+    <circle cx="${cx}" cy="${cy}" r="${label}" fill="${labelFill}"/>
     <circle cx="${cx}" cy="${cy}" r="${label - 30}" fill="none" stroke="#f6f2ec" stroke-opacity="0.28" stroke-width="3"/>
     <circle cx="${cx}" cy="${cy}" r="${ACCENT === 'spindle' ? label * 0.17 : label * 0.11}" fill="${ACCENT === 'spindle' ? ORANGE : '#f6f2ec'}"/>`
   const toneArm = `
@@ -93,7 +116,7 @@ function svg({ wide = false, back = true, arm = true } = {}) {
     <rect x="-42" y="-64" width="84" height="128" rx="18" fill="${ACCENT === 'headshell' ? ORANGE : 'url(#arm)'}" transform="translate(632 494) rotate(44)"/>`
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="100%" height="100%">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d23a24"/><stop offset="1" stop-color="#8a1a10"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>
     <linearGradient id="arm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf6ee"/><stop offset="1" stop-color="#d9cbb6"/></linearGradient>
     <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fe8c01"/><stop offset="1" stop-color="#e05504"/></linearGradient>
     <radialGradient id="disc" cx="50%" cy="50%" r="50%"><stop offset="0.35" stop-color="#1c1815"/><stop offset="1" stop-color="#0a0807"/></radialGradient>
@@ -162,6 +185,21 @@ const IOS = 'ios/App/App/Assets.xcassets'
 // Opaque, full bleed: iOS rounds the corners itself and refuses alpha.
 const iosIcon = await png(1024, svg(), { ground: '#8a1a10' })
 put(`${IOS}/AppIcon.appiconset/AppIcon-512@2x.png`, iosIcon)
+// The theme colours' alternates (see `TONES`): 1024, opaque, one set each.
+for (const [id, tone] of Object.entries(TONES)) {
+  put(`${IOS}/AppIcon-${id}.appiconset/AppIcon-${id}.png`, await png(1024, svg({ tone }), { ground: tone[1] }))
+  put(`${IOS}/AppIcon-${id}.appiconset/Contents.json`, JSON.stringify({
+    images: [{ filename: `AppIcon-${id}.png`, idiom: 'universal', platform: 'ios', size: '1024x1024' }],
+    info: { author: 'xcode', version: 1 },
+  }, null, 2) + '\n')
+}
+// PREVIEW_TONES=<dir>: every colour side by side, for a look.
+if (process.env.PREVIEW_TONES) {
+  mkdirSync(process.env.PREVIEW_TONES, { recursive: true })
+  for (const [id, tone] of [['own', OWN], ...Object.entries(TONES)]) {
+    writeFileSync(path.join(process.env.PREVIEW_TONES, `${id}.png`), await png(256, svg({ tone }), { ground: tone[1], radius: '22.4%' }))
+  }
+}
 // The Apple Watch remote's icon: the same picture (watchOS rounds it to a circle).
 put('ios/App/JukeboxWatch/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png', iosIcon)
 // The splash: the icon, rounded, in the middle of the paper — the ground the
