@@ -24,7 +24,33 @@ const ROW = 44
 /** Rows on show: the chosen one and two either side. */
 const SHOWN = 5
 
-export function ValueWheel<T>({ values, value, format, icon, label, onChange, onTapChosen, same = Object.is }: {
+type WheelProps<T> = {
+  values: readonly T[]
+  value: T
+  format(value: T): string
+  /** A picture beside each value's word (the Player wheel's machines). */
+  icon?: (value: T) => ReactNode
+  label: string
+  onChange(value: T): void
+  /** The value already in the band was tapped: the sheet closes. */
+  onTapChosen?: () => void
+  /** Whether two values are the one choice (numbers that should match closely, say). */
+  same?: (a: T, b: T) => boolean
+}
+
+/**
+ * TEST (James, 2026-12-07: "Do a test of the spinner in the form of the one
+ * used on bipolar bear"): the Bipolar Bear journal's dial, a sideways row of
+ * pills on the rim of a big wheel under a pointer. `DIAL` false puts back the
+ * upright column (`ColumnWheel`).
+ */
+const DIAL = true
+
+export function ValueWheel<T>(props: WheelProps<T>) {
+  return DIAL ? <DialWheel {...props} /> : <ColumnWheel {...props} />
+}
+
+function ColumnWheel<T>({ values, value, format, icon, label, onChange, onTapChosen, same = Object.is }: {
   values: readonly T[]
   value: T
   format(value: T): string
@@ -143,5 +169,116 @@ export function WheelSheet<T>({ title, onClose, ...wheel }: Parameters<typeof Va
     <BottomSheet label={title} title={title} onClose={onClose}>
       <ValueWheel {...wheel} onTapChosen={onClose} />
     </BottomSheet>
+  )
+}
+
+/** One pill's width, px: a picture and a short word. */
+const PILL = 84
+
+/**
+ * The Bipolar Bear dial (`fm-wheel` in its journal.css / `_fmInitWheel`): the
+ * choices side by side, scroll-snapped, each a pill with its picture over its
+ * word. They sit on an arc (dipping and tilting further from the middle), the
+ * one in the middle is framed with a ring under a fixed pointer, and the one
+ * chosen is filled. A tick as each comes into the middle; taken as the wheel
+ * comes to rest; a tap spins to a pill, a tap on the chosen one closes.
+ */
+function DialWheel<T>({ values, value, format, icon, label, onChange, onTapChosen, same = Object.is }: WheelProps<T>) {
+  const box = useRef<HTMLDivElement>(null)
+  const at = useRef(Math.max(0, values.findIndex((v) => same(v, value))))
+  const settle = useRef(0)
+  const frame = useRef(0)
+
+  const paint = () => {
+    const el = box.current
+    if (!el) return
+    const middle = el.scrollLeft / (PILL + 10)
+    const half = el.clientWidth / 2 / (PILL + 10)
+    el.querySelectorAll<HTMLElement>('[data-i]').forEach((pill) => {
+      const off = Number(pill.dataset.i) - middle
+      const d = Math.max(-1, Math.min(1, off / Math.max(1, half)))
+      pill.style.setProperty('--arc-y', `${(Math.min(1, d * d) * 26).toFixed(1)}px`)
+      pill.style.setProperty('--arc-rot', `${(d * 9).toFixed(2)}deg`)
+      pill.classList.toggle('center', Math.round(middle) === Number(pill.dataset.i))
+    })
+  }
+
+  useEffect(() => {
+    const el = box.current
+    if (el) {
+      el.style.scrollSnapType = 'none'
+      el.scrollLeft = at.current * (PILL + 10)
+      window.setTimeout(() => { el.style.scrollSnapType = '' }, 50)
+    }
+    paint()
+    return () => {
+      window.clearTimeout(settle.current)
+      cancelAnimationFrame(frame.current)
+    }
+  }, [])
+
+  const onScroll = () => {
+    const el = box.current
+    if (!el) return
+    cancelAnimationFrame(frame.current)
+    frame.current = requestAnimationFrame(paint)
+    const i = Math.max(0, Math.min(values.length - 1, Math.round(el.scrollLeft / (PILL + 10))))
+    if (i !== at.current) {
+      at.current = i
+      haptic('tap')
+    }
+    window.clearTimeout(settle.current)
+    settle.current = window.setTimeout(() => {
+      if (!same(values[at.current], value)) onChange(values[at.current])
+    }, 140)
+  }
+
+  const spinTo = (i: number) => {
+    const n = Math.max(0, Math.min(values.length - 1, i))
+    box.current?.scrollTo({ left: n * (PILL + 10), behavior: 'smooth' })
+  }
+
+  return (
+    <div className="jx-dial">
+      <span className="jx-dial-arrow" aria-hidden />
+      <div
+        ref={box}
+        className="jx-dial-scroll"
+        data-swipe-x="wheel"
+        role="listbox"
+        aria-label={label}
+        tabIndex={0}
+        onScroll={onScroll}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); spinTo(at.current + 1) }
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); spinTo(at.current - 1) }
+        }}
+        style={{ paddingInline: `calc(50% - ${PILL / 2}px)` }}
+      >
+        {values.map((v, i) => (
+          <button
+            key={i}
+            type="button"
+            role="option"
+            aria-selected={same(v, value)}
+            data-i={i}
+            className={`jx-dial-pill${same(v, value) ? ' sel' : ''}`}
+            style={{ width: PILL }}
+            onClick={() => {
+              const el = box.current
+              const resting = !!el && Math.abs(el.scrollLeft - i * (PILL + 10)) < 4
+              if (i === at.current && resting && onTapChosen) {
+                window.clearTimeout(settle.current)
+                if (!same(values[i], value)) onChange(values[i])
+                onTapChosen()
+              } else spinTo(i)
+            }}
+          >
+            {icon && <span className="jx-dial-icon" aria-hidden>{icon(v)}</span>}
+            <span className="jx-dial-word">{format(v)}</span>
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
