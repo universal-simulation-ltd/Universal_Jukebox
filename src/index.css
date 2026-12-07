@@ -449,16 +449,15 @@ body {
 /* A shelf's album sleeves (Shelf.tsx, Sleeve): every record tucked inside its
    sleeve, and the one in the middle slides up out of it. 31% of the record's
    own height takes it from 16% above the sleeve to centred behind it. */
+/* Since 2026-12-07 it follows the finger: `--shelf-in` (0 at a record's
+   travel away, 1 in the middle) is written by `ShelfRow` as the shelf scrolls,
+   so one record sinks into its sleeve as the next rises out of its own. Before
+   the first measure the middle one is out (`aria-current`). No transition: it
+   moves exactly with the scroll. */
+[data-shelf-item] { --shelf-in-at-rest: 0; transform: scale(calc(0.82 + 0.18 * var(--shelf-in, var(--shelf-in-at-rest)))); opacity: calc(0.62 + 0.38 * var(--shelf-in, var(--shelf-in-at-rest))); }
+[data-shelf-item][aria-current='true'] { --shelf-in-at-rest: 1; }
 [data-shelf-item] .jb-sleeve-disc {
-  transform: translateY(31%);
-  transition: transform 520ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-[data-shelf-item][aria-current='true'] .jb-sleeve-disc {
-  transform: none;
-  transition-delay: 120ms;
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-shelf-item] .jb-sleeve-disc { transition: none; }
+  transform: translateY(calc(31% * (1 - var(--shelf-in, var(--shelf-in-at-rest)))));
 }
 
 /* ── Now Playing ↔ the playing album (`lib/morph.ts`) ─────────────────────────

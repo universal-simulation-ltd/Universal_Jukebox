@@ -486,12 +486,30 @@ export function ShelfRow<T>({ items, label, start = 0, keyOf, nameOf, verb = 'op
       const centre = el.scrollLeft + el.clientWidth / 2
       let best = 0
       let distance = Number.POSITIVE_INFINITY
-      el.querySelectorAll<HTMLElement>('[data-shelf-item]').forEach((item, i) => {
+      const items = el.querySelectorAll<HTMLElement>('[data-shelf-item]')
+      // One record's travel: from one sleeve's middle to the next one's.
+      const first = items[0]
+      const second = items[1]
+      const step = first && second ? second.offsetLeft - first.offsetLeft : (first?.offsetWidth ?? 1)
+      const near: number[] = []
+      items.forEach((item, i) => {
         const d = Math.abs(item.offsetLeft + item.offsetWidth / 2 - centre)
+        near.push(d)
         if (d < distance) {
           distance = d
           best = i
         }
+      })
+      // ⚠️ STEP BY STEP WITH THE FINGER (James, 2026-12-07: "when you're
+      // swiping them on the shelf … have the one vinyl going into the album
+      // whilst the other one's going out. So it's a smooth transition"). Each
+      // sleeve gets how near the middle it is, 0 → 1, and its record rises
+      // out of it (and the sleeve grows and brightens) by that much, written
+      // straight to the element (`--shelf-in`, index.css): no re-render per
+      // frame. Motion reduced, it is all or nothing, on the middle one only.
+      items.forEach((item, i) => {
+        const nearness = reduced ? (i === best ? 1 : 0) : Math.max(0, Math.min(1, 1 - (near[i] ?? Infinity) / Math.max(1, step)))
+        item.style.setProperty('--shelf-in', nearness.toFixed(3))
       })
       setMiddle(best)
       shelfMemory.set(memoryKey, el.scrollLeft)
@@ -510,7 +528,7 @@ export function ShelfRow<T>({ items, label, start = 0, keyOf, nameOf, verb = 'op
       el.removeEventListener('scroll', onScroll)
       if (frame) cancelAnimationFrame(frame)
     }
-  }, [items, tickerWidth, memoryKey])
+  }, [items, tickerWidth, memoryKey, reduced])
 
   const bringToMiddle = (i: number) => {
     const all = row.current?.querySelectorAll<HTMLElement>('[data-shelf-item]')
@@ -639,12 +657,9 @@ export function ShelfRow<T>({ items, label, start = 0, keyOf, nameOf, verb = 'op
               aria-label={labelOf?.(item) ?? t(acts ? VERB_LABEL[verb] : 'shelves.item_show', { name: nameOf(item) })}
               aria-current={isMiddle ? 'true' : undefined}
               className="relative w-full shrink-0 snap-center select-none [-webkit-touch-callout:none] focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E05504]"
-              style={{
-                transform: `scale(${isMiddle ? 1 : 0.82})`,
-                transformOrigin: 'bottom center',
-                opacity: isMiddle ? 1 : 0.62,
-                transition: reduced ? undefined : 'transform 280ms ease-out, opacity 280ms ease-out',
-              }}
+              // Its size and brightness follow how near the middle it is
+              // (`--shelf-in`, set as the shelf scrolls): index.css.
+              style={{ transformOrigin: 'bottom center' }}
             >
               {glow && <ItemGlow album={glow} lit={isMiddle} reduced={reduced} />}
               {render(item)}
