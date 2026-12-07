@@ -16,6 +16,7 @@ import { followThemeWithStatusBar } from './lib/systemBars'
 import { isNativeShell } from './lib/nativeFile'
 // Counts plays for the Most played shelf from the first song on (`lib/playCounting.ts`).
 import './lib/playCounting'
+import { installThemeColour } from '@unisim/sdk'
 
 // Universal Jukebox never sends a byte of anyone's music anywhere. We still
 // mount <UniversalProvider> so the shared navbar, suite switcher and language
@@ -132,6 +133,30 @@ installTabStyles()
 // The suite's box marks (BRANDING.md → Boxes), used as class strings
 // (u-box u-box--orbit / --key / --frame) on the website's screens.
 installBoxStyles()
+
+// The suite theme colour, chosen in the Hub (SDK 0.270.0,
+// Docs_UNI_SIM/theme-colour-plan.md): it takes the place of Jukebox's red
+// wherever the red is the accent. Each app's own colour = nothing injected.
+// The phone also redraws the website's components through Tailwind's orange
+// scale, the play button's gradient, rings, tick boxes and the scrubber
+// (native.css), so those follow it too.
+installThemeColour((c) => {
+  const s = c.scale
+  return `
+.jx, html.jx-phone { --jx-acc: ${c.ink}; --jx-fill: ${c.fill}; }
+html.dark .jx, html.jx-phone.dark { --jx-acc: ${c.inkDark}; --jx-fill: ${c.fill}; }
+html.jx-phone {
+  --color-orange-50: ${s[50]}; --color-orange-100: ${s[100]}; --color-orange-200: ${s[200]}; --color-orange-300: ${s[300]};
+  --color-orange-400: ${s[400]}; --color-orange-500: ${s[500]}; --color-orange-600: ${c.fill}; --color-orange-700: ${s[800]};
+  --color-orange-800: ${s[800]}; --color-orange-900: ${s[900]}; --color-orange-950: ${s[950]};
+  --jb-accent: ${c.fill};
+}
+html.jx-phone.dark { --jb-accent: ${c.inkDark}; }
+html.jx-phone .from-\\[\\#FE8C01\\] { --tw-gradient-from: ${s[600]}; }
+html.jx-phone .to-\\[\\#E05504\\] { --tw-gradient-to: ${s[800]}; }
+html.jx-phone .ring-\\[\\#E05504\\] { --tw-ring-color: ${c.fill}; }
+html.jx-phone .accent-\\[\\#E05504\\] { accent-color: ${c.fill}; }`
+})
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
