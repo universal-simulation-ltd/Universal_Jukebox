@@ -1,4 +1,6 @@
-// First, before any store writes its keys (native/firstRun.ts).
+// Practice mode (SDK 0.274.0+): must run before anything reads storage.
+import '@unisim/sdk/practice-boot';
+// Next, before any store writes its keys (native/firstRun.ts).
 import './native/firstRun'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
