@@ -28,6 +28,13 @@ the text below is about 2,700).
       one, the phone's example library plays from the watch only with Jukebox
       open on the iPhone (its songs are made in the app) — say so.
 
+- [ ] **Podcasts sign-in** (the 1.1 build, 2026-12-10): the notes below say
+      "no account of its own", which stops being true. Tune this app ▸ Podcasts
+      offers an optional Universal ID sign-in (it keeps the podcast library on
+      the account), and Tune ▸ Your Universal ID has Delete account (5.1.1(v)).
+      Reword that line, and give review a way in (a demo account, or say a
+      code sign-in with any address works). Music still needs no account.
+
 ## Notes (paste into App Review Information ▸ Notes)
 
 > Universal Jukebox is not made from a template or by an app-generation service. It is designed, written and published by Universal Simulation Ltd (UNI·SIM), a small UK company, and its code is our own.

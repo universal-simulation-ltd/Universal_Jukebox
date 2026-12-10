@@ -33,6 +33,7 @@ const settings: Draft['settings'] = {
   'whose_jukebox_hint': 'Il tuo nome compare in cima all’app. Lascia vuoto per Universal Jukebox. Resta su questo dispositivo.',
   'whose_jukebox_placeholder': 'Il tuo nome',
   'sign_out': 'Esci',
+  'delete_account': 'Elimina account',
   'hide_most_played': 'Nascondi lo scaffale I più ascoltati',
   'hide_most_played_hint': 'Spunta per togliere lo scaffale in cima a Scaffali che si riempie da solo con i brani che ascolti di più. Gli ascolti si contano solo su questo dispositivo.',
   'plays_counted_one': 'Ascolti contati per {count} brano',

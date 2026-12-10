@@ -178,7 +178,7 @@ const podcasts: Draft['podcasts'] = {
   'nothing_playing': 'Rien en lecture. Choisissez un épisode dans une de vos émissions.',
   'play_failed': 'Impossible de lire cet épisode. Vérifiez la connexion, ou téléchargez-le d’abord.',
   'tune_title': 'Podcasts',
-  'tune_note': 'L’onglet Podcasts. Les émissions que vous suivez et vos téléchargements restent sur ce téléphone.',
+  'tune_note': 'L’onglet Podcasts. Vos téléchargements restent sur ce téléphone.',
   'summary_auto': 'nouveaux épisodes téléchargés',
   'summary_manual': 'téléchargements à la main',
   'speed_setting': 'Vitesse de lecture',
@@ -187,6 +187,11 @@ const podcasts: Draft['podcasts'] = {
   'auto_download_hint': 'Quand une émission que vous suivez a un nouvel épisode, il se télécharge à la prochaine vérification de l’onglet Podcasts. Cela peut utiliser les données mobiles.',
   'whats_new_title': 'Podcasts',
   'whats_new_body': 'Un nouvel onglet pour les podcasts : suivez des émissions, reprenez là où vous en étiez, changez la vitesse, mettez des épisodes en file et téléchargez-les pour une écoute hors ligne.',
+  'sync_title': 'Sur tous vos appareils',
+  'sync_signed_out': 'Connectez-vous avec votre Universal ID : les émissions que vous suivez, où vous en êtes dans chaque épisode et « À suivre » vous accompagnent sur vos autres téléphones et tablettes. Les téléchargements restent sur chaque appareil.',
+  'sync_sign_in': 'Se connecter',
+  'sync_signed_in': 'Les émissions que vous suivez, où vous en êtes dans chaque épisode et « À suivre » suivent votre Universal ID sur vos autres téléphones et tablettes. Les téléchargements restent sur chaque appareil.',
+  'sync_too_many': 'Vous suivez trop d’émissions pour toutes les garder sur votre compte : elles restent donc sur ce téléphone. Où vous en êtes dans chaque épisode et « À suivre » vous suivent quand même.',
 }
 
 export default podcasts

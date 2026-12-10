@@ -32,6 +32,7 @@ const settings: Draft['settings'] = {
   'whose_jukebox_hint': 'Adınız uygulamanın üstünde görünür. Universal Jukebox için boş bırakın. Bu cihazda kalır.',
   'whose_jukebox_placeholder': 'Adınız',
   'sign_out': 'Çıkış yap',
+  'delete_account': 'Hesabı sil',
   'hide_most_played': 'En çok çalınanlar rafını gizle',
   'hide_most_played_hint': 'Raflar’ın en üstünde, en çok dinlediğiniz şarkılarla kendiliğinden dolan rafı kaldırmak için işaretleyin. Dinlemeler yalnızca bu cihazda sayılır.',
   'plays_counted_one': '{count} şarkının dinlenmeleri sayıldı',

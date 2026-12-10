@@ -5,6 +5,9 @@
 // `readLibrary` (which takes any older version and anything malformed), write
 // it as it is. Everything here is pure; every change returns a new document.
 //
+// Signed in, it follows the account across devices (`sync.ts`, in three
+// parts: follows, places, Up Next); downloads never do.
+//
 // What is NOT in here, on purpose: the feeds' episodes (a cache, fetched again
 // at will: `podcasts/cache.ts`), the downloads (files on this one device:
 // `podcasts/downloads.ts`), and the speed and auto-download settings (Tune
@@ -342,14 +345,18 @@ export function savePosition(lib: PodcastLibrary, id: string, sec: number, durat
   return touch({ ...lib, progress: { ...lib.progress, [id]: progress } }, now)
 }
 
-/** Played or not played. Unplayed forgets where it was, so it starts at the beginning. */
+/**
+ * Played or not played. Unplayed forgets where it was, so it starts at the
+ * beginning: a place of 0, kept with when it changed, rather than nothing, so
+ * the change wins over an older "played" from another device when the
+ * account's places are merged in (`sync.ts`).
+ */
 export function markPlayed(lib: PodcastLibrary, ids: readonly string[], played: boolean, now: number, durationSec?: number): PodcastLibrary {
   const progress = { ...lib.progress }
   for (const id of ids) {
-    if (played) {
-      const dur = durationSec ?? progress[id]?.durationSec
-      progress[id] = dur ? { sec: 0, played: true, durationSec: dur, at: now } : { sec: 0, played: true, at: now }
-    } else delete progress[id]
+    const dur = durationSec ?? progress[id]?.durationSec
+    if (played) progress[id] = dur ? { sec: 0, played: true, durationSec: dur, at: now } : { sec: 0, played: true, at: now }
+    else if (progress[id]) progress[id] = dur ? { sec: 0, durationSec: dur, at: now } : { sec: 0, at: now }
   }
   // A played episode leaves Up Next.
   const gone = new Set(played ? ids : [])

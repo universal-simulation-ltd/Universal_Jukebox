@@ -178,7 +178,7 @@ const podcasts: Draft['podcasts'] = {
   'nothing_playing': 'Nada tocando. Escolha um episódio de um dos seus programas.',
   'play_failed': 'Não foi possível tocar este episódio. Verifique a conexão, ou baixe antes.',
   'tune_title': 'Podcasts',
-  'tune_note': 'A aba Podcasts. Os programas que você segue e seus downloads ficam neste celular.',
+  'tune_note': 'A aba Podcasts. Seus downloads ficam neste celular.',
   'summary_auto': 'episódios novos são baixados',
   'summary_manual': 'downloads à mão',
   'speed_setting': 'Velocidade de reprodução',
@@ -187,6 +187,11 @@ const podcasts: Draft['podcasts'] = {
   'auto_download_hint': 'Quando um programa que você segue tem um episódio novo, ele é baixado na próxima vez que a aba Podcasts verificar. Pode usar dados móveis.',
   'whats_new_title': 'Podcasts',
   'whats_new_body': 'Uma aba nova para podcasts: siga programas, continue de onde parou, mude a velocidade, coloque episódios na fila e baixe para ouvir sem conexão.',
+  'sync_title': 'Em todos os seus dispositivos',
+  'sync_signed_out': 'Entre com seu Universal ID e os programas que você segue, onde você parou em cada episódio e "A seguir" acompanham você nos seus outros celulares e tablets. Os downloads ficam em cada dispositivo.',
+  'sync_sign_in': 'Entrar',
+  'sync_signed_in': 'Os programas que você segue, onde você parou em cada episódio e "A seguir" acompanham seu Universal ID nos seus outros celulares e tablets. Os downloads ficam em cada dispositivo.',
+  'sync_too_many': 'Você segue programas demais para guardar todos na sua conta, então eles ficam neste celular. Onde você parou em cada episódio e "A seguir" continuam acompanhando você.',
 }
 
 export default podcasts

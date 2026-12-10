@@ -740,7 +740,7 @@ function EpisodeList({ episodes, showShow = false, first, selectable = false }: 
             const progress = lib.progress[ep.id]
             const played = progress?.played === true
             const fraction = fractionPlayed(progress, ep.durationSec)
-            const left = !played && progress && ep.durationSec ? ep.durationSec - progress.sec : 0
+            const left = !played && progress && progress.sec > 0 && ep.durationSec ? ep.durationSec - progress.sec : 0
             const dl = downloading[ep.id]
             const queued = lib.queue.some((q) => q.id === ep.id)
             return (

@@ -5,8 +5,8 @@
 // website's order (James, 2026-10-10). The top is the suite's
 // pulsing light bar and the screen's way back, and nothing else: no navbar,
 // suite switcher, actions menu or sign-in (James, 2026-10-10 — an everyday app
-// asks for an account only where a feature needs one, and on the phone none
-// does). What's playing docks above the tab bar (MiniPlayer); tapping it opens
+// asks for an account only where a feature needs one: on the phone, only the
+// podcast library's sync does, and it asks in Tune ▸ Podcasts). What's playing docks above the tab bar (MiniPlayer); tapping it opens
 // the record full screen, which is the website's Now Playing unchanged — the
 // turntable is the app.
 //
@@ -48,6 +48,7 @@ import { IconAlbums, IconArtists, IconBack, IconBin, IconMix, IconPodcast, IconS
 import { PodcastMini, PodcastsTab, usePodcastInMini } from './PodcastScreens'
 import { usePodcastStore } from '../stores/podcastStore'
 import { startAlerts, useFindRequest } from '../lib/podcasts/alerts'
+import { usePodcastAccountSync } from '../lib/podcasts/accountSync'
 import { MixScreen } from './MixScreen'
 import { openingTab, setTabHidden, shownTabs, withShownOrder } from '../lib/tabs'
 import { AlbumsScreen, ArtistsScreen, SongsScreen } from './LibraryScreens'
@@ -344,6 +345,9 @@ export default function NativeApp() {
   useEffect(() => {
     void hydrate()
   }, [hydrate])
+
+  // Signed in, the podcast library follows the account (James, 2026-12-10).
+  usePodcastAccountSync()
 
   // The podcast library (and, on the iPhone, whatever the engine played while
   // the app was away) — read once, whichever tab opens.

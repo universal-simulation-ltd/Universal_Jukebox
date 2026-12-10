@@ -45,6 +45,7 @@ export default {
   'whose_jukebox_hint': 'Your name goes at the top of the app. Leave it empty for Universal Jukebox. It stays on this device.', // under it
   'whose_jukebox_placeholder': 'Your name', // the box’s placeholder
   'sign_out': 'Sign out', // button
+  'delete_account': 'Delete account', // button, phone app only: deletes the Universal ID (App Review 5.1.1(v))
   'hide_most_played': 'Hide the Most played shelf', // tick box; “Most played” is the shelf's name
   'hide_most_played_hint': 'Tick to take away the shelf at the top of Shelves that fills itself with the songs you play most. Plays are counted on this device only.',
   'plays_counted_one': 'Plays counted for {count} song', // above “Reset play counts”; plays of your own songs on this device

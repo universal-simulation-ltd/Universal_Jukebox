@@ -178,7 +178,7 @@ const podcasts: Draft['podcasts'] = {
   'nothing_playing': 'Non c’è niente in riproduzione. Scegli un episodio da uno dei tuoi programmi.',
   'play_failed': 'Impossibile riprodurre questo episodio. Controlla la connessione, o scaricalo prima.',
   'tune_title': 'Podcast',
-  'tune_note': 'La scheda Podcast. I programmi che segui e i tuoi download restano su questo telefono.',
+  'tune_note': 'La scheda Podcast. I tuoi download restano su questo telefono.',
   'summary_auto': 'i nuovi episodi si scaricano',
   'summary_manual': 'download a mano',
   'speed_setting': 'Velocità di riproduzione',
@@ -187,6 +187,11 @@ const podcasts: Draft['podcasts'] = {
   'auto_download_hint': 'Quando un programma che segui ha un nuovo episodio, si scarica al prossimo controllo della scheda Podcast. Può usare dati mobili.',
   'whats_new_title': 'Podcast',
   'whats_new_body': 'Una nuova scheda per i podcast: segui programmi, riprendi da dove eri rimasto, cambia la velocità, metti episodi in coda e scaricali per ascoltarli offline.',
+  'sync_title': 'Su tutti i tuoi dispositivi',
+  'sync_signed_out': 'Accedi con il tuo Universal ID e i programmi che segui, il punto in cui sei in ogni episodio e «Prossimi» ti seguono sugli altri telefoni e tablet. I download restano su ciascun dispositivo.',
+  'sync_sign_in': 'Accedi',
+  'sync_signed_in': 'I programmi che segui, il punto in cui sei in ogni episodio e «Prossimi» seguono il tuo Universal ID sugli altri telefoni e tablet. I download restano su ciascun dispositivo.',
+  'sync_too_many': 'Segui troppi programmi per tenerli tutti sul tuo account, quindi restano su questo telefono. Il punto in cui sei in ogni episodio e «Prossimi» ti seguono comunque.',
 }
 
 export default podcasts

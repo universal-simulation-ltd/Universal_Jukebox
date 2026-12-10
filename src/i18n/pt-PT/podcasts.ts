@@ -178,7 +178,7 @@ const podcasts: Draft['podcasts'] = {
   'nothing_playing': 'Nada a tocar. Escolha um episódio de um dos seus programas.',
   'play_failed': 'Não foi possível reproduzir este episódio. Verifique a ligação, ou transfira-o primeiro.',
   'tune_title': 'Podcasts',
-  'tune_note': 'O separador Podcasts. Os programas que segue e as suas transferências ficam neste telemóvel.',
+  'tune_note': 'O separador Podcasts. As suas transferências ficam neste telemóvel.',
   'summary_auto': 'episódios novos são transferidos',
   'summary_manual': 'transferências à mão',
   'speed_setting': 'Velocidade de reprodução',
@@ -187,6 +187,11 @@ const podcasts: Draft['podcasts'] = {
   'auto_download_hint': 'Quando um programa que segue tem um episódio novo, é transferido da próxima vez que o separador Podcasts verificar. Pode usar dados móveis.',
   'whats_new_title': 'Podcasts',
   'whats_new_body': 'Um separador novo para podcasts: siga programas, continue onde ficou, mude a velocidade, ponha episódios em fila e transfira-os para ouvir sem ligação.',
+  'sync_title': 'Em todos os seus dispositivos',
+  'sync_signed_out': 'Inicie sessão com o seu Universal ID e os programas que segue, onde ficou em cada episódio e "A seguir" acompanham-no nos seus outros telemóveis e tablets. As transferências ficam em cada dispositivo.',
+  'sync_sign_in': 'Iniciar sessão',
+  'sync_signed_in': 'Os programas que segue, onde ficou em cada episódio e "A seguir" acompanham o seu Universal ID nos seus outros telemóveis e tablets. As transferências ficam em cada dispositivo.',
+  'sync_too_many': 'Segue demasiados programas para os guardar todos na sua conta, por isso ficam neste telemóvel. Onde ficou em cada episódio e "A seguir" continuam a acompanhá-lo.',
 }
 
 export default podcasts

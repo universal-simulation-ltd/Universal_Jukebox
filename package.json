@@ -33,7 +33,8 @@
     "cap:open:android": "npx cap open android",
     "electron": "electron .",
     "dist:win": "npm run build:desktop && electron-builder --win",
-    "test:tune-sync": "node e2e/tune-sync.e2e.mjs"
+    "test:tune-sync": "node e2e/tune-sync.e2e.mjs",
+    "test:podcast-sync": "node e2e/podcast-sync.e2e.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.2",

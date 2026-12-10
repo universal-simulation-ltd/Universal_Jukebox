@@ -178,7 +178,7 @@ const podcasts: Draft['podcasts'] = {
   'nothing_playing': 'No suena nada. Elige un episodio de uno de tus programas.',
   'play_failed': 'No se pudo reproducir este episodio. Comprueba la conexión, o descárgalo antes.',
   'tune_title': 'Pódcasts',
-  'tune_note': 'La pestaña Pódcasts. Los programas que sigues y tus descargas se quedan en este móvil.',
+  'tune_note': 'La pestaña Pódcasts. Tus descargas se quedan en este móvil.',
   'summary_auto': 'los episodios nuevos se descargan',
   'summary_manual': 'descargas a mano',
   'speed_setting': 'Velocidad de reproducción',
@@ -187,6 +187,11 @@ const podcasts: Draft['podcasts'] = {
   'auto_download_hint': 'Cuando un programa que sigues tiene un episodio nuevo, se descarga la próxima vez que la pestaña Pódcasts compruebe. Puede usar datos móviles.',
   'whats_new_title': 'Pódcasts',
   'whats_new_body': 'Una pestaña nueva para pódcasts: sigue programas, continúa donde lo dejaste, cambia la velocidad, pon episodios en cola y descárgalos para escucharlos sin conexión.',
+  'sync_title': 'En todos tus dispositivos',
+  'sync_signed_out': 'Inicia sesión con tu Universal ID y los programas que sigues, por dónde vas en cada episodio y «A continuación» te acompañan a tus otros móviles y tabletas. Las descargas se quedan en cada dispositivo.',
+  'sync_sign_in': 'Iniciar sesión',
+  'sync_signed_in': 'Los programas que sigues, por dónde vas en cada episodio y «A continuación» siguen a tu Universal ID en tus otros móviles y tabletas. Las descargas se quedan en cada dispositivo.',
+  'sync_too_many': 'Sigues demasiados programas para guardarlos todos en tu cuenta, así que se quedan en este móvil. Por dónde vas en cada episodio y «A continuación» te siguen igualmente.',
 }
 
 export default podcasts

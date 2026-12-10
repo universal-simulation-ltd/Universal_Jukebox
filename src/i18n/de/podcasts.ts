@@ -178,7 +178,7 @@ const podcasts: Draft['podcasts'] = {
   'nothing_playing': 'Gerade läuft nichts. Wähle eine Folge aus einer deiner Sendungen.',
   'play_failed': 'Diese Folge ließ sich nicht abspielen. Prüfe die Verbindung oder lade sie zuerst.',
   'tune_title': 'Podcasts',
-  'tune_note': 'Der Podcasts-Reiter. Die Sendungen, denen du folgst, und deine Downloads bleiben auf diesem Handy.',
+  'tune_note': 'Der Podcasts-Reiter. Deine Downloads bleiben auf diesem Handy.',
   'summary_auto': 'neue Folgen werden geladen',
   'summary_manual': 'Downloads von Hand',
   'speed_setting': 'Wiedergabetempo',
@@ -187,6 +187,11 @@ const podcasts: Draft['podcasts'] = {
   'auto_download_hint': 'Hat eine Sendung, der du folgst, eine neue Folge, wird sie beim nächsten Prüfen im Podcasts-Reiter geladen. Das kann mobile Daten verbrauchen.',
   'whats_new_title': 'Podcasts',
   'whats_new_body': 'Ein neuer Reiter für Podcasts: Sendungen folgen, dort weiterhören, wo du aufgehört hast, das Tempo ändern, Folgen einreihen und für unterwegs laden.',
+  'sync_title': 'Auf allen deinen Geräten',
+  'sync_signed_out': 'Melde dich mit deiner Universal ID an, dann folgen dir die Sendungen, denen du folgst, deine Stelle in jeder Folge und „Als Nächstes“ auf deine anderen Handys und Tablets. Downloads bleiben auf dem jeweiligen Gerät.',
+  'sync_sign_in': 'Anmelden',
+  'sync_signed_in': 'Die Sendungen, denen du folgst, deine Stelle in jeder Folge und „Als Nächstes“ folgen deiner Universal ID auf deine anderen Handys und Tablets. Downloads bleiben auf dem jeweiligen Gerät.',
+  'sync_too_many': 'Du folgst zu vielen Sendungen, um alle in deinem Konto zu speichern, daher bleiben sie auf diesem Handy. Deine Stelle in jeder Folge und „Als Nächstes“ folgen dir trotzdem.',
 }
 
 export default podcasts

@@ -34,6 +34,7 @@ const settings: Draft['settings'] = {
   'whose_jukebox_hint': 'Votre nom s’affiche en haut de l’app. Laissez vide pour Universal Jukebox. Il reste sur cet appareil.',
   'whose_jukebox_placeholder': 'Votre prénom',
   'sign_out': 'Se déconnecter',
+  'delete_account': 'Supprimer le compte',
   'hide_most_played': 'Masquer l’étagère Les plus écoutés',
   'hide_most_played_hint': 'Cochez pour retirer l’étagère en haut d’Étagères qui se remplit toute seule avec les morceaux que vous écoutez le plus. Les écoutes ne sont comptées que sur cet appareil.',
   'plays_counted_one': 'Écoutes comptées pour {count} morceau',

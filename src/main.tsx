@@ -23,10 +23,12 @@ import { installThemeColour } from '@unisim/sdk'
 // Universal Jukebox never sends a byte of anyone's music anywhere. We still
 // mount <UniversalProvider> so the shared navbar, suite switcher and language
 // work. Nothing here needs a sign-in (see `noAccounts` below): the website
-// and the phones recognise a suite session someone already has. Jukebox has
-// no Sign in of its own anywhere: its own Tune page replaces the SDK dialog
-// that would hold one (`showAppPreferences={false}`, App.tsx), and the Windows
-// app needs no sign-in (James, 2026-11-20).
+// and the phones recognise a suite session someone already has. Jukebox's own
+// Tune page replaces the SDK dialog that would hold a sign-in
+// (`showAppPreferences={false}`, App.tsx), and the Windows app needs none
+// (James, 2026-11-20). The one sign-in it offers is the phone app's, in Tune
+// ▸ Podcasts (2026-12-10), for the podcast library to follow the account
+// (`lib/podcasts/sync.ts`).
 //
 // The fallback is the REAL public suite project (publishable anon key — safe to
 // ship; RLS is the security boundary). Env overrides.

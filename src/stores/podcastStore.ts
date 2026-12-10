@@ -1,7 +1,7 @@
 // The Podcasts tab's state (phone app; James, 2026-12-05: "Could we add an
 // Overcast-like podcast tab to Jukebox?"). What is followed, played and queued
 // is ONE document (`lib/podcasts/library.ts`), saved on this device under
-// `LIBRARY_KEY` so a later sign-in can sync it whole. The feeds' episodes are a
+// `LIBRARY_KEY`; signed in, it follows the account (`podcasts/accountSync.ts`). The feeds' episodes are a
 // cache (`podcasts/cache.ts`), the downloads a list of files on this phone
 // (`podcasts/downloads.ts`), the sound a player of its own
 // (`podcasts/player.ts`).
@@ -12,7 +12,8 @@
 // the lock screen back).
 //
 // Nothing is sent anywhere but the feeds' own hosts (to read a feed, stream or
-// download an episode, show its picture) and Apple's search.
+// download an episode, show its picture), Apple's search, and, signed in, the
+// account (the library, never a download: `podcasts/sync.ts`).
 
 import { create } from 'zustand'
 import * as audio from '../lib/audio'
@@ -105,6 +106,12 @@ interface PodcastState {
   unfollow(feedUrls: string[]): PodcastLibrary
   /** Put a whole library back (Undo). */
   restore(lib: PodcastLibrary): void
+  /**
+   * The account's copy of the library, put here (`podcasts/accountSync.ts`):
+   * saved and shown like any change, with the feeds of shows new to this
+   * device read. The sync itself makes sure it is not sent back as one.
+   */
+  adopt(fn: (lib: PodcastLibrary) => PodcastLibrary): void
   markSeen(feedUrl: string): void
   /** Keep a show at the top of the list, or let it go. */
   pin(feedUrl: string, pinned: boolean): void
@@ -426,6 +433,12 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
       persist(lib)
       set({ lib })
       for (const show of lib.shows) if (!get().feeds[show.feedUrl]) void get().refreshFeed(show.feedUrl)
+    },
+
+    adopt(fn) {
+      change(fn)
+      const { feeds, refreshingFeeds, lib } = get()
+      for (const show of lib.shows) if (!feeds[show.feedUrl] && !refreshingFeeds[show.feedUrl]) void get().refreshFeed(show.feedUrl)
     },
 
     pin(feedUrl, pinned) {

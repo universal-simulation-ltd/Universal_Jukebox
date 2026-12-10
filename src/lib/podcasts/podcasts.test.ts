@@ -288,7 +288,12 @@ describe('the podcast library document', () => {
     expect(resumeAt(lib.progress.e)).toBe(0)
     expect(fractionPlayed(lib.progress.e)).toBe(1)
     lib = markPlayed(lib, ['e'], false, 4)
-    expect(lib.progress.e).toBeUndefined()
+    // Unplayed is a change of its own (it has to beat an older "played" from
+    // another device): back to the start, not forgotten.
+    expect(lib.progress.e).toEqual({ sec: 0, durationSec: 3600, at: 4 })
+    expect(isPlayed(lib, 'e')).toBe(false)
+    expect(resumeAt(lib.progress.e)).toBe(0)
+    expect(fractionPlayed(lib.progress.e)).toBe(0)
     expect(resumeAt(undefined)).toBe(0)
   })
 

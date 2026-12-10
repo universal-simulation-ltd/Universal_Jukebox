@@ -177,7 +177,7 @@ export default {
   'nothing_playing': 'Nothing is playing. Pick an episode from one of your shows.',
   'play_failed': 'This episode could not be played. Check the connection, or download it first.',
   'tune_title': 'Podcasts', // Tune this app section
-  'tune_note': 'The Podcasts tab. The shows you follow and your downloads stay on this phone.',
+  'tune_note': 'The Podcasts tab. Your downloads stay on this phone.',
   'summary_auto': 'new episodes download',
   'summary_manual': 'downloads by hand',
   'speed_setting': 'Playback speed',
@@ -186,4 +186,9 @@ export default {
   'auto_download_hint': 'When a show you follow has a new episode, it downloads the next time the Podcasts tab checks. This can use mobile data.',
   'whats_new_title': 'Podcasts',
   'whats_new_body': 'A new tab for podcasts: follow shows, carry on where you left off, change the speed, queue episodes and download them for offline listening.',
+  'sync_title': 'On all your devices', // Tune ▸ Podcasts, the library on the account
+  'sync_signed_out': 'Sign in with your Universal ID and the shows you follow, where you are in each episode and Up Next follow you to your other phones and tablets. Downloads stay on each device.',
+  'sync_sign_in': 'Sign in',
+  'sync_signed_in': 'The shows you follow, where you are in each episode and Up Next follow your Universal ID to your other phones and tablets. Downloads stay on each device.',
+  'sync_too_many': 'You follow too many shows to keep them all on your account, so they stay on this phone. Where you are in each episode and Up Next still follow you.',
 }

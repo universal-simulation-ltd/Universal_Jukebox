@@ -32,6 +32,7 @@ const settings: Draft['settings'] = {
   'whose_jukebox_hint': 'Dein Name steht dann oben in der App. Leer lassen für Universal Jukebox. Er bleibt auf diesem Gerät.',
   'whose_jukebox_placeholder': 'Dein Name',
   'sign_out': 'Abmelden',
+  'delete_account': 'Konto löschen',
   'hide_most_played': 'Regal „Meistgespielt“ ausblenden',
   'hide_most_played_hint': 'Anhaken, um das Regal oben unter „Regale“ auszublenden, das sich selbst mit deinen meistgespielten Songs füllt. Gezählt wird nur auf diesem Gerät.',
   'plays_counted_one': 'Wiedergaben für {count} Song gezählt',

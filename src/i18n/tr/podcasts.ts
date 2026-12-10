@@ -178,7 +178,7 @@ const podcasts: Draft['podcasts'] = {
   'nothing_playing': 'Şu an bir şey çalmıyor. Programlarından birinden bir bölüm seç.',
   'play_failed': 'Bu bölüm çalınamadı. Bağlantıyı kontrol et ya da önce indir.',
   'tune_title': 'Podcast’ler',
-  'tune_note': 'Podcast’ler sekmesi. Takip ettiğin programlar ve indirdiklerin bu telefonda kalır.',
+  'tune_note': 'Podcast’ler sekmesi. İndirdiklerin bu telefonda kalır.',
   'summary_auto': 'yeni bölümler iner',
   'summary_manual': 'elle indirme',
   'speed_setting': 'Çalma hızı',
@@ -187,6 +187,11 @@ const podcasts: Draft['podcasts'] = {
   'auto_download_hint': 'Takip ettiğin bir programın yeni bölümü çıktığında, Podcast’ler sekmesi bir sonraki kontrolünde onu indirir. Mobil veri kullanabilir.',
   'whats_new_title': 'Podcast’ler',
   'whats_new_body': 'Podcast’ler için yeni bir sekme: programları takip et, kaldığın yerden devam et, hızı değiştir, bölümleri sıraya koy ve çevrimdışı dinlemek için indir.',
+  'sync_title': 'Tüm cihazlarında',
+  'sync_signed_out': 'Universal ID’nle giriş yap; takip ettiğin programlar, her bölümde kaldığın yer ve Sıradakiler diğer telefonlarına ve tabletlerine seninle gelsin. İndirilenler her cihazda kalır.',
+  'sync_sign_in': 'Giriş yap',
+  'sync_signed_in': 'Takip ettiğin programlar, her bölümde kaldığın yer ve Sıradakiler, Universal ID’nle diğer telefonlarına ve tabletlerine gelir. İndirilenler her cihazda kalır.',
+  'sync_too_many': 'Hesabında tutulamayacak kadar çok program takip ediyorsun, bu yüzden bu telefonda kalıyorlar. Her bölümde kaldığın yer ve Sıradakiler yine seninle gelir.',
 }
 
 export default podcasts

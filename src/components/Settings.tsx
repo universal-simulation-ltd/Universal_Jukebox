@@ -11,6 +11,8 @@ import {
   useCallMe,
   CALL_ME_MAX,
   useUniversal,
+  DeleteAccountDialog,
+  SignInDialog,
   type Language,
 } from '@unisim/sdk'
 import { engineActive } from '../lib/audio'
@@ -24,6 +26,7 @@ import { PRODUCT_TITLE, usePersonalTitle, useSignedIn } from '../lib/jukeboxTitl
 import { possessive } from '../lib/personalTitle'
 import { phoneScreens } from '../native/shell'
 import { SPEED_MAX, SPEED_MIN, clampSpeed, formatSpeed } from '../lib/podcasts/speed'
+import { usePodcastSyncStatus } from '../lib/podcasts/accountSync'
 import { TabsPreference } from '../native/TabsPreference'
 import { nativeCommandLog } from '../lib/nowPlayingNative'
 import { formatPlaybackLog } from '../lib/playbackLog'
@@ -652,6 +655,7 @@ export default function Settings() {
                 onChange={(v) => s.set('podcastAutoDownload', v)}
               />
             )}
+            <PodcastsOnAccount />
           </Section>
         )}
 
@@ -1336,6 +1340,7 @@ export function YourJukebox() {
   const choice = useAppTitleChoice()
   const ownerName = useSettingsStore((s) => s.ownerName)
   const setSetting = useSettingsStore((s) => s.set)
+  const [deleting, setDeleting] = useState(false)
   const card = 'overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
   const heading = 'text-[13px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400'
 
@@ -1421,8 +1426,60 @@ export function YourJukebox() {
         >
           {t('settings.sign_out')}
         </button>
+        {/* The phone app can sign someone in (Tune ▸ Podcasts), and the
+            suite's sign-in makes an account for a new address, so the app
+            must also let them delete it (App Review 5.1.1(v)). The SDK's
+            dialog asks, warns that it is every UNI·SIM app, and does it. */}
+        {phoneScreens() && (
+          <>
+            <button
+              type="button"
+              onClick={() => setDeleting(true)}
+              className="mt-2.5 ml-5 text-[13px] font-semibold text-red-700 hover:underline dark:text-red-400"
+            >
+              {t('settings.delete_account')}
+            </button>
+            <DeleteAccountDialog open={deleting} onClose={() => setDeleting(false)} email={email ?? undefined} />
+          </>
+        )}
       </div>
     </div>
+  )
+}
+
+/**
+ * Tune ▸ Podcasts: the library on the account (James, 2026-12-10: "sign in
+ * and sync" for the Podcasts tab; the design is in `lib/podcasts/sync.ts`).
+ * Signed in = synced, nothing to switch. Signed out, this is the one place
+ * Jukebox offers a sign-in: quietly, in Tune, where it is a feature's reason
+ * and not a wall (the suite's rule, 2026-10-26). The SDK's own dialog does
+ * the signing in (Apple and Google in the phone's own sheet, or a code).
+ */
+function PodcastsOnAccount() {
+  const t = useT()
+  const { signedIn } = useSignedIn()
+  const tooMany = usePodcastSyncStatus((st) => st.tooManyShows)
+  const [signingIn, setSigningIn] = useState(false)
+  if (signedIn) {
+    return (
+      <Row>
+        <Label text={t('podcasts.sync_title')} hint={t('podcasts.sync_signed_in')} />
+        {tooMany && <p className="mt-2 text-[12.5px] leading-relaxed text-amber-700 dark:text-amber-400">{t('podcasts.sync_too_many')}</p>}
+      </Row>
+    )
+  }
+  return (
+    <Row>
+      <Label text={t('podcasts.sync_title')} hint={t('podcasts.sync_signed_out')} />
+      <button
+        type="button"
+        onClick={() => setSigningIn(true)}
+        className="mt-2.5 text-[13px] font-semibold text-orange-700 hover:underline dark:text-orange-400"
+      >
+        {t('podcasts.sync_sign_in')}
+      </button>
+      <SignInDialog open={signingIn} onClose={() => setSigningIn(false)} />
+    </Row>
   )
 }
 

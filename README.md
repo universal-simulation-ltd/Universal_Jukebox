@@ -21,9 +21,12 @@ reach music that is anywhere else.
 >
 > **Nothing in Jukebox needs a sign-in, on any device** — website, desktop or
 > phone. A UNI·SIM sign-in you already have is recognised (the website and the
-> phone app then say "James’ Jukebox"), but Jukebox itself never asks you to
-> sign in, the Windows app has no sign-in at all, and Jukebox stores nothing on
-> the account. What you made in the app (shelves, requests,
+> phone app then say "James’ Jukebox", and Tune this app's settings follow the
+> account), the Windows app has no sign-in at all, and the music never goes
+> near the account. The one place Jukebox offers a sign-in is the phone app's
+> **Tune this app ▸ Podcasts** (2026-12-10): signed in, the podcast library
+> follows you to your other phones and tablets ([Podcasts on the
+> account](#podcasts-on-the-account)). What you made in the app (shelves, requests,
 > settings, lyrics you added) is kept by **Save a backup file** and **Restore
 > from a file** under Tune this app ▸ Backup, and the file goes wherever you
 > put it. The app sends no open count. Its one usage event is a single
@@ -516,8 +519,8 @@ npm run build
 
 The iPhone, iPad and Android apps have screens of their own, in `src/native/`:
 a tab bar (Artists, Albums, Tracks, Shelves, Tune), what's playing docked above
-it, and the record full screen. There is no navbar, suite switcher or sign-in
-in the phone apps, and the iPhone app never looks lyrics up online
+it, and the record full screen. There is no navbar or suite switcher in the
+phone apps, and the only sign-in is the optional one in Tune ▸ Podcasts, and the iPhone app never looks lyrics up online
 (`barsOnlineLyrics` in `lib/nativeFile.ts` says why). Now Playing, the shelves
 and Tune this app are the website's own components inside the phone's shell.
 The website and the Windows app never load that folder.
@@ -1140,8 +1143,9 @@ global rule). `stores/settingsStore.ts` keeps the settings in the SDK's
 `createSyncedSettings` store, under the same `unisim-jukebox-settings` key and
 shape, and the SDK carries them to the account's `tune-app:jukebox` row: newest
 change wins, a device that never changed anything says nothing, signed out it
-stays on the device. Jukebox has no Sign in of its own, so this happens only
-where a sign-in is already recognised (the website's shared cookie). What stays
+stays on the device. It happens wherever a sign-in is recognised (the
+website's shared cookie, the phone's shared suite session, or the phone app's
+own sign-in in Tune ▸ Podcasts). What stays
 on each device is `DEVICE_ONLY` in that file: the opening tab (the phone and the
 website default differently), the typed owner name, the volume boost and
 Quiet/Loud, keep awake, song notifications (this device's permission), the
@@ -1186,6 +1190,45 @@ hand per section but built from the store with the same labels and formatters
 the controls display, so it cannot say one thing while the slider says another.
 A new setting that matters at a glance belongs in its section's summary too.
 The folds deliberately do **not** remember which were open.
+
+### Podcasts on the account
+
+The Podcasts tab is the phone app's (2026-12-05). Since 2026-12-10 (James: "we
+can add sign in for this once built"), signed in, its library follows the
+account; signed out it stays on the phone, as before. **Downloads never go**:
+the files, and which episodes have one, belong to each device.
+
+Tune this app ▸ Podcasts says which it is. Signed out, it has a **Sign in**
+button that opens the SDK's own sign-in (a code by email, or Apple / Google in
+the phone's own sheet); that is the only sign-in Jukebox offers anywhere, and
+it is never pushed. Because that sign-in makes an account for a new address,
+Tune ▸ Your Universal ID has **Delete account** on the phone (App Review
+5.1.1(v), the SDK's dialog).
+
+Where it lives: three rows of `user_app_prefs` (no migration; `app` is free
+text), each under the table's 8 KB limit and each its own set:
+
+| Row | Holds | Meets another device |
+|---|---|---|
+| `jukebox-podcasts:follows` | the shows followed: feed address, when followed, how far its "new" count was seen, pinned, title (cut to 80) | newest set wins, as a whole, so an unfollow travels. Past what fits (about 70 shows with titles, 100 without) it is not sent, and Tune says so |
+| `jukebox-podcasts:places` | where you are in each episode, and played: the 150 most recently changed | merged episode by episode, the newer change winning, so two devices never undo each other's listening. "Unplayed" is a place of 0 with a time, not a deletion, so it travels too |
+| `jukebox-podcasts:up-next` | the episode on and Up Next (the first 20, fewer if the addresses are long) | newest set wins; a phone with an episode loaded in its player keeps that one and takes only Up Next |
+
+The suite's rules otherwise (the SDK's `tuneSyncCore.ts`): each change is
+stamped on the device that made it; a device that never changed anything takes
+the account's and writes nothing; a change made signed out is a guest's, and
+on sign-in it is **merged** with what the account holds, so signing in never
+loses a show from either side. A library from before this existed counts as a
+guest's. Another account's stamp on a shared phone says nothing.
+
+The rules are pure and tested in `src/lib/podcasts/sync.ts` /
+`sync.test.ts` (including two devices against one pretend account);
+`accountSync.ts` does the network and the timing (follows and Up Next go up
+1.5 s after a change, places at most every 30 s while an episode plays and at
+once when the app goes away; the rows are read when an account arrives and
+when the app comes back, at most every 30 s). `npm run test:podcast-sync`
+runs it in two browsers against a mocked account. The store privacy answers
+changed with it: `store-assets/privacy-answers.md`.
 
 ### Notify me of each new song
 

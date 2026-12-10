@@ -32,6 +32,7 @@ const settings: Draft['settings'] = {
   'whose_jukebox_hint': 'O seu nome aparece no topo da app. Deixe vazio para Universal Jukebox. Fica neste dispositivo.',
   'whose_jukebox_placeholder': 'O seu nome',
   'sign_out': 'Terminar sessão',
+  'delete_account': 'Eliminar conta',
   'hide_most_played': 'Ocultar a prateleira Mais tocadas',
   'hide_most_played_hint': 'Assinale para tirar a prateleira no topo de Prateleiras que se enche sozinha com as músicas que mais ouve. As reproduções são contadas só neste dispositivo.',
   'plays_counted_one': 'Reproduções contadas de {count} música',

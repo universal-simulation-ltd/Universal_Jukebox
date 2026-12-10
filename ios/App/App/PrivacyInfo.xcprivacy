@@ -53,6 +53,21 @@
   LRCLIB lookup exists on the web, desktop and Android only (Android answers
   for it in store-assets/data-safety.json).
 
+  Updated 2026-12-10: the Podcasts tab's library follows the account, and
+  Tune this app ▸ Podcasts can sign someone in (the SDK's SignInDialog: a
+  code by email, or Apple / Google; it can create an account, so Tune ▸ Your
+  Universal ID has Delete account). Signed in:
+
+  - Other User Content, linked, App Functionality: the podcast library
+    (src/lib/podcasts/sync.ts), three `user_app_prefs` rows: the shows
+    followed (feed address, title, when followed, pinned), where the person
+    is in each episode and which are played (the 150 most recent), and the
+    episode on with Up Next (episode and audio addresses, titles). No
+    download, no device, nothing about the music.
+
+  Name, Email Address and User ID above now also come from a sign-in made in
+  Jukebox itself, not only from another suite app's.
+
   Nothing is used for tracking, and there are no third-party analytics or
   advertising SDKs.
 
@@ -94,7 +109,7 @@
 			</array>
 		</dict>
 	</array>
-	<!-- Only with a suite session another app made on the phone. -->
+	<!-- Only when signed in: a suite session another app made, or a sign-in in Tune ▸ Podcasts. -->
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
 		<dict>
@@ -108,7 +123,20 @@
 			<key>NSPrivacyCollectedDataTypePurposes</key>
 			<array>
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+				<dict>
+			<!-- The podcast library on the account (src/lib/podcasts/sync.ts). -->
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
 			</array>
+		</dict>
+	</array>
 		</dict>
 		<dict>
 			<!-- Shown in Tune ▸ Your Universal ID. -->
