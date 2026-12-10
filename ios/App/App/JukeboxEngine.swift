@@ -603,6 +603,8 @@ final class JukeboxEngine: NSObject {
     /// Siri's "play music" asks before deciding (`src/siri/planner.ts`).
     var hasSong: Bool { decks[active].entry != nil }
     var playingNow: Bool { isPlaying }
+    /// Sound coming out: the music, or a podcast episode (the watch's question).
+    var soundingNow: Bool { isPlaying || (podcastMode && podcast.wants && podcast.entry != nil) }
 
     /// A NEW queue, started with the page away — "Hey Siri, shuffle songs in
     /// Jukebox" on a locked phone (`SiriPlayer` in `SiriIntents.swift`).
@@ -1445,8 +1447,8 @@ final class JukeboxEngine: NSObject {
         }
         // A music player's side buttons are the tracks, not ±10 s. A podcast's
         // are back 15 s and on 30 s (`setPodcastCommands`).
-        centre.skipForwardCommand.preferredIntervals = [30]
-        centre.skipBackwardCommand.preferredIntervals = [15]
+        centre.skipForwardCommand.preferredIntervals = [NSNumber(value: Self.podcastForwardSec)]
+        centre.skipBackwardCommand.preferredIntervals = [NSNumber(value: Self.podcastBackSec)]
         centre.skipForwardCommand.addTarget { [weak self] _ in self?.command("skipforward", position: nil) ?? .commandFailed }
         centre.skipBackwardCommand.addTarget { [weak self] _ in self?.command("skipbackward", position: nil) ?? .commandFailed }
         centre.skipForwardCommand.isEnabled = false
@@ -1528,8 +1530,10 @@ final class JukeboxEngine: NSObject {
     }
 
     /// The song on the deck, for the watch (`WatchNowPlaying`). The plain
-    /// artist, never the lock screen's lyric line in its place.
+    /// artist, never the lock screen's lyric line in its place. While a
+    /// podcast has the lock screen, its episode instead (`watchPodcast`).
     func watchNowPlaying() -> WatchNowPlaying {
+        if podcastMode, let np = watchPodcast() { return np }
         guard enabled, let e = decks[active].entry else { return .nothing }
         return WatchNowPlaying(has: true, title: e.title, artist: e.artist, album: e.album, albumId: e.albumId,
                                playing: isPlaying, elapsed: position, duration: duration,
@@ -1540,6 +1544,7 @@ final class JukeboxEngine: NSObject {
     /// album's — what the watch shows when the library sent it has no cover
     /// of its own for the album (past the cover cap, say).
     func watchArtwork(side: CGFloat) -> UIImage? {
+        if podcastMode, podcast.entry != nil { return watchPodcastArtwork(side: side) }
         guard let e = decks[active].entry, artworkAlbum == e.albumId else { return nil }
         return artwork?.image(at: CGSize(width: side, height: side))
     }
@@ -1959,6 +1964,28 @@ final class PodcastDeck {
 }
 
 extension JukeboxEngine {
+    /// A podcast's skip buttons, seconds: the lock screen's, the watch's and
+    /// the page's (`src/lib/podcasts/player.ts`) are the same two.
+    static let podcastBackSec: Double = 15
+    static let podcastForwardSec: Double = 30
+
+    /// The episode on, for the Apple Watch (`WatchNowPlaying`'s podcast shape).
+    func watchPodcast() -> WatchNowPlaying? {
+        let p = podcast
+        guard let e = p.entry else { return nil }
+        return WatchNowPlaying(has: true, title: e.title, artist: e.show, album: "", albumId: "podcast:\(e.id)",
+                               playing: p.wants, elapsed: podcastPosition, duration: podcastDuration,
+                               at: Date().timeIntervalSince1970, kind: WatchNowPlaying.podcastKind,
+                               rate: Double(p.rate), back: Self.podcastBackSec, forward: Self.podcastForwardSec)
+    }
+
+    /// The episode's picture, once fetched (the lock screen's).
+    func watchPodcastArtwork(side: CGFloat) -> UIImage? {
+        let p = podcast
+        guard let e = p.entry, p.artworkFor == e.artwork else { return nil }
+        return p.artwork?.image(at: CGSize(width: side, height: side))
+    }
+
     private var podcastPosition: Double {
         let at = podcast.player.currentTime().seconds
         return at.isFinite ? max(0, at) : 0
@@ -2000,6 +2027,7 @@ extension JukeboxEngine {
         podcastMode = false
         setPodcastCommands(false)
         WidgetShare.restoreMusic()
+        WatchBridge.shared.engineChanged()
         emitPodcast(force: true)
     }
 
@@ -2302,8 +2330,8 @@ extension JukeboxEngine {
         case "play": podcastPlay()
         case "pause": podcastPause()
         case "toggle": if podcast.wants { podcastPause() } else { podcastPlay() }
-        case "skipforward", "nexttrack": podcastSkip(30)
-        case "skipbackward", "previoustrack": podcastSkip(-15)
+        case "skipforward", "nexttrack": podcastSkip(Self.podcastForwardSec)
+        case "skipbackward", "previoustrack": podcastSkip(-Self.podcastBackSec)
         case "seekto": if let p = position { podcastSeek(p) }
         default: return .commandFailed
         }
@@ -2321,6 +2349,8 @@ extension JukeboxEngine {
     func publishPodcastNowPlaying() {
         let centre = MPNowPlayingInfoCenter.default()
         let p = podcast
+        // The Apple Watch follows the lock screen for podcasts too (2026-12-10).
+        WatchBridge.shared.engineChanged()
         guard let e = p.entry else {
             centre.nowPlayingInfo = nil
             centre.playbackState = .stopped

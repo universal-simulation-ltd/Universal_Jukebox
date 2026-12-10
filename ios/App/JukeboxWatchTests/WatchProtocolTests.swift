@@ -92,6 +92,30 @@ final class WatchProtocolTests: XCTestCase {
         XCTAssertNil(WatchNowPlaying(data: Data("nope".utf8)))
     }
 
+    func testAPodcastEpisodeMovesAtItsSpeedAndCarriesItsSkips() {
+        let start = Date(timeIntervalSince1970: 3_000)
+        let np = WatchNowPlaying(has: true, title: "Episode 12", artist: "A Show", album: "", albumId: "podcast:e12",
+                                 playing: true, elapsed: 100, duration: 3_600, at: 3_000,
+                                 kind: WatchNowPlaying.podcastKind, rate: 1.5, back: 15, forward: 30)
+        XCTAssertTrue(np.isPodcast)
+        XCTAssertEqual(np.position(at: start.addingTimeInterval(10)), 115, accuracy: 0.001)
+        let back = WatchNowPlaying(data: np.data)
+        XCTAssertEqual(back, np)
+        XCTAssertEqual(back?.forward, 30)
+        var song = np
+        song.kind = nil
+        XCTAssertFalse(np.sameAs(song, now: start))
+    }
+
+    func testReadsNowPlayingFromAPhoneThatSendsNoPodcastFields() throws {
+        // A phone a version behind: the song's nine fields and nothing else.
+        let json = #"{"has":true,"title":"T","artist":"A","album":"L","albumId":"x","playing":false,"elapsed":4,"duration":200,"at":1}"#
+        let np = try XCTUnwrap(WatchNowPlaying(data: Data(json.utf8)))
+        XCTAssertFalse(np.isPodcast)
+        XCTAssertNil(np.rate)
+        XCTAssertEqual(np.position(at: Date()), 4, accuracy: 0.001)
+    }
+
     func testTrimsAPackageToFitAReplyKeepingTheWholeLibrary() throws {
         let library = try fixture()
         let big = String(repeating: "A", count: 3_000)

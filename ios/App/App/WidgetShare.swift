@@ -38,6 +38,11 @@ enum WidgetShare {
     /// its arm across it while the song plays and lifts it off when paused.
     static func save(title: String, artist: String, album: String, still: UIImage, tonearm: Bool) {
         lastMusic = (title, artist, album, still, tonearm)
+        // ⚠️ A podcast on the lock screen keeps the widget too (2026-12-10:
+        // the widget went back to the song while an episode played). The page
+        // draws a song's picture whenever it loads or redraws one, playing or
+        // not, so the song is only remembered here, for `restoreMusic`.
+        if JukeboxEngine.shared.podcastMode { return }
         write(title: title, artist: artist, album: album, still: still, tonearm: tonearm, podcast: false)
     }
 

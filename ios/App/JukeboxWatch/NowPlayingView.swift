@@ -22,7 +22,10 @@ struct NowPlayingView: View {
                         .font(.headline)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
-                    if np.has {
+                    if np.has && np.isPodcast {
+                        // The show; an episode has no album.
+                        Text(np.artist).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                    } else if np.has {
                         Text(Names.artist(np.artist)).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                         if !np.album.isEmpty {
                             Text(Names.album(np.album)).font(.caption2).foregroundStyle(.tertiary).lineLimit(1)
@@ -36,11 +39,20 @@ struct NowPlayingView: View {
             Progress(np: np)
 
             HStack {
-                Button { link.transport("previoustrack") } label: {
-                    Image(systemName: "backward.fill").font(.title3)
+                if np.isPodcast {
+                    // A podcast's buttons, as its lock screen has them: back 15 s.
+                    let back = Int(np.back ?? 15)
+                    Button { link.transport("skipbackward") } label: {
+                        Image(systemName: Self.skipSymbol("gobackward", back)).font(.title3)
+                    }
+                    .accessibilityLabel(Text("Back \(back) seconds"))
+                } else {
+                    Button { link.transport("previoustrack") } label: {
+                        Image(systemName: "backward.fill").font(.title3)
+                    }
+                    .accessibilityLabel(Text("Previous"))
+                    .disabled(!np.has)
                 }
-                .accessibilityLabel(Text("Previous"))
-                .disabled(!np.has)
 
                 Button { link.playPause() } label: {
                     Image(systemName: np.has && np.playing ? "pause.fill" : "play.fill")
@@ -51,11 +63,20 @@ struct NowPlayingView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(np.has && np.playing ? Text("Pause") : Text("Play"))
 
-                Button { link.transport("nexttrack") } label: {
-                    Image(systemName: "forward.fill").font(.title3)
+                if np.isPodcast {
+                    // ... and on 30 s.
+                    let forward = Int(np.forward ?? 30)
+                    Button { link.transport("skipforward") } label: {
+                        Image(systemName: Self.skipSymbol("goforward", forward)).font(.title3)
+                    }
+                    .accessibilityLabel(Text("Forward \(forward) seconds"))
+                } else {
+                    Button { link.transport("nexttrack") } label: {
+                        Image(systemName: "forward.fill").font(.title3)
+                    }
+                    .accessibilityLabel(Text("Next"))
+                    .disabled(!np.has)
                 }
-                .accessibilityLabel(Text("Next"))
-                .disabled(!np.has)
             }
             .buttonStyle(.borderless)
             .frame(maxWidth: .infinity)
@@ -68,6 +89,11 @@ struct NowPlayingView: View {
         }
         .containerBackground(Color.jukeboxAccent.gradient.opacity(0.45), for: .navigation)
         .overlay(alignment: .bottom) { NoticeView() }
+    }
+
+    /// SF Symbols draws the seconds on the arrow for these amounts only.
+    static func skipSymbol(_ base: String, _ seconds: Int) -> String {
+        [5, 10, 15, 30, 45, 60, 75, 90].contains(seconds) ? "\(base).\(seconds)" : base
     }
 }
 

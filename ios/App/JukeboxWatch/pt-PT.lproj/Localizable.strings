@@ -23,3 +23,6 @@
 "Unknown artist" = "Artista desconhecido";
 "Unknown album" = "Álbum desconhecido";
 "%@ of %@" = "%1$@ de %2$@";
+/* A podcast's skip buttons (seconds). */
+"Back %lld seconds" = "Recuar %lld segundos";
+"Forward %lld seconds" = "Avançar %lld segundos";

@@ -100,6 +100,13 @@ final class PhoneLink: NSObject, ObservableObject {
                 np.elapsed = 0
                 np.at = now.timeIntervalSince1970
             }
+        case "skipbackward", "skipforward":
+            // A podcast's skip: the place moves at once.
+            let by = action == "skipforward" ? (np.forward ?? 30) : -(np.back ?? 15)
+            var to = max(0, np.position(at: now) + by)
+            if np.duration > 0 { to = min(to, np.duration) }
+            np.elapsed = to
+            np.at = now.timeIntervalSince1970
         default:
             break
         }

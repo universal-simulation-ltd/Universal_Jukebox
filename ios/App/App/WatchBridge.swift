@@ -15,7 +15,8 @@ import WatchConnectivity
 ///     (`WatchPlugin.setLibrary`), kept on disk and handed to the watch as one
 ///     file whenever it changes;
 ///   - NOW PLAYING comes from the native engine, which is what is playing
-///     (`JukeboxEngine.watchNowPlaying`), as the application context;
+///     (`JukeboxEngine.watchNowPlaying`), as the application context: the
+///     song, or the podcast episode while a podcast has the lock screen;
 ///   - TRANSPORT (play, pause, next, previous) is a lock-screen press
 ///     (`JukeboxEngine.remote`): the page's handlers while the app is on
 ///     screen, the engine's own while it is not;
@@ -189,7 +190,7 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         case WatchMessage.transport:
             let action = message[WatchMessage.action] as? String ?? ""
             CommandLog.note("watch: \(action) app=\(UIApplication.shared.applicationState.rawValue)")
-            let starts = action == "play" || (action == "toggle" && !JukeboxEngine.shared.playingNow)
+            let starts = action == "play" || (action == "toggle" && !JukeboxEngine.shared.soundingNow)
             if starts && UIApplication.shared.applicationState != .active && !Self.canStartSound() {
                 reply([WatchMessage.result: WatchResult.needsPhone.rawValue])
                 return
@@ -232,7 +233,7 @@ final class WatchBridge: NSObject, WCSessionDelegate {
     /// Whether sound may start from here — see "WHAT THE BACKGROUND CANNOT DO".
     /// Taking the session is what starting would do anyway.
     private static func canStartSound() -> Bool {
-        if JukeboxEngine.shared.playingNow { return true }
+        if JukeboxEngine.shared.soundingNow { return true }
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(.playback, mode: .default, options: [])

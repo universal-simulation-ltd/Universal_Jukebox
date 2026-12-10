@@ -25,7 +25,8 @@ enum WatchMessage {
     /// Watch → phone: "here I am, with library `rev`". Answered with now playing.
     static let hello = "hello"
     /// Watch → phone: a transport button — `action` is the lock screen's own
-    /// command name (`play`, `pause`, `toggle`, `nexttrack`, `previoustrack`).
+    /// command name (`play`, `pause`, `toggle`, `nexttrack`, `previoustrack`,
+    /// and for a podcast `skipforward`, `skipbackward`).
     static let transport = "transport"
     /// Watch → phone: play an album, artist, shelf or shortcut (`WatchPick`).
     static let play = "play"
@@ -181,6 +182,14 @@ enum WatchRequest {
 
 /// The song on the phone, as the watch shows it. `elapsed` was true at `at`
 /// (seconds since 1970); the watch moves it on itself while `playing`.
+///
+/// A PODCAST EPISODE rides in the same shape (James, 2026-12-10: the watch
+/// showed the music while a podcast played): `kind` is `podcast`, `title` the
+/// episode, `artist` its show, `album` empty, `albumId` `podcast:<episode id>`
+/// (no cover of the library's matches it, so the watch shows the picture the
+/// phone sends), `rate` the speed it plays at, and `back` / `forward` the skip
+/// buttons' seconds. The four are optional, so a watch or phone a version
+/// apart still reads the other: an older watch shows the episode as a song.
 struct WatchNowPlaying: Codable, Equatable {
     var has: Bool
     var title: String
@@ -191,13 +200,25 @@ struct WatchNowPlaying: Codable, Equatable {
     var elapsed: Double
     var duration: Double
     var at: Double
+    /// `podcast` for a podcast episode; nil for music.
+    var kind: String?
+    /// The speed the episode plays at (1.5 = 1.5×); nil = 1.
+    var rate: Double?
+    /// A podcast's skip buttons: seconds back, seconds on.
+    var back: Double?
+    var forward: Double?
+
+    static let podcastKind = "podcast"
 
     static let nothing = WatchNowPlaying(has: false, title: "", artist: "", album: "", albumId: "",
                                          playing: false, elapsed: 0, duration: 0, at: 0)
 
+    var isPodcast: Bool { kind == Self.podcastKind }
+
     func position(at now: Date) -> Double {
         guard playing else { return elapsed }
-        let moved = elapsed + max(0, now.timeIntervalSince1970 - at)
+        let speed = rate.map { $0 > 0 ? $0 : 1 } ?? 1
+        let moved = elapsed + max(0, now.timeIntervalSince1970 - at) * speed
         return duration > 0 ? min(duration, moved) : moved
     }
 
@@ -206,13 +227,15 @@ struct WatchNowPlaying: Codable, Equatable {
     func sameAs(_ other: WatchNowPlaying, now: Date = Date()) -> Bool {
         has == other.has && title == other.title && artist == other.artist && albumId == other.albumId
             && playing == other.playing && abs(duration - other.duration) < 1
+            && kind == other.kind && rate == other.rate
             && abs(position(at: now) - other.position(at: now)) < 2
     }
 
     var data: Data? { try? JSONEncoder().encode(self) }
 
     init(has: Bool, title: String, artist: String, album: String, albumId: String,
-         playing: Bool, elapsed: Double, duration: Double, at: Double) {
+         playing: Bool, elapsed: Double, duration: Double, at: Double,
+         kind: String? = nil, rate: Double? = nil, back: Double? = nil, forward: Double? = nil) {
         self.has = has
         self.title = title
         self.artist = artist
@@ -222,6 +245,10 @@ struct WatchNowPlaying: Codable, Equatable {
         self.elapsed = elapsed
         self.duration = duration
         self.at = at
+        self.kind = kind
+        self.rate = rate
+        self.back = back
+        self.forward = forward
     }
 
     init?(data: Data?) {
