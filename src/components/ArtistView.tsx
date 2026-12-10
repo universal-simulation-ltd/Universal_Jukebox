@@ -16,7 +16,7 @@ import { compareBase } from '../lib/collate'
 import { useWorldFacts, WorldLine } from './WorldFacts'
 import { useHitsStore } from '../stores/hitsStore'
 import { biggestSongs } from '../lib/hitsView'
-import { removeManyFromJukebox, removeSongsFromJukebox, selectSeveral } from '../lib/selectSeveral'
+import { removeManyFromJukebox, removeSongsFromJukebox, useTicking } from '../lib/selectSeveral'
 
 // One artist: every album of theirs, and every song on them to play or shuffle
 // (James, 2026-09-10: "Once inside the album though we could add a button to go
@@ -69,7 +69,7 @@ export default function ArtistView({ name, songs = false }: { name: string; song
   // the songs on "All songs by …", or the records on their albums page. Not
   // the biggest songs above, which are some of the same songs again. The
   // website only; the phone screens have their own pages.
-  const ticking = selectSeveral()
+  const ticking = useTicking()
   const sel = useSelection(ticking ? (songs ? tracks.map((track) => track.id) : albums.map((album) => album.id)) : [])
 
   if (albums.length === 0) {

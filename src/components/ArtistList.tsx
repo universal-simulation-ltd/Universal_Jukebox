@@ -20,7 +20,7 @@ import { useSettingsStore } from '../stores/settingsStore'
 import { useLibraryStore } from '../stores/libraryStore'
 import type { Album } from '../lib/types'
 import { compareName } from '../lib/collate'
-import { removeManyFromJukebox, selectSeveral } from '../lib/selectSeveral'
+import { removeManyFromJukebox, useTicking } from '../lib/selectSeveral'
 
 // Artists, each with their records under them.
 //
@@ -123,7 +123,7 @@ export default function ArtistList({ query, order, genre: inGenre, hold }: {
   // other people's records go too. The files stay put. The grid on the
   // website only: not the record shelf, and not the phone screens. A tick box
   // is on each artist's card, never on the records an opened card shows.
-  const ticking = selectSeveral() && columns !== 'jukebox'
+  const ticking = useTicking() && columns !== 'jukebox'
   const sel = useSelection(ticking ? (genre ? genre.groups.flatMap((g) => g.items) : artists).map((a) => a.name) : [])
   const tick = (name: string) =>
     ticking && (

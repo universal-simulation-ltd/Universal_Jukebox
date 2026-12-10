@@ -19,7 +19,7 @@ import type { Album } from '../lib/types'
 import { compareName, compareNameNumeric } from '../lib/collate'
 import { shownName } from '../lib/format'
 import { useT } from '../i18n'
-import { removeManyFromJukebox, selectSeveral } from '../lib/selectSeveral'
+import { removeManyFromJukebox, selectSeveral, useTicking } from '../lib/selectSeveral'
 
 // The front door once there is a library: a grid of covers.
 //
@@ -87,7 +87,8 @@ export default function AlbumGrid({ query, order, genre: inGenre, hold }: AlbumG
   // Select several, then remove them from Jukebox (`lib/selectSeveral.ts`):
   // the grid on the website. Not on the shelf, and not in the phone screens.
   const web = selectSeveral()
-  const ticking = web && columns !== 'jukebox'
+  const tickBoxes = useTicking()
+  const ticking = web && tickBoxes && columns !== 'jukebox'
   const sel = useSelection(ticking ? (genre ? genre.groups.flatMap((g) => g.items) : shown).map((a) => a.id) : [])
   const bar = ticking && (
     <RemoveBar sel={sel} what="albums" onRemove={(ids) => removeManyFromJukebox('albums', ids)} className="mb-3" />

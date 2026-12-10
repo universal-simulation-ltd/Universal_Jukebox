@@ -15,7 +15,7 @@ import { matchTracks } from '../lib/search'
 import { sortAlbumTracks, useLibraryStore } from '../stores/libraryStore'
 import { currentTrack, showTheDeck, usePlayerStore } from '../stores/playerStore'
 import { useWorldFacts, WorldLine } from './WorldFacts'
-import { removeSongsFromJukebox, selectSeveral } from '../lib/selectSeveral'
+import { removeSongsFromJukebox, useTicking } from '../lib/selectSeveral'
 
 // One album: the cover big, the tracks in running order, and the two buttons
 // that matter.
@@ -68,7 +68,7 @@ export default function AlbumView({ albumId }: { albumId: string }) {
   // Select several of its songs, then remove them from Jukebox
   // (`lib/selectSeveral.ts`): the rows on screen, so under a search only what
   // it found. The website only; the phone screens have their own list.
-  const ticking = selectSeveral()
+  const ticking = useTicking()
   const sel = useSelection(ticking ? shown.map((track) => track.id) : [])
 
   if (!album) {

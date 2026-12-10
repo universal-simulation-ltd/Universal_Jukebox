@@ -24,6 +24,7 @@ import Landing from './components/Landing'
 import NowPlaying from './components/NowPlaying'
 import PhoneSearch, { type PhoneSearchHandle } from './components/PhoneSearch'
 import { selectAllIn } from './lib/selectAll'
+import { setListOptionsOpen, useListOptionsOpen } from './lib/selectSeveral'
 import { BedsideHost } from './components/Bedside'
 import PlayerBar from './components/PlayerBar'
 import ScrollTopButton from './components/ScrollTopButton'
@@ -287,7 +288,9 @@ function WebApp() {
   })
   const allColumns = useSettingsStore((s) => s.libraryColumns)
   /** The row of list options, behind the icon after the tabs. */
-  const [optionsOpen, setOptionsOpen] = useState(false)
+  // In a store, not here: the lists' tick boxes follow it (`lib/selectSeveral.ts`).
+  const optionsOpen = useListOptionsOpen()
+  const setOptionsOpen = setListOptionsOpen
   /** The tabs row, which scrolls sideways on a phone. */
   const tabsNav = useRef<HTMLElement>(null)
   /** The last tap on a tab — a second on the same one soon after is a double tap. */

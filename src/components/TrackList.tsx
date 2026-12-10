@@ -21,7 +21,9 @@ import { useT } from '../i18n'
 import LyricsMark from './LyricsMark'
 import { useLyricsCheck } from '../lib/lyricMarks'
 import { useSongFacts } from './WorldFacts'
-import { removeSongsFromJukebox, selectSeveral } from '../lib/selectSeveral'
+import { removeSongsFromJukebox, selectSeveral, useTicking } from '../lib/selectSeveral'
+import Cover from './Cover'
+import type { Album } from '../lib/types'
 
 // Every track, in one list.
 //
@@ -140,7 +142,14 @@ export default function TrackList({ query, order, genre: inGenre }: { query: str
   // Select several, then remove them from Jukebox (`lib/selectSeveral.ts`):
   // the plain list on the website, the songs it is showing. Not on the record
   // shelf, and not in the phone screens.
-  const ticking = selectSeveral() && !onShelf
+  const ticking = useTicking() && !onShelf
+  // Where the box was, while the list options are closed: the song's album
+  // cover (James, 2026-12-10: "in songs view, in place of the select box should
+  // be the album cover where that song comes from"). The website and the
+  // desktop app; the phone screens have their own song list.
+  const albums = useLibraryStore((s) => s.albums)
+  const albumOf = useMemo(() => new Map(albums.map((album) => [album.id, album])), [albums])
+  const covers = selectSeveral() && !onShelf
   const rowSongs = ticking ? (genreShown ? genreShown.flatMap((g) => g.items) : shown) : []
   const sel = useSelection(rowSongs.map((track) => track.id))
   const hidden = genre
@@ -201,6 +210,7 @@ export default function TrackList({ query, order, genre: inGenre }: { query: str
               track={track}
               onPlay={() => playTracks(matched, matched.indexOf(track))}
               ticked={ticking ? { on: sel.has(track.id), toggle: () => sel.toggle(track.id) } : undefined}
+              cover={covers ? albumOf.get(track.albumId) ?? null : undefined}
             />
           )
         })}
@@ -232,12 +242,14 @@ export default function TrackList({ query, order, genre: inGenre }: { query: str
  * Shared by the Tracks tab and an artist's "All songs" page (`ArtistView`), so
  * the two lists are the same list.
  */
-export function SongRow({ track, onPlay, subtitle, ticked }: {
+export function SongRow({ track, onPlay, subtitle, ticked, cover }: {
   track: Track
   onPlay: () => void
   subtitle?: string
   /** Its tick box, where the list selects several (`lib/selectSeveral.ts`). */
   ticked?: { on: boolean; toggle(): void }
+  /** The Songs list: its album's cover, in the tick box's place while there is no box. Null: no album found. */
+  cover?: Album | null
 }) {
   const t = useT()
   const hasLyrics = useLyricsCheck()(track)
@@ -250,7 +262,19 @@ export function SongRow({ track, onPlay, subtitle, ticked }: {
   const isCurrent = here > 0
   return (
     <li className="flex items-center gap-2">
-      {ticked && <SelectCheckbox checked={ticked.on} onChange={ticked.toggle} label={t('library.select_item', { name: track.title })} />}
+      {ticked ? (
+        // In the cover's own square where there is one, so the titles stay
+        // put as the list options open and close.
+        cover !== undefined ? (
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center">
+            <SelectCheckbox checked={ticked.on} onChange={ticked.toggle} label={t('library.select_item', { name: track.title })} />
+          </span>
+        ) : (
+          <SelectCheckbox checked={ticked.on} onChange={ticked.toggle} label={t('library.select_item', { name: track.title })} />
+        )
+      ) : cover !== undefined ? (
+        <Cover album={cover ?? undefined} rounded={false} className="h-10 w-10 shrink-0 rounded-md" />
+      ) : null}
       <button
         type="button"
         onClick={onPlay}

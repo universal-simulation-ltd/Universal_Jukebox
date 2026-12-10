@@ -21,14 +21,40 @@
 // which.
 
 import { phoneConfirm } from '@unisim/sdk'
+import { create } from 'zustand'
 import { phoneScreens } from '../native/shell'
 import { removeFromJukebox } from './removeFromJukebox'
 import type { HiddenKind } from './hidden'
 import type { Track } from './types'
 
-/** Whether this screen shows the tick boxes — the website and the Windows app, never the phone screens. */
+/** Whether this screen can show the tick boxes — the website and the desktop app, never the phone screens. */
 export function selectSeveral(): boolean {
   return !phoneScreens()
+}
+
+// ⚠️ THE TICK BOXES SHOW ONLY WHILE THE LIST OPTIONS ARE OPEN (James,
+// 2026-12-10: "I don't like the select boxes on desktop, can we only show them
+// when the list options button is active"). The icon after the tabs (`App.tsx`)
+// opens and closes them, and this is where its state lives, so the album and
+// artist pages opened from a list follow it too. Closed, a list has nothing to
+// select and its selection goes; in the Songs list the album cover sits where
+// the box was (`TrackList` `SongRow`). The Jukebox tab has no list options, so
+// its shelves keep their boxes (`JukeboxShelves`).
+const useListOptions = create<{ open: boolean }>(() => ({ open: false }))
+
+/** Whether the list options are open: the icon after the tabs. */
+export function useListOptionsOpen(): boolean {
+  return useListOptions((s) => s.open)
+}
+
+export function setListOptionsOpen(open: boolean | ((was: boolean) => boolean)): void {
+  useListOptions.setState((s) => ({ open: typeof open === 'function' ? open(s.open) : open }))
+}
+
+/** Whether a list draws its tick boxes now: this screen can, and the list options are open. */
+export function useTicking(): boolean {
+  const open = useListOptionsOpen()
+  return selectSeveral() && open
 }
 
 /** Ask before Delete / Remove selected, in the list's own words. A removal can be undone, so its button is not red. */
