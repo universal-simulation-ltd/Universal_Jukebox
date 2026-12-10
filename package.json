@@ -33,6 +33,8 @@
     "cap:open:android": "npx cap open android",
     "electron": "electron .",
     "dist:win": "npm run build:desktop && electron-builder --win",
+    "build:mac-helper": "bash electron/music-library/build.sh",
+    "dist:mac": "npm run build:desktop && npm run build:mac-helper && electron-builder --mac --arm64 -c.mac.notarize=false",
     "test:tune-sync": "node e2e/tune-sync.e2e.mjs",
     "test:podcast-sync": "node e2e/podcast-sync.e2e.mjs"
   },
@@ -80,7 +82,9 @@
       "electron/**/*",
       "!node_modules/**/*",
       "node_modules/@unisim/sdk/package.json",
-      "node_modules/@unisim/sdk/electron/**/*"
+      "node_modules/@unisim/sdk/electron/**/*",
+      "!electron/music-library/**",
+      "!electron/**/*.test.mjs"
     ],
     "win": {
       "target": [
@@ -96,7 +100,28 @@
     },
     "mac": {
       "icon": "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png",
-      "category": "public.app-category.music"
+      "category": "public.app-category.music",
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extraResources": [
+        {
+          "from": "electron/music-library/build/JukeboxMusicLibrary",
+          "to": "JukeboxMusicLibrary"
+        }
+      ],
+      "extendInfo": {
+        "NSAppleMusicUsageDescription": "Universal Jukebox reads the songs in your Music app so it can play them. Nothing is changed or uploaded."
+      }
     }
   }
 }

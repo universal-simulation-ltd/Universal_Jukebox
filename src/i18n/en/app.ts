@@ -107,10 +107,13 @@ export default {
   'rescan_folder': 'Rescan my music folder', // menu row, when there is one
   'rescan_title': 'Picks up anything added or changed since the last scan', // hover
   'music_library_title': 'The songs synced to this iPhone from your computer, as they are in the Music app', // hover: the Music Library row
+  'music_library_title_mac': 'The songs in the Music app on this Mac, the same ones it syncs to your iPhone', // hover: the Music Library row, in the Mac app
   'refresh_library_phone': 'Refresh my phone’s Music Library', // menu row: re-read the music synced to this phone (Apple's Music app)
   'refresh_library_ipad': 'Refresh my iPad’s Music Library',
   'add_library_phone': 'Add my phone’s Music Library…',
   'add_library_ipad': 'Add my iPad’s Music Library…',
+  'refresh_library_mac': 'Refresh my Mac’s Music Library', // menu row, the Mac app: re-read the Music app on this Mac
+  'add_library_mac': 'Add my Mac’s Music Library…',
   'tune_menu': 'Tune this app…', // menu row: opens the settings (the suite's name for them)
   'advanced': 'Advanced', // menu row that opens a short submenu
   'about_jukebox': 'About Universal Jukebox', // menu row / phone Tune row
@@ -121,6 +124,7 @@ export default {
   'play_it': 'Play it', // button: play the song whose folder is back
   'dismiss': 'Dismiss', // button: hide the banner
   'missing_music_library': '“{title}” can’t be played. It’s no longer in the Music library on this iPhone, or it’s an Apple Music download — those are protected, and iOS doesn’t let other apps play them. Refreshing the Music library from the menu brings the list up to date.', // {title} is the song
+  'missing_music_library_mac': '“{title}” can’t be played. Its file is no longer on this Mac, or the Music app no longer lists it. Refreshing the Music library from the menu brings the list up to date.', // the Mac app: {title} is the song
   'missing_back': '{folder} is back, and “{title}” with it.', // {folder} is the folder's name, {title} the song
   'missing_reopen_browser': '“{title}” is in {folder}, and the browser needs your permission again before anything in that folder can play. Nothing was lost.',
   'missing_reopen_app': '“{title}” is in {folder}, and the app needs your permission again before anything in that folder can play. Nothing was lost.', // in the Windows app

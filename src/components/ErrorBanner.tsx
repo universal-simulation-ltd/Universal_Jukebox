@@ -6,6 +6,7 @@ import { usePlayerStore } from '../stores/playerStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import FolderAccessButton from './FolderAccessButton'
 import { isDesktopApp } from '../lib/host'
+import { musicLibraryOnMac } from '../lib/appleMusic'
 import { useT, type Translator } from '../i18n'
 
 // The one error slot at the top of every page — and, when a track would not
@@ -104,7 +105,7 @@ function explain(
   // Music download — DRM-protected, and iOS gives no third-party player a copy.
   if (root.source === 'music-library') {
     return {
-      text: t('app.missing_music_library', vars),
+      text: t(musicLibraryOnMac() ? 'app.missing_music_library_mac' : 'app.missing_music_library', vars),
       action: null,
     }
   }

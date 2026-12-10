@@ -8,7 +8,7 @@ import { exampleLyrics } from '../lib/exampleLibrary'
 import { useLibraryStore } from './libraryStore'
 import { settings } from './settingsStore'
 import { barsOnlineLyrics } from '../lib/nativeFile'
-import { hasMusicLibrary, isMusicLibraryTrack, musicLibraryLyrics } from '../lib/appleMusic'
+import { hasMusicLibrary, isMusicLibraryTrack, musicLibraryLyrics, musicLibraryOnMac, prepareSong } from '../lib/appleMusic'
 import { setHasLyrics } from '../lib/library'
 import { learnLyricsPresence, retryLyricsPresence, type PresenceHost } from '../lib/lyricsPresence'
 import type { Track } from '../lib/types'
@@ -225,7 +225,12 @@ async function songCarriesWords(track: Track): Promise<boolean | null> {
   if (isMusicLibraryTrack(library.roots, track)) {
     if (!hasMusicLibrary()) return null
     const raw = await musicLibraryLyrics(track, true)
-    return raw !== null && parseLyrics(raw) !== null
+    if (raw !== null && parseLyrics(raw) !== null) return true
+    // The Mac answers with a `.lrc` beside the song only; its own tags are
+    // read from the file, which on a Mac is the song itself, not a copy.
+    if (!musicLibraryOnMac()) return false
+    const file = await prepareSong(track).catch(() => null)
+    return file ? (await lyricsFromFile(file)) !== null : null
   }
   const file = library.fileFor(track)
   if (!file) return null

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { buttonClass } from '@unisim/sdk'
 import { hasOwnMusicFolder, isNativeShell, usesChosenFolder } from '../lib/nativeFile'
-import { hasMusicLibrary } from '../lib/appleMusic'
+import { hasMusicLibrary, musicLibraryOnMac } from '../lib/appleMusic'
 import { hasNativeImporter } from '../lib/nativeImport'
 import { useLibraryStore } from '../stores/libraryStore'
 import { keepsFolderWhenInstalled } from '../lib/persistence'
@@ -183,7 +183,19 @@ export default function Landing() {
   // `lib/appleMusic.ts`. On a computer the same library IS a folder, so it is
   // the folder picker with directions; on Android, and in a phone's browser,
   // there is no Apple library this app could reach, so it is not offered.
-  if (musicLibrary) {
+  // The Mac app reads the Music app itself (`electron/musicLibrary.cjs`), so on
+  // a Mac this is the same one button, worded for a Mac.
+  if (musicLibrary && musicLibraryOnMac()) {
+    apple = {
+      key: 'apple',
+      title: t('landing.apple_computer_title'),
+      sub: t('landing.apple_mac_sub'),
+      step: {
+        say: t('landing.apple_mac_say'),
+        action: { label: t('landing.use_music_library'), run: () => void importMusicLibrary() },
+      },
+    }
+  } else if (musicLibrary) {
     apple = {
       key: 'apple',
       title: t('landing.apple_ios_title'),

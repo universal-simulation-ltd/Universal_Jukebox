@@ -4,7 +4,7 @@ import { shownRootLabel, trackCountFor } from '../../lib/roots'
 import { useT } from '../../i18n'
 import { goHome, navigate } from '../../lib/route'
 import { hasOwnMusicFolder, isNativeShell, usesChosenFolder } from '../../lib/nativeFile'
-import { hasMusicLibrary } from '../../lib/appleMusic'
+import { hasMusicLibrary, musicLibraryOnMac } from '../../lib/appleMusic'
 import { hasNativeImporter } from '../../lib/nativeImport'
 import { useWhenPanelHides } from '../../lib/whenPanelHides'
 import { KnowledgeBaseDialog, useCloseAppMenu } from '@unisim/sdk'
@@ -229,13 +229,15 @@ export default function AppMenu() {
               {musicLibrary && (
                 <Row
                   onClick={() => void importMusicLibrary()}
-                  title={t('app.music_library_title')}
+                  title={t(musicLibraryOnMac() ? 'app.music_library_title_mac' : 'app.music_library_title')}
                 >
                   {/* Whose library, said (James, 2026-09-13: "Change it to
                       'Refresh my phone's Music Library'") — an iPad's on an iPad. */}
-                  {deviceWord() === 'iPad'
-                    ? t(hasMusicRoot ? 'app.refresh_library_ipad' : 'app.add_library_ipad')
-                    : t(hasMusicRoot ? 'app.refresh_library_phone' : 'app.add_library_phone')}
+                  {musicLibraryOnMac()
+                    ? t(hasMusicRoot ? 'app.refresh_library_mac' : 'app.add_library_mac')
+                    : deviceWord() === 'iPad'
+                      ? t(hasMusicRoot ? 'app.refresh_library_ipad' : 'app.add_library_ipad')
+                      : t(hasMusicRoot ? 'app.refresh_library_phone' : 'app.add_library_phone')}
                 </Row>
               )}
             </div>

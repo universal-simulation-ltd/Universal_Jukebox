@@ -44,6 +44,8 @@ const landing: Draft['landing'] = {
   'apple_ios_sub_ipad': 'Morceaux synchronisés sur cet iPad depuis un ordinateur',
   'apple_ios_say_phone': 'Les morceaux synchronisés sur ce téléphone, tels qu’ils apparaissent dans l’app Musique. Les téléchargements de l’abonnement Apple Music sont protégés, et iOS ne laisse pas les autres apps les lire.',
   'apple_ios_say_ipad': 'Les morceaux synchronisés sur cet iPad, tels qu’ils apparaissent dans l’app Musique. Les téléchargements de l’abonnement Apple Music sont protégés, et iOS ne laisse pas les autres apps les lire.',
+  'apple_mac_sub': 'L’app Musique de ce Mac',
+  'apple_mac_say': 'Les morceaux de l’app Musique de ce Mac, ceux-là mêmes qu’elle synchronise avec votre iPhone. Les téléchargements de l’abonnement Apple Music sont protégés, et macOS ne laisse pas les autres apps les lire.',
   'use_music_library': 'Utiliser ma bibliothèque musicale',
   'apple_computer_title': 'Dans ma bibliothèque Apple Music ou iTunes',
   'apple_computer_sub': 'L’app Musique ou iTunes de cet ordinateur',
@@ -124,6 +126,12 @@ const landing: Draft['landing'] = {
   'skip_protected_why': 'protégés, et iOS ne laisse pas les autres apps les lire. Les morceaux synchronisés depuis votre Mac ne sont pas concernés.',
   'skip_icloud_label': 'Morceaux uniquement sur iCloud',
   'skip_icloud_why': 'non téléchargés sur cet iPhone. Téléchargez-les dans l’app Musique, puis actualisez la bibliothèque musicale.',
+  'skip_protected_why_mac': 'protégés, et macOS ne laisse pas les autres apps les lire.',
+  'skip_icloud_why_mac': 'non téléchargés sur ce Mac. Téléchargez-les dans l’app Musique, puis actualisez la bibliothèque musicale.',
+  'skip_missing_label': 'Fichiers manquants',
+  'skip_missing_why': 'l’app Musique les répertorie encore, mais leur fichier n’est plus sur ce Mac (déplacé, ou dans la Corbeille).',
+  'skip_lossless_label': 'Morceaux en Apple Lossless',
+  'skip_lossless_why': 'Jukebox ne peut pas lire ce format sur un Mac. Leurs copies en AAC ou MP3 se lisent sans problème.',
 
   // Folder names the app gives itself
   'root_example_library': 'Bibliothèque d’exemple',
@@ -157,10 +165,13 @@ const landing: Draft['landing'] = {
   'error_music_library_read': 'Impossible de lire la bibliothèque musicale.',
   'error_music_library_restricted': 'L’accès à la bibliothèque musicale est restreint sur cet iPhone (Temps d’écran ou profil de l’appareil) : Universal Jukebox ne peut donc pas la lire.',
   'error_music_library_denied': 'Universal Jukebox n’est pas autorisé à lire votre bibliothèque musicale. Activez l’accès dans Réglages → Apps → Universal Jukebox → Médias et Apple Music, puis réessayez.',
+  'error_music_library_denied_mac': 'Universal Jukebox n’est pas autorisé à lire votre bibliothèque musicale. Activez l’accès dans Réglages Système → Confidentialité et sécurité → Médias et Apple Music, puis réessayez.',
   'music_library_empty': 'Il n’y a aucun morceau dans la bibliothèque musicale de cet iPhone. Synchronisez-les depuis votre Mac (Finder → votre iPhone → Musique), puis réessayez.',
+  'music_library_empty_mac': 'Il n’y a aucun morceau dans l’app Musique de ce Mac.',
   'music_library_unplayable_protected': 'Aucun des morceaux de votre bibliothèque musicale (total : {total}) ne peut être lu ici. Téléchargements Apple Music : {protected} — ils sont protégés et ne peuvent pas être lus par d’autres apps. Les morceaux synchronisés depuis votre Mac se lisent sans problème.',
   'music_library_unplayable_cloud': 'Aucun des morceaux de votre bibliothèque musicale (total : {total}) ne peut être lu ici. Sur iCloud mais non téléchargés sur cet iPhone : {cloud}. Les morceaux synchronisés depuis votre Mac se lisent sans problème.',
   'music_library_unplayable_both': 'Aucun des morceaux de votre bibliothèque musicale (total : {total}) ne peut être lu ici. Téléchargements Apple Music, protégés et illisibles par d’autres apps : {protected}. Sur iCloud mais non téléchargés sur cet iPhone : {cloud}. Les morceaux synchronisés depuis votre Mac se lisent sans problème.',
+  'music_library_unplayable_mac': 'Aucun des {total} morceaux de l’app Musique de ce Mac ne peut être lu ici. Ce sont des téléchargements Apple Music, des morceaux uniquement sur iCloud, des morceaux en Apple Lossless ou des morceaux dont le fichier a disparu.',
 
   // The note the iPhone app leaves in its empty music folder (nativeFile)
   'readme_title': 'Universal Jukebox — votre musique se place dans ce dossier.',

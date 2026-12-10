@@ -522,6 +522,14 @@ describe('the skipped-files report', () => {
     expect(skips.map((s) => s.count)).toEqual([3, 2])
   })
 
+  it('words a Mac’s skips for a Mac, and names the two only a Mac has', () => {
+    const skips = musicLibrarySkips({ protected: 1, cloudOnly: 2, missing: 3, lossless: 4 }, true)
+    expect(skips.map(refusalLabel)).toEqual(['Apple Music downloads', 'iCloud-only songs', 'Missing files', 'Apple Lossless songs'])
+    expect(skips.map((s) => s.count)).toEqual([1, 2, 3, 4])
+    expect(skips[1].why).toContain('this Mac')
+    expect(skips.map((s) => s.why).join(' ')).not.toContain('iPhone')
+  })
+
   it('says nothing about a kind of song there are none of', () => {
     expect(musicLibrarySkips({ protected: 0, cloudOnly: 0 })).toEqual([])
     expect(musicLibrarySkips({ protected: 0, cloudOnly: 4 }).map(refusalLabel)).toEqual(['iCloud-only songs'])

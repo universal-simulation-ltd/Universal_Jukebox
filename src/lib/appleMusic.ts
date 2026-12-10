@@ -27,7 +27,7 @@ import { albumKey, trackKey } from './keys'
 import { NativeFile } from './nativeFile'
 import { pluginRegistered } from './nativePlugins'
 import { rootOf } from './roots'
-import type { Album, Root, ScanProgress, Track } from './types'
+import type { Album, Root, ScanProgress, SourceFile, Track } from './types'
 import { compareBaseNumeric } from './collate'
 import { getT } from '../i18n/runtime.ts'
 
@@ -59,18 +59,70 @@ export interface MusicLibrarySong {
   trackNo?: number
   discNo?: number
   year?: number
+  /** The file's size: the Mac only, where the song is a file of its own. */
+  size?: number
+  /** The size of a `.lrc` saved beside the song's file: the Mac only. */
+  lrcSize?: number
 }
 
 interface MusicLibraryPlugin {
   status(): Promise<{ status: AccessStatus }>
   requestAccess(): Promise<{ status: AccessStatus }>
-  songs(): Promise<{ songs: MusicLibrarySong[]; total: number; cloudOnly: number; protected: number }>
+  songs(): Promise<{
+    songs: MusicLibrarySong[]
+    total: number
+    cloudOnly: number
+    protected: number
+    /** The Mac only: listed by the Music app, but the file has gone. */
+    missing?: number
+    /** The Mac only: Apple Lossless, which Chromium cannot decode. */
+    lossless?: number
+  }>
   artwork(options: { albumId: string; size?: number }): Promise<{ mime?: string; data?: string }>
   prepare(options: { id: string }): Promise<{ uri: string; size: number }>
   lyrics(options: { id: string }): Promise<{ text?: string; from?: string; formats?: string }>
 }
 
 let plugin: MusicLibraryPlugin | null = null
+
+// ── The Mac ──────────────────────────────────────────────────────────────────
+//
+// James, 2026-12-10: "do the music app support, I will then switch from folder
+// library to music library so it always matches what is on my iPhone". The
+// desktop app on a Mac reads the Music app's library through
+// `electron/musicLibrary.cjs`, which answers the SAME six calls as the iPhone's
+// plugin, so everything below this point is shared. Two differences, both
+// handled over there: nothing is copied (the songs are ordinary files on a Mac,
+// served to the page by `jukebox-music:` URLs), and a `.lrc` saved beside a
+// song comes with it, as it does from a folder.
+
+interface DesktopMusicLibrary {
+  available: boolean
+  call(op: string, args?: object): Promise<unknown>
+}
+
+function desktopMusicLibrary(): DesktopMusicLibrary | null {
+  if (typeof window === 'undefined') return null
+  const bridge = (window as unknown as { unisimDesktop?: { musicLibrary?: DesktopMusicLibrary } }).unisimDesktop?.musicLibrary
+  return bridge?.available ? bridge : null
+}
+
+/** The Mac's Music app, in the desktop app, rather than an iPhone's or iPad's library. */
+export function musicLibraryOnMac(): boolean {
+  return desktopMusicLibrary() !== null
+}
+
+function desktopPlugin(bridge: DesktopMusicLibrary): MusicLibraryPlugin {
+  const call = <T>(op: string, args?: object) => bridge.call(op, args) as Promise<T>
+  return {
+    status: () => call('status'),
+    requestAccess: () => call('requestAccess'),
+    songs: () => call('songs'),
+    artwork: (options) => call('artwork', options),
+    prepare: (options) => call('prepare', options),
+    lyrics: (options) => call('lyrics', options),
+  }
+}
 
 /**
  * Registered lazily and never returned through a promise — a Capacitor plugin
@@ -79,13 +131,18 @@ let plugin: MusicLibraryPlugin | null = null
  */
 async function load(): Promise<void> {
   if (plugin) return
+  const desktop = desktopMusicLibrary()
+  if (desktop) {
+    plugin = desktopPlugin(desktop)
+    return
+  }
   const { registerPlugin } = await import('@capacitor/core')
   plugin = registerPlugin<MusicLibraryPlugin>(MUSIC_LIBRARY_PLUGIN)
 }
 
-/** Is the Music library a source here? iOS only; synchronous for first render. */
+/** Is the Music library a source here? iOS, and the Mac app; synchronous for first render. */
 export function hasMusicLibrary(): boolean {
-  return pluginRegistered(MUSIC_LIBRARY_PLUGIN)
+  return pluginRegistered(MUSIC_LIBRARY_PLUGIN) || musicLibraryOnMac()
 }
 
 /** Does this track belong to the Music library rather than to a folder? */
@@ -143,7 +200,7 @@ export function songsToLibrary(
       id: trackKey({ path, size: 0, mtime }),
       path,
       name: `${title}.${ext}`,
-      size: 0,
+      size: song.size ?? 0,
       mtime,
       ext,
       title,
@@ -194,6 +251,16 @@ export interface MusicLibraryRead {
   cloudOnly: number
   /** Apple Music downloads — DRM, unplayable by any third-party app. */
   protected: number
+  /** The Mac only: listed by the Music app, but the file has gone. */
+  missing: number
+  /** The Mac only: Apple Lossless, which the desktop app cannot decode. */
+  lossless: number
+  /**
+   * The Mac only: the `.lrc` files saved beside the songs, keyed as
+   * `adoptFolderLyrics` (`lib/folderLyrics.ts`) looks them up, by the track's
+   * path without its extension.
+   */
+  lyrics: Map<string, SourceFile>
 }
 
 /**
@@ -234,7 +301,20 @@ export async function readMusicLibrary(
   await load()
   const answer = await plugin!.songs()
   const { tracks, albums, artworkFor } = songsToLibrary(answer.songs, prefix)
-  const skipped = answer.cloudOnly + answer.protected
+  const missing = answer.missing ?? 0
+  const lossless = answer.lossless ?? 0
+  const skipped = answer.cloudOnly + answer.protected + missing + lossless
+  // ⚠️ `songsToLibrary` makes one track per song, in order, so index i is song i.
+  const lyrics = new Map<string, SourceFile>()
+  answer.songs.forEach((song, i) => {
+    const track = tracks[i]
+    if (!song.lrcSize || !track) return
+    const stem = track.path.slice(0, track.path.length - track.ext.length - 1)
+    lyrics.set(
+      stem,
+      new NativeFile({ path: `${stem}.lrc`, uri: `jukebox-music://lrc/${song.id}.lrc`, name: `${track.title}.lrc`, size: song.lrcSize, mtime: track.mtime }),
+    )
+  })
   const report = (where: string, done = false) =>
     onProgress?.({ seen: answer.total, added: tracks.length, skipped, where, done })
 
@@ -276,7 +356,7 @@ export async function readMusicLibrary(
     }
   })
   report('', true)
-  return { tracks, albums, total: answer.total, cloudOnly: answer.cloudOnly, protected: answer.protected }
+  return { tracks, albums, total: answer.total, cloudOnly: answer.cloudOnly, protected: answer.protected, missing, lossless, lyrics }
 }
 
 /** Run `work` over `items`, at most `width` at a time; none started once `signal` aborts. */

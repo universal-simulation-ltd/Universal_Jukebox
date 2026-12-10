@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, shell } = require('electron')
 const path = require('node:path')
 const { installHubHandoff } = require('@unisim/sdk/electron')
+const { installMusicLibrary, registerMusicScheme } = require('./musicLibrary.cjs')
 
 // Universal Jukebox on the desktop — Windows first (James, 2026-09-11: "A
 // windows app is possible too?", then "go").
@@ -97,6 +98,10 @@ function createWindow() {
 // index in IndexedDB, the settings in localStorage — while the first holds it,
 // and two players would be writing the one queue. Launching again brings the
 // running window forward instead.
+// The Mac's Music app library (`musicLibrary.cjs`): its scheme has to be
+// registered before the app is ready, its handlers once it is.
+registerMusicScheme()
+
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
@@ -136,6 +141,7 @@ if (!app.requestSingleInstanceLock()) {
     // Hub pages (profile, account) open in a window this app owns, signed in
     // as the current user — the desktop session lives here and nowhere else.
     installHubHandoff({ icon: ICON })
+    installMusicLibrary()
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()

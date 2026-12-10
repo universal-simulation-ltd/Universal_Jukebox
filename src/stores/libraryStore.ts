@@ -9,6 +9,7 @@ import {
   MUSIC_LIBRARY_ROOT_ID,
   hasMusicLibrary,
   isMusicLibraryTrack,
+  musicLibraryOnMac,
   preparedFile,
   prepareSong,
   readMusicLibrary,
@@ -982,9 +983,13 @@ const rawStore = create<LibraryState>((set, get) => ({
       return
     }
     if (access !== 'authorized') {
-      set({
-        error: getT()(access === 'restricted' ? 'landing.error_music_library_restricted' : 'landing.error_music_library_denied'),
-      })
+      // A Mac names its own System Settings, and has no Screen Time "restricted".
+      const key = musicLibraryOnMac()
+        ? 'landing.error_music_library_denied_mac'
+        : access === 'restricted'
+          ? 'landing.error_music_library_restricted'
+          : 'landing.error_music_library_denied'
+      set({ error: getT()(key) })
       return
     }
 
@@ -1119,6 +1124,10 @@ const rawStore = create<LibraryState>((set, get) => ({
       // downloads should not be left wondering where half of it went.
       refusals: musicLibrarySkips(read),
     })
+    // The Mac: a `.lrc` saved beside a song becomes its lyrics, exactly as it
+    // does in a folder scan, in the background. A refresh also drops the kept
+    // lyrics of songs whose `.lrc` has gone.
+    if (read.lyrics.size > 0 || musicLibraryOnMac()) void adoptFolderLyrics(read.tracks, read.lyrics)
   },
 
   async pickNativeFiles() {
@@ -1267,6 +1276,9 @@ function emptyFolderMessage(folder: string): string {
 /** Why a Music library came back with nothing this app can play. */
 function emptyMusicLibraryMessage(read: MusicLibraryRead): string {
   const t = getT()
+  if (musicLibraryOnMac()) {
+    return read.total === 0 ? t('landing.music_library_empty_mac') : t('landing.music_library_unplayable_mac', { total: read.total })
+  }
   if (read.total === 0) return t('landing.music_library_empty')
   // One whole sentence per combination, never two halves joined: the reasons'
   // order and the "and" between them are the language's, not ours.
@@ -1284,23 +1296,34 @@ function emptyMusicLibraryMessage(read: MusicLibraryRead): string {
  * report names a refusal by its extension otherwise, and "Apple Music
  * downloads" came out as ".PROTECTED". `ext` stays as the list key.
  */
-export function musicLibrarySkips(read: Pick<MusicLibraryRead, 'protected' | 'cloudOnly'>): Refusal[] {
+export function musicLibrarySkips(
+  read: Pick<MusicLibraryRead, 'protected' | 'cloudOnly'> & Partial<Pick<MusicLibraryRead, 'missing' | 'lossless'>>,
+  mac = musicLibraryOnMac(),
+): Refusal[] {
+  const t = getT()
   const skips: Refusal[] = []
   if (read.protected > 0) {
     skips.push({
       ext: 'protected',
-      label: getT()('landing.skip_protected_label'),
+      label: t('landing.skip_protected_label'),
       count: read.protected,
-      why: getT()('landing.skip_protected_why'),
+      why: t(mac ? 'landing.skip_protected_why_mac' : 'landing.skip_protected_why'),
     })
   }
   if (read.cloudOnly > 0) {
     skips.push({
       ext: 'icloud',
-      label: getT()('landing.skip_icloud_label'),
+      label: t('landing.skip_icloud_label'),
       count: read.cloudOnly,
-      why: getT()('landing.skip_icloud_why'),
+      why: t(mac ? 'landing.skip_icloud_why_mac' : 'landing.skip_icloud_why'),
     })
+  }
+  // The Mac only: what a Mac's Music app can list that this app can't play.
+  if (read.missing) {
+    skips.push({ ext: 'missing', label: t('landing.skip_missing_label'), count: read.missing, why: t('landing.skip_missing_why') })
+  }
+  if (read.lossless) {
+    skips.push({ ext: 'alac', label: t('landing.skip_lossless_label'), count: read.lossless, why: t('landing.skip_lossless_why') })
   }
   return skips
 }

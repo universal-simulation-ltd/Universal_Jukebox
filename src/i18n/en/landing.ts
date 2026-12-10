@@ -54,6 +54,8 @@ export default {
   'apple_ios_sub_ipad': 'Songs synced to this iPad from a computer',
   'apple_ios_say_phone': 'The songs synced to this phone, as they are in the Music app. Apple Music subscription downloads are protected, and iOS doesn’t let other apps play them.',
   'apple_ios_say_ipad': 'The songs synced to this iPad, as they are in the Music app. Apple Music subscription downloads are protected, and iOS doesn’t let other apps play them.',
+  'apple_mac_sub': 'The Music app on this Mac', // under apple_computer_title, in the Mac app
+  'apple_mac_say': 'The songs in the Music app on this Mac, the same ones it syncs to your iPhone. Apple Music subscription downloads are protected, and macOS doesn’t let other apps play them.',
   'use_music_library': 'Use my Music library', // button
   'apple_computer_title': 'In my Apple Music or iTunes library', // the same answer, on a computer
   'apple_computer_sub': 'The Music or iTunes app on this computer',
@@ -134,6 +136,12 @@ export default {
   'skip_protected_why': 'protected, and iOS doesn’t let other apps play them. Songs synced from your Mac aren’t affected.',
   'skip_icloud_label': 'iCloud-only songs',
   'skip_icloud_why': 'not downloaded to this iPhone. Download them in the Music app, then refresh the Music library.',
+  'skip_protected_why_mac': 'protected, and macOS doesn’t let other apps play them.', // the Mac app: after skip_protected_label, in bold
+  'skip_icloud_why_mac': 'not downloaded to this Mac. Download them in the Music app, then refresh the Music library.',
+  'skip_missing_label': 'Missing files', // the Mac app: songs the Music app lists whose file has gone
+  'skip_missing_why': 'the Music app still lists them, but their file is no longer on this Mac (moved, or in the Bin).',
+  'skip_lossless_label': 'Apple Lossless songs', // the Mac app
+  'skip_lossless_why': 'Jukebox can’t play this format on a Mac. AAC or MP3 copies of them play fine.',
 
   // Folder names the app gives itself (lib/roots shownRootLabel). Kept in
   // English in the saved library; these are how they are shown.
@@ -168,12 +176,15 @@ export default {
   'error_music_library_read': 'The Music library could not be read.',
   'error_music_library_restricted': 'Access to the Music library is restricted on this iPhone (Screen Time or a device profile), so Universal Jukebox can’t read it.',
   'error_music_library_denied': 'Universal Jukebox isn’t allowed to read your Music library. Turn it on in Settings → Apps → Universal Jukebox → Media & Apple Music, then try again.', // the path is the iPhone's Settings app, in its own words
+  'error_music_library_denied_mac': 'Universal Jukebox isn’t allowed to read your Music library. Turn it on in System Settings → Privacy & Security → Media & Apple Music, then try again.', // the Mac app; the path is macOS System Settings, in its own words
   'music_library_empty': 'There are no songs in the Music library on this iPhone. Sync them from your Mac (Finder → your iPhone → Music), then try again.',
+  'music_library_empty_mac': 'There are no songs in the Music app on this Mac.',
   // {total}, {protected} and {cloud} are numbers of songs, any of which can be
   // 1: word it so the sentence works for any number.
   'music_library_unplayable_protected': 'None of the {total} songs in your Music library can be played here: {protected} are Apple Music downloads, which are protected and can’t be played by other apps. Songs synced from your Mac play fine.',
   'music_library_unplayable_cloud': 'None of the {total} songs in your Music library can be played here: {cloud} are in iCloud but not downloaded to this iPhone. Songs synced from your Mac play fine.',
   'music_library_unplayable_both': 'None of the {total} songs in your Music library can be played here: {protected} are Apple Music downloads, which are protected and can’t be played by other apps, and {cloud} are in iCloud but not downloaded to this iPhone. Songs synced from your Mac play fine.',
+  'music_library_unplayable_mac': 'None of the {total} songs in the Music app on this Mac can be played here. They are Apple Music downloads, songs only in iCloud, Apple Lossless songs, or songs whose file has gone.', // the Mac app
 
   // The note the iPhone app leaves in its empty music folder (nativeFile) — a
   // plain text file the person opens in the Files app. Line breaks are optional.

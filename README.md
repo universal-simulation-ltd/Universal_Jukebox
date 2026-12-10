@@ -605,6 +605,40 @@ other desktop apps, so SmartScreen asks once: More info → Run anyway.
 Electron app starts as plain Node and exits at once. Launch with
 `env -u ELECTRON_RUN_AS_NODE`.
 
+### The Mac app, and the Mac's Music library
+
+```sh
+cd /Users/jamesmarkey/Github/UNISIM/Universal_Apps/Universal_Jukebox
+npm run dist:mac         # build:desktop + the Swift helper + a Developer ID signed app in release/mac-arm64
+```
+
+The same shell as the Windows app, plus one thing only a Mac has: the Music
+app's library as a source (James, 2026-12-10: "I will then switch from folder
+library to music library so it always matches what is on my iPhone").
+
+- **`electron/music-library/JukeboxMusicLibrary.swift`** reads the library
+  through Apple's iTunesLibrary framework, which only native code can open.
+  `build.sh` compiles it (arm64 + x86_64); electron-builder puts it in
+  `Contents/Resources` (mac `extraResources`) and signs it with the app.
+- **`electron/musicLibrary.cjs`** keeps the helper running and answers the
+  SAME six calls as the iPhone's `AppleMusicPlugin` over `jukebox:music-library`
+  IPC, so `lib/appleMusic.ts`, the library store and the player have no Mac
+  path of their own. `musicLibraryOnMac()` only picks the wording.
+- **No copy is made.** The songs are files on a Mac, served to the page by
+  `jukebox-music://song/<id>.<ext>` with real 206 range replies
+  (`byteRange.cjs`), because tags, lyrics and seeking all read in ranges.
+  ⚠️ The page names an id, never a path: main looks the id up in what the
+  helper listed, so the scheme cannot read any other file.
+- **A `.lrc` beside a song comes with it**, adopted as a `'folder'` lyric
+  record on every import or refresh, exactly as a folder scan does.
+- **Left out and counted**, in the skipped report: Apple Music downloads (DRM),
+  iCloud-only songs, songs whose file has gone (the Music app still lists
+  songs moved to the Bin), and Apple Lossless, which Chromium cannot decode
+  (`canPlayType('audio/mp4; codecs="alac"')` is empty in Electron 33).
+- **Signed with the Developer ID, hardened runtime** (`build/entitlements.mac.plist`,
+  copied from Universal PDF), not notarised. `NSAppleMusicUsageDescription` is
+  in the Info.plist for the Media & Apple Music permission.
+
 #### ⚠️ The music folder comes back on launch with no click
 
 James, 2026-10-08: "Can't we have a permanent permission so the allow access is

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hardened Runtime entitlements for the Mac app (`npm run dist:mac`), signed
+  with the Developer ID (Universal Simulation Ltd, ZH9C5TS86A). Copied from
+  Universal PDF's: Electron's JIT and its DYLD variables, nothing else.
+
+  Signed, rather than ad hoc, because macOS remembers the Music library
+  permission (Media & Apple Music) by the app's signature: an ad-hoc build is
+  a new app to macOS every time it is rebuilt.
+-->
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+  <true/>
+  <key>com.apple.security.cs.allow-dyld-environment-variables</key>
+  <true/>
+</dict>
+</plist>

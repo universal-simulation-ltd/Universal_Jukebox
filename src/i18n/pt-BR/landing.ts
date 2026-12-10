@@ -48,6 +48,8 @@ const landing: Draft['landing'] = {
   'apple_ios_sub_ipad': 'Músicas sincronizadas com este iPad a partir de um computador',
   'apple_ios_say_phone': 'As músicas sincronizadas com este celular, como estão no app Música. Os downloads da assinatura do Apple Music são protegidos, e o iOS não deixa outros apps tocá-los.',
   'apple_ios_say_ipad': 'As músicas sincronizadas com este iPad, como estão no app Música. Os downloads da assinatura do Apple Music são protegidos, e o iOS não deixa outros apps tocá-los.',
+  'apple_mac_sub': 'O app Música neste Mac',
+  'apple_mac_say': 'As músicas do app Música neste Mac, as mesmas que ele sincroniza com o seu iPhone. Os downloads da assinatura do Apple Music são protegidos, e o macOS não deixa outros apps tocá-los.',
   'use_music_library': 'Usar minha biblioteca do Música',
   'apple_computer_title': 'Na minha biblioteca do Apple Music ou do iTunes',
   'apple_computer_sub': 'O app Música ou o iTunes neste computador',
@@ -128,6 +130,12 @@ const landing: Draft['landing'] = {
   'skip_protected_why': 'são protegidos, e o iOS não deixa outros apps tocá-los. As músicas sincronizadas a partir do seu Mac não são afetadas.',
   'skip_icloud_label': 'Músicas só no iCloud',
   'skip_icloud_why': 'não foram baixadas para este iPhone. Baixe-as no app Música e depois atualize a biblioteca do Música.',
+  'skip_protected_why_mac': 'são protegidos, e o macOS não deixa outros apps tocá-los.',
+  'skip_icloud_why_mac': 'não foram baixadas para este Mac. Baixe-as no app Música e depois atualize a biblioteca do Música.',
+  'skip_missing_label': 'Arquivos que sumiram',
+  'skip_missing_why': 'o app Música ainda lista essas músicas, mas o arquivo não está mais neste Mac (foi movido ou está no Lixo).',
+  'skip_lossless_label': 'Músicas em Apple Lossless',
+  'skip_lossless_why': 'O Jukebox não consegue tocar este formato num Mac. Cópias em AAC ou MP3 tocam sem problema.',
 
   // Folder names the app gives itself
   'root_example_library': 'Biblioteca de exemplo',
@@ -161,10 +169,13 @@ const landing: Draft['landing'] = {
   'error_music_library_read': 'Não foi possível ler a biblioteca do Música.',
   'error_music_library_restricted': 'O acesso à biblioteca do Música está restrito neste iPhone (Tempo de Uso ou um perfil de dispositivo), então o Universal Jukebox não consegue lê-la.',
   'error_music_library_denied': 'O Universal Jukebox não tem permissão para ler a sua biblioteca do Música. Ative em Ajustes → Apps → Universal Jukebox → Mídia e Apple Music e tente de novo.',
+  'error_music_library_denied_mac': 'O Universal Jukebox não tem permissão para ler a sua biblioteca do Música. Ative em Ajustes do Sistema → Privacidade e Segurança → Mídia e Apple Music e tente de novo.',
   'music_library_empty': 'Não há músicas na biblioteca do Música deste iPhone. Sincronize-as a partir do seu Mac (Finder → seu iPhone → Música) e tente de novo.',
+  'music_library_empty_mac': 'Não há músicas no app Música deste Mac.',
   'music_library_unplayable_protected': 'Nenhuma das músicas da sua biblioteca do Música (total: {total}) pode tocar aqui. Downloads do Apple Music, que são protegidos e não podem ser tocados por outros apps: {protected}. As músicas sincronizadas a partir do seu Mac tocam normalmente.',
   'music_library_unplayable_cloud': 'Nenhuma das músicas da sua biblioteca do Música (total: {total}) pode tocar aqui. No iCloud, mas não baixadas para este iPhone: {cloud}. As músicas sincronizadas a partir do seu Mac tocam normalmente.',
   'music_library_unplayable_both': 'Nenhuma das músicas da sua biblioteca do Música (total: {total}) pode tocar aqui. Downloads do Apple Music, que são protegidos e não podem ser tocados por outros apps: {protected}. No iCloud, mas não baixadas para este iPhone: {cloud}. As músicas sincronizadas a partir do seu Mac tocam normalmente.',
+  'music_library_unplayable_mac': 'Nenhuma das {total} músicas do app Música deste Mac pode ser tocada aqui. São downloads do Apple Music, músicas só no iCloud, músicas em Apple Lossless ou músicas cujo arquivo sumiu.',
 
   // The note the iPhone app leaves in its empty music folder
   'readme_title': 'Universal Jukebox — suas músicas vão nesta pasta.',
