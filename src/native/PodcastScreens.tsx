@@ -618,6 +618,20 @@ function ShowScreen({ id }: { id: string }) {
         {(feed?.show.author ?? followed?.author ?? exploring?.author) && <p className="jx-sub">{feed?.show.author ?? followed?.author ?? exploring?.author}</p>}
         <p className="jx-sub">{[t.plural('podcasts.episodes', allEpisodes.length), t.plural('podcasts.unplayed_count', unplayed)].join(' · ')}</p>
       </div>
+      {/* The description behind a button (James, 2026-12-05: "Instead of
+          description have a about this podcast button to reveal it"). Above the
+          play buttons (James, 2026-12-10). */}
+      {feed?.show.description && (
+        <>
+          <div className="jx-pod-chiprow" ref={aboutRow}>
+            <button type="button" className="jx-pod-chip" aria-expanded={notesOpen} aria-pressed={notesOpen} onClick={() => setNotesOpen((v) => !v)}>
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden><path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 3.5a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Zm1.2 9.5H8.8v-1.2h.6V10h-.6V8.8h1.8v5h.6V15Z" /></svg>
+              {notesOpen ? t('podcasts.hide_about') : t('podcasts.about_show')}
+            </button>
+          </div>
+          {notesOpen && <p ref={aboutRef} className="jx-pod-notes jx-pod-about-text">{feed.show.description}</p>}
+        </>
+      )}
       {/* Play latest and Play random, as an album has Play and Shuffle.
           Unfollow and the unplayed filter live on the Podcasts page now (a
           swipe right on the show). A show not followed yet keeps Follow. */}
@@ -645,19 +659,6 @@ function ShowScreen({ id }: { id: string }) {
             <IconPlus /> {t('podcasts.follow')}
           </button>
         </div>
-      )}
-      {/* The description behind a button (James, 2026-12-05: "Instead of
-          description have a about this podcast button to reveal it"). */}
-      {feed?.show.description && (
-        <>
-          <div className="jx-pod-chiprow" ref={aboutRow}>
-            <button type="button" className="jx-pod-chip" aria-expanded={notesOpen} aria-pressed={notesOpen} onClick={() => setNotesOpen((v) => !v)}>
-              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden><path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 3.5a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Zm1.2 9.5H8.8v-1.2h.6V10h-.6V8.8h1.8v5h.6V15Z" /></svg>
-              {notesOpen ? t('podcasts.hide_about') : t('podcasts.about_show')}
-            </button>
-          </div>
-          {notesOpen && <p ref={aboutRef} className="jx-pod-notes jx-pod-about-text">{feed.show.description}</p>}
-        </>
       )}
       {problem && <p className="jx-card">{problemText(t, problem)}</p>}
       {refreshingFeeds[feedUrl] && !feed && <p className="jx-empty">{t('common.loading')}</p>}
@@ -2170,6 +2171,7 @@ export function PodcastMini() {
   const toggle = usePodcastStore((s) => s.toggle)
   const skip = usePodcastStore((s) => s.skip)
   const progress = usePodcastStore((s) => (current ? s.lib.progress[current.id] : undefined))
+  const showArt = usePodcastStore((s) => (current ? s.lib.shows.find((sh) => sh.feedUrl === current.feedUrl)?.artwork : undefined))
   // A hold: resume the music or this podcast (`ResumeChooser`), as on the music's.
   const [choosing, setChoosing] = useState(false)
   const hold = useMiniHold(() => setChoosing(true))
@@ -2182,14 +2184,16 @@ export function PodcastMini() {
     <div className={`jx-mini${playing ? ' playing' : ''}`}>
       {choosing && <ResumeChooser onClose={() => setChoosing(false)} />}
       <button type="button" className="jx-mini-open" {...hold.handlers} onClick={() => { if (!hold.consumed()) navigate({ view: 'podcasts', pod: 'playing' }) }} aria-label={t('podcasts.open_player', { title: current.title })}>
-        {/* Pill B, as the music's MiniPlayer: the episode's record peeks out of its sleeve while it plays. */}
+        {/* Pill B, as the music's MiniPlayer: the record peeks out of its sleeve while it plays.
+            As on the record player, the sleeve is the SHOW and the label the EPISODE (James,
+            2026-12-10), each standing in for the other when it is missing. */}
         <span className="jx-mini-sleeve" aria-hidden>
           <span className="jx-mini-record">
             <span className="relative block h-full w-full rounded-full bg-slate-900 shadow-md dark:bg-[#12192b]">
-              <VinylRecordFace url={artSrc(current.artwork)} hue={fallbackHue(current.feedUrl)} />
+              <VinylRecordFace url={artSrc(current.artwork ?? showArt)} hue={fallbackHue(current.feedUrl)} />
             </span>
           </span>
-          <Art src={current.artwork} className="jx-mini-cover" />
+          <Art src={showArt ?? current.artwork} fallback={current.artwork} className="jx-mini-cover" />
         </span>
         <span className="jx-mini-words">
           <b>{current.title}</b>
