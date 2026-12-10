@@ -26,6 +26,7 @@ import type { Album, Track } from '../lib/types'
 import { sortAlbumTracks, useLibraryStore } from './libraryStore'
 import { newSeed, shuffleQueue, type ShuffleKind } from '../lib/libraryView'
 import { resumeQueue } from '../lib/voicePlan'
+import { queueWithout } from '../lib/queueRemoval'
 import { CROSSFADE_LIMITS, settings, useSettingsStore } from './settingsStore'
 import { shouldRunCeremony } from '../lib/ceremony'
 import { artistKey, changeBetween, planHandover, type Change, type Handover } from '../lib/transition'
@@ -2282,4 +2283,45 @@ useLibraryStore.subscribe((now, before) => {
   // An error about a song of the other library is about nothing on screen.
   player.dismissError()
   player.dismissSkipped()
+})
+
+// Removing a folder, or the whole library: its songs leave the queue too.
+//
+// ⚠️ James, 2026-12-10: "I removed the library to start clean but the current
+// song still plays". Removing changed the library and nothing else, so the
+// song on now played on and the ones lined up after it were still there.
+// Keyed on a folder (a root) GOING, never on the tracks changing: a rescan
+// rewrites the tracks while the folder stays, and must not touch the queue.
+// Trying the example, and coming back from it, is the subscriber above.
+//
+// The song on now went with its folder: if it was playing and a song that
+// stayed comes after it, that one plays (as when the song on now is taken out
+// of Up next); otherwise the player stops and the queue is emptied, so play
+// can never start a song that is no longer in Jukebox.
+useLibraryStore.subscribe((now, before) => {
+  if (now.trying !== before.trying || now.roots === before.roots) return
+  const left = new Set(now.roots.map((r) => r.id))
+  if (before.roots.every((r) => left.has(r.id))) return
+
+  const player = usePlayerStore.getState()
+  const kept = new Set(now.tracks.map((t) => t.id))
+  if (player.previewTrackId && !kept.has(player.previewTrackId)) player.stopPreview()
+  const cut = queueWithout(player.queue, player.order, player.cursor, kept)
+  if (!cut) return
+
+  const following = cut.cursor < cut.order.length ? cut.cursor : player.repeat === 'off' ? -1 : 0
+  if (cut.order.length === 0 || (cut.currentGone && (!player.playing || following < 0))) {
+    player.clearQueue()
+    player.dismissError()
+    player.dismissSkipped()
+    return
+  }
+  if (!cut.currentGone) {
+    usePlayerStore.setState({ order: cut.order, cursor: cut.cursor })
+    return
+  }
+  // ⚠️ The cursor is cleared before `playAt`, which reads what is leaving the
+  // deck from it: left on the next song, that song would "blend" with itself.
+  usePlayerStore.setState({ order: cut.order, cursor: -1 })
+  playAt(usePlayerStore.setState, usePlayerStore.getState, following)
 })
