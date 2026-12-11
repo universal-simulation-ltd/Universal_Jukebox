@@ -491,19 +491,26 @@ html.dark .jx .jb-sleeve-disc { background-color: #232c40; box-shadow: 0 0 0 1px
   border-top: 1px solid var(--jx-line);
 }
 .jx-mini {
-  position: relative; overflow: hidden;
+  /* Not overflow: hidden. The cover hangs out past the pill's edge. */
+  position: relative;
   display: flex; align-items: center; gap: 2px;
   height: var(--jx-mini-h); margin: 8px 0 2px; padding: 0 4px 0 7px;
   background: var(--jx-row); border: 1px solid var(--jx-line); border-radius: 999px;
   box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.45);
 }
 .jx-mini-open { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; height: 100%; border: 0; background: none; padding: 0; text-align: left; }
-/* Pill B: a round sleeve with its record peeking out to the right. */
-.jx-mini-sleeve { position: relative; width: 74px; height: 48px; flex: none; }
+/* Pill B: a round sleeve with its record peeking out to the right.
+   The sleeve is BIGGER than the pill and hangs out past its left end, top and
+   bottom (James, 2026-12-11: "make album cover bigger so goes outside pill like
+   the website pill is on mobile with the logo"), the way unisim.co.uk's phone
+   pill carries the UNI·SIM disc: a 78px disc on the 64px pill, 7px out at
+   each side, ringed in the pill's own colour so it reads as sitting on it.
+   The sleeve box starts at the pill's 7px padding, hence left: -12px (5px out). */
+.jx-mini-sleeve { position: relative; width: 92px; height: 100%; flex: none; }
 .jx-mini-record {
-  position: absolute; left: 24px; top: 2px; width: 44px; height: 44px;
+  position: absolute; left: 30px; top: 50%; width: 58px; height: 58px; margin-top: -29px;
   transition: transform 420ms cubic-bezier(.3, .7, .2, 1);
-  transform: translateX(-12px);
+  transform: translateX(-16px);
 }
 .jx-mini-record > span { animation: jx-spin 3.2s linear infinite; animation-play-state: paused; }
 .jx-mini.playing .jx-mini-record { transform: translateX(0); }
@@ -512,7 +519,11 @@ html.dark .jx .jb-sleeve-disc { background-color: #232c40; box-shadow: 0 0 0 1px
   .jx-mini-record { transition: none; }
   .jx-mini-record > span { animation: none; }
 }
-.jx-mini-cover { position: absolute !important; left: 0; top: 0; width: 48px; height: 48px; border-radius: 50% !important; box-shadow: 2px 0 6px rgba(0, 0, 0, 0.3); }
+.jx-mini-cover {
+  position: absolute !important; left: -12px; top: 50%; width: 78px; height: 78px; margin-top: -39px;
+  border-radius: 50% !important; border: 3px solid var(--jx-row);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
 .jx-mini-words { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .jx-mini-words b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jx-mini-words small { font-size: 13px; color: var(--jx-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
