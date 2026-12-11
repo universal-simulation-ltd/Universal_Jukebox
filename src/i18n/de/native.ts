@@ -90,6 +90,8 @@ const native: Draft['native'] = {
   'no_artist_match': 'Keiner der Titel passt.',
 
   'mini_open': 'Läuft gerade: {title}. Platte öffnen',
+  'mini_play': '{title} abspielen',
+  'suggested_listen': 'Hörtipp',
   'next_song': 'Nächster Song',
   'resume_title': 'Fortsetzen',
   'resume_music': 'Musik fortsetzen',

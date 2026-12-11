@@ -248,12 +248,15 @@ export default function Settings() {
           />
           {/* The phone's tab bar: order and hidden tabs (2026-11-02). */}
           {phoneScreens() && <TabsPreference />}
-          <Toggle
-            label={t('settings.hide_resume')}
-            hint={t('settings.hide_resume_hint')}
-            checked={!s.resumeCard}
-            onChange={(v) => s.set('resumeCard', !v)}
-          />
+          {/* No card on the phone (`PHONE` in lib/resume.ts): the mini player shows it. */}
+          {!phoneScreens() && (
+            <Toggle
+              label={t('settings.hide_resume')}
+              hint={t('settings.hide_resume_hint')}
+              checked={!s.resumeCard}
+              onChange={(v) => s.set('resumeCard', !v)}
+            />
+          )}
           <Toggle
             label={t('settings.hide_most_played')}
             hint={t('settings.hide_most_played_hint')}

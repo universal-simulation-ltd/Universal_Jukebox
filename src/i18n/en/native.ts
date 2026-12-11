@@ -100,6 +100,8 @@ export default {
 
   // What's playing, above the tabs (MiniPlayer)
   'mini_open': 'Now playing: {title}. Open the record', // screen reader; {title} is the song
+  'mini_play': 'Play {title}', // screen reader, the mini player while nothing is loaded; {title} is the song
+  'suggested_listen': 'Suggested listen', // the mini player's small line before the artist, when it offers a song at random
   'next_song': 'Next song', // screen reader: the skip button
   'resume_title': 'Resume',
   'resume_music': 'Resume music',

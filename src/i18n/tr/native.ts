@@ -90,6 +90,8 @@ const native: Draft['native'] = {
   'no_artist_match': 'Sanatçının parçalarından hiçbiri eşleşmiyor.',
 
   'mini_open': 'Şimdi çalıyor: {title}. Plağı aç',
+  'mini_play': '{title} çal',
+  'suggested_listen': 'Önerilen dinleme',
   'next_song': 'Sonraki şarkı',
   'resume_title': 'Devam et',
   'resume_music': 'Müziğe devam et',

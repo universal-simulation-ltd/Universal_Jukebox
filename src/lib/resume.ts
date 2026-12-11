@@ -5,6 +5,7 @@ import type { Album, Track } from './types'
 import { sortAlbumTracks, useLibraryStore } from '../stores/libraryStore'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
 import { useSettingsStore } from '../stores/settingsStore'
+import { phoneScreens } from '../native/shell'
 
 // Whether "Resume listening" is showing, and for what. Asked by the card AND by
 // the lists, which open on the same record (James, 2026-09-11: "in row 1 have
@@ -45,6 +46,14 @@ export interface Resumable {
   album: Album | undefined
 }
 
+// ⚠️ NOT ON THE PHONE SCREENS (James, 2026-12-11: "I don't think there's any
+// need for the resume listening card or the listen to this card - the pill
+// shows what was played last and if there's no resume track it could show a
+// random one with 'suggested listen'"). The mini player does both there
+// (`useIdlePill` in native/MiniPlayer.tsx), so the card, and the lists'
+// leading tile that matches it, are the website's and the desktop app's only.
+const PHONE = phoneScreens()
+
 /** What "Resume listening" offers, or null while it is not showing. */
 export function useResumable(): Resumable | null {
   const enabled = useSettingsStore((s) => s.resumeCard)
@@ -60,7 +69,7 @@ export function useResumable(): Resumable | null {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `read` is the signal to read again, not an input
   const session = useMemo(() => readSession(), [read])
   return useMemo(() => {
-    if (!enabled || hidden || discover || queued > 0 || !session) return null
+    if (PHONE || !enabled || hidden || discover || queued > 0 || !session) return null
     const track = tracks.find((t) => t.id === session.trackId)
     if (!track) return null
     return { session, track, album: albums.find((a) => a.id === track.albumId) }
@@ -122,7 +131,7 @@ export function useSuggestion(showing: number): Suggestion | null {
   // so tapping a suggestion brings a new one.
   const playingId = usePlayerStore((s) => currentTrack(s)?.id ?? null)
   return useMemo(() => {
-    if (!enabled || hidden || resumable || tracks.length === 0) return null
+    if (PHONE || !enabled || hidden || resumable || tracks.length === 0) return null
     const fresh = showing !== suggestedFor
     const previous = suggestedId
     let track = !fresh && suggestedId && suggestedId !== playingId ? tracks.find((t) => t.id === suggestedId) : undefined
