@@ -173,24 +173,31 @@ export async function localLyricSheet(track: Track, prepare: boolean): Promise<L
   const library = useLibraryStore.getState()
   const waiting = library.needsPreparing(track)
   const file = waiting ? (prepare ? await library.prepare(track) : null) : library.fileFor(track)
+  let fromFile: LyricSheet | null = null
   if (file) {
     try {
-      const sheet = await lyricsFromFile(file)
-      if (sheet) return sheet
+      fromFile = await lyricsFromFile(file)
     } catch {
       // A file that has moved or lost its permission is not a lyrics error —
       // fall through and let the others have a go.
     }
   }
+  if (fromFile?.synced) return fromFile
 
   // A Music-library song: the lyrics the library holds for it, which is where
-  // an MP3's embedded lyrics survive (its playback copy has no tags).
+  // an MP3's embedded lyrics survive.
+  // ⚠️ ASKED EVEN WHEN THE COPY HAD WORDS. The playback copy carries the song's
+  // metadata, but only ONE lyrics sheet, often the untimed one; the library's
+  // answer prefers the timed sheet (`AppleMusicPlugin.lyrics`). Stopping at the
+  // copy's untimed words meant the lyrics round the record, timed only, never
+  // showed (James, 2026-12-12: "My lyrics don't seem to be showing since I
+  // resynced my music library").
   if (isMusicLibraryTrack(library.roots, track)) {
     const raw = await musicLibraryLyrics(track).catch(() => null)
     const sheet = raw ? parseLyrics(raw) : null
-    if (sheet) return sheet
+    if (sheet?.synced || (sheet && !fromFile)) return sheet
   }
-  return null
+  return fromFile
 }
 
 async function run(track: Track, set: (partial: Partial<LyricsState>) => void): Promise<void> {

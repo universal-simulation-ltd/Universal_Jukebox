@@ -218,6 +218,7 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
                 value: NSNumber(value: id), forProperty: MPMediaItemPropertyPersistentID))
             guard let item = query.items?.first else {
                 NSLog("[jukebox:native] lyrics id=%@ not in the library", key)
+                CommandLog.note("music lyrics \(key) not in the library")
                 call.resolve(["from": "missing"])
                 return
             }
@@ -255,15 +256,23 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
             } else if candidates.isEmpty {
                 NSLog("[jukebox:native] lyrics id=%@ none (no asset URL; protected=%d)", key, item.hasProtectedAsset ? 1 : 0)
+                CommandLog.note("music lyrics \(key) none (no asset URL)")
                 call.resolve(["from": "no-asset"])
                 return
             }
             if let best = candidates.first(where: { Self.looksTimed($0.text) }) ?? candidates.first {
                 NSLog("[jukebox:native] lyrics id=%@ from=%@ chars=%d timed=%d of=%d", key, best.from, best.text.count, Self.looksTimed(best.text) ? 1 : 0, candidates.count)
+                // Into the playback log too, which can be read off a locked phone
+                // (2026-12-12, lyrics missing after a library resync): every sheet
+                // found, whether it is timed, and how it starts.
+                let all = candidates.map { "\($0.from)[\($0.text.count)\(Self.looksTimed($0.text) ? " timed" : "")]" }.joined(separator: " ")
+                let start = String(best.text.prefix(48)).replacingOccurrences(of: "\n", with: "⏎")
+                CommandLog.note("music lyrics \(key) picked \(best.from) \(all) “\(start)”")
                 call.resolve(["text": best.text, "from": best.from])
                 return
             }
             NSLog("[jukebox:native] lyrics id=%@ none (ext=%@ formats=%@)", key, ext, seen.joined(separator: ","))
+            CommandLog.note("music lyrics \(key) none ext=\(ext) formats=\(seen.joined(separator: ","))")
             call.resolve(["from": "none", "formats": seen.joined(separator: ",")])
         }
     }
