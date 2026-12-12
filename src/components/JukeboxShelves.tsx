@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { SelectCheckbox, SelectionBar, installChipStyles, useSelection } from '@unisim/sdk'
-import Record45 from './Record45'
+import { SleeveRecord } from './Record45'
 import Requests from './Requests'
 import { ShelfRow } from './Shelf'
 import { ShuffleGlyph } from './AlbumView'
@@ -223,7 +223,7 @@ function MostPlayedShelf({ byId, albumOf, onRemove }: { byId: ReadonlyMap<string
         keyOf={(s) => s.id}
         nameOf={(s) => s.title}
         artOf={(s) => albumOf(s)}
-        render={(s) => <Record45 album={albumOf(s)} grooves={grooveRings(s.durationSec)} />}
+        render={(s) => <SleeveRecord album={albumOf(s)} grooves={grooveRings(s.durationSec)} />}
         open={(_, i) => playTracks(songs, i)}
         caption={(s) => ({
           title: s.title,
@@ -371,7 +371,7 @@ function HitsShelf({ tracks, albumOf, onRemove }: { tracks: readonly Track[]; al
         keyOf={(s) => s.id}
         nameOf={(s) => s.title}
         artOf={(s) => albumOf(s)}
-        render={(s) => <Record45 album={albumOf(s)} grooves={grooveRings(s.durationSec)} />}
+        render={(s) => <SleeveRecord album={albumOf(s)} grooves={grooveRings(s.durationSec)} />}
         open={(_, i) => playTracks(songs, i)}
         caption={(s) => {
           const r = records.get(s.id)
@@ -505,8 +505,8 @@ function JukeboxShelfRow({
               </svg>
             </span>
           ) : (
-            <span className={`relative block rounded-full ${editing && picked === s.id ? 'ring-4 ring-orange-500 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950' : ''}`}>
-              <Record45 album={albumOf(s)} grooves={grooveRings(s.durationSec)} />
+            <span className={`relative block rounded-md ${editing && picked === s.id ? 'ring-4 ring-orange-500 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950' : ''}`}>
+              <SleeveRecord album={albumOf(s)} grooves={grooveRings(s.durationSec)} />
             </span>
           )
         }

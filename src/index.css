@@ -459,6 +459,13 @@ body {
 [data-shelf-item] .jb-sleeve-disc {
   transform: translateY(calc(31% * (1 - var(--shelf-in, var(--shelf-in-at-rest)))));
 }
+/* The Shelves tab's songs: the 45 slides out of its sleeve to the RIGHT as it
+   reaches the middle (`SleeveRecord`, 2026-12-12). The middle one sits above
+   its neighbours so its record lies over the next sleeve, not behind it. */
+[data-shelf-item] .jb-sleeve-45 {
+  transform: translateX(calc(46% * var(--shelf-in, var(--shelf-in-at-rest))));
+}
+[data-shelf-item][aria-current='true'] { z-index: 1; }
 
 /* ── Now Playing ↔ the playing album (`lib/morph.ts`) ─────────────────────────
    The machine on Now Playing and the album page's cover share one name for the

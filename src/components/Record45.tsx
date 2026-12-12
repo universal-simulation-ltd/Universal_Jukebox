@@ -22,3 +22,21 @@ export default function Record45({ album, grooves = DEFAULT_RINGS }: { album: Al
     </span>
   )
 }
+
+/**
+ * A song on the Shelves tab: its album's sleeve with the 45 inside, sliding out
+ * to the RIGHT as it reaches the middle of the shelf (James, 2026-12-12: "show
+ * the album with the disc coming out to the right on the actively selected
+ * one"), as on the pill and Now Playing. The shelf item's `--shelf-in` moves it
+ * (index.css, `.jb-sleeve-45`), so it follows the finger.
+ */
+export function SleeveRecord({ album, grooves }: { album: Album | undefined; grooves?: number }) {
+  return (
+    <span className="relative block aspect-square w-full">
+      <span className="jb-sleeve-45 absolute inset-[4%] block" aria-hidden>
+        <Record45 album={album} grooves={grooves} />
+      </span>
+      <Cover album={album} className="relative block aspect-square w-full rounded-md shadow-lg ring-1 ring-black/10" />
+    </span>
+  )
+}
