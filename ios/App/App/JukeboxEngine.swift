@@ -414,6 +414,7 @@ final class JukeboxEngine: NSObject {
     /// one on the other deck, and the two swap at once.
     func crossfade(_ e: Entry, seconds: Double, hold: Double, curve: Curve, level: Double?, fromPage: Bool = false) {
         if fromPage { dropPageMove(for: e) }
+        CommandLog.note("engine crossfade \"\(e.title)\" \(String(format: "%.1f", seconds))s fromPage=\(fromPage)")
         // Two crossfades at once would need three decks — finish the one in flight.
         finishRetirement()
         cancelPending()

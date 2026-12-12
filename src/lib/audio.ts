@@ -41,6 +41,7 @@
 import { captureElement, ensureRunning, graphExists, releaseElement } from './audioGraph'
 import { releaseTrackUrl, trackUrl } from './trackSource'
 import { noteEvent } from './bgLog'
+import { noteSongChange } from './songActivity'
 import { startEngine, type EngineStoreHooks } from './audioEngine'
 import type { EnginePlanDraft, SiriManifestDraft } from './enginePlan'
 
@@ -563,6 +564,7 @@ export function setCallbacks(callbacks: {
  * spurious "that file wouldn't play" on a track that plays fine.
  */
 export async function load(file: SourceFile, autoplay: boolean, fadeInOverrideSec?: number): Promise<void> {
+  noteSongChange()
   if (native) return native.load(file, autoplay, fadeInOverrideSec)
   // A load is a decision to play THIS, now. Anything still fading out under it
   // is from a change-over the user has just overtaken — and any interruption
@@ -666,6 +668,7 @@ export async function crossfade(
    */
   curve: FadeCurve = 'staggered',
 ): Promise<void> {
+  noteSongChange()
   // The engine's gain is real, so its crossfade is always a crossfade.
   if (native) return native.crossfade(file, seconds, holdSec, curve)
   // ⚠️ A CROSSFADE WITHOUT WORKING GAIN IS NOT A CROSSFADE, IT IS TWO TRACKS AT

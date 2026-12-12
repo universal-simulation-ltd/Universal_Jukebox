@@ -468,8 +468,12 @@ function createBackend(hooks: EngineHooks): EngineBackend {
     currentKey = draft.key
     lastDuration = 0
     const seq = lastSeq
+    const asked = Date.now()
     enqueue(async (p) => {
       const entry = await wire(draft, file)
+      // How long the change-over waited for the queue and the file (2026-12-12:
+      // the time stayed on the old song after a swipe).
+      noteEvent('song-sent', { title: draft.title, waitedMs: Date.now() - asked })
       void send(p, entry, seq).catch(() => {})
     })
   }

@@ -80,7 +80,7 @@ interface MusicLibraryPlugin {
   }>
   artwork(options: { albumId: string; size?: number }): Promise<{ mime?: string; data?: string }>
   prepare(options: { id: string }): Promise<{ uri: string; size: number }>
-  lyrics(options: { id: string }): Promise<{ text?: string; from?: string; formats?: string }>
+  lyrics(options: { id: string; quiet?: boolean }): Promise<{ text?: string; from?: string; formats?: string }>
 }
 
 let plugin: MusicLibraryPlugin | null = null
@@ -448,7 +448,7 @@ export async function musicLibraryLyrics(track: Track, quiet = false): Promise<s
   const id = songIdOf(track.path)
   if (!id || !hasMusicLibrary()) return null
   await load()
-  const { text, from, formats } = await plugin!.lyrics({ id })
+  const { text, from, formats } = await plugin!.lyrics({ id, quiet })
   // Where they came from, or which tags the file had when there were none.
   // `quiet` for the background pass over every song (`lib/lyricsPresence.ts`).
   if (!quiet) console.info(`[jukebox] library lyrics “${track.title}”: ${from ?? '?'}${formats ? ` (${formats})` : ''}`)

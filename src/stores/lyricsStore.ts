@@ -12,6 +12,7 @@ import { hasMusicLibrary, isMusicLibraryTrack, musicLibraryLyrics, musicLibraryO
 import { setHasLyrics } from '../lib/library'
 import { learnLyricsPresence, retryLyricsPresence, withLyricsAnswer, type LyricsAnswer, type PresenceHost } from '../lib/lyricsPresence'
 import type { Track } from '../lib/types'
+import { sinceSongChange } from '../lib/songActivity'
 
 // Finding the words for the track on the deck.
 //
@@ -257,6 +258,7 @@ async function songCarriesWords(track: Track): Promise<LyricsAnswer | null> {
 const presenceHost: PresenceHost = {
   tracks: () => useLibraryStore.getState().tracks,
   check: songCarriesWords,
+  sinceSongChange,
   publish: (found) => {
     useLibraryStore.setState({
       tracks: useLibraryStore.getState().tracks.map((t) => {

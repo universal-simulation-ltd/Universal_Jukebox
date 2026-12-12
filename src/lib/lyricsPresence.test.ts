@@ -80,3 +80,19 @@ describe('timed or plain lyrics, for the two marks', () => {
     expect(trackLyrics(track('none', { hasLyrics: false }), kept)).toBeNull()
   })
 })
+
+describe('standing aside while the song changes', () => {
+  it('waits until the change-over is past before asking', async () => {
+    let tracks = [track('k')]
+    let calls = 0
+    const asked: number[] = []
+    await learnLyricsPresence({
+      tracks: () => tracks,
+      check: async () => (asked.push(calls), 'plain'),
+      publish: (found) => { tracks = tracks.map((t) => (found.has(t.id) ? withLyricsAnswer(t, found.get(t.id)!) : t)) },
+      sinceSongChange: () => (calls++ === 0 ? 0 : 60_000),
+    })
+    expect(asked).toEqual([2])
+    expect(tracks[0].hasLyrics).toBe(true)
+  })
+})

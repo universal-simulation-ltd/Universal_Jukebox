@@ -34,10 +34,20 @@ export function needsLyricsAnswer(track: Track): boolean {
   return track.hasLyrics === undefined || (track.hasLyrics === true && track.lyricsTimed === undefined)
 }
 
-/** Breathing room between songs. */
-const GAP_MS = 20
-/** How often answers found so far are shown and kept. */
-const PUBLISH_MS = 3000
+/**
+ * Breathing room between songs. ⚠️ Was 20 ms, which asked iOS about some 16
+ * songs a second for minutes after a library resync, and the player lagged
+ * a swipe behind while it ran (James, 2026-12-12: "the time not changing when
+ * I change tracks"). A few minutes longer for a big library is the price.
+ */
+const GAP_MS = 250
+/**
+ * How often answers found so far are shown and kept. Each publish re-sorts
+ * every list on screen, so not often.
+ */
+const PUBLISH_MS = 15000
+/** How long after a song change to wait before asking again. */
+const QUIET_AFTER_CHANGE_MS = 6000
 
 export interface PresenceHost {
   tracks(): Track[]
@@ -45,6 +55,8 @@ export interface PresenceHost {
   check(track: Track): Promise<LyricsAnswer | null>
   /** Show and keep these answers — one call per batch. */
   publish(found: Map<string, LyricsAnswer>): void
+  /** Milliseconds since the player changed song; the pass waits while it's recent. */
+  sinceSongChange?(): number
 }
 
 let running = false
@@ -67,6 +79,10 @@ export async function learnLyricsPresence(host: PresenceHost): Promise<void> {
     for (;;) {
       const track = host.tracks().find((t) => needsLyricsAnswer(t) && !skipped.has(t.id) && !found.has(t.id))
       if (!track) break
+      // Stand aside while a song change is going through.
+      while (host.sinceSongChange && host.sinceSongChange() < QUIET_AFTER_CHANGE_MS) {
+        await new Promise((r) => setTimeout(r, 500))
+      }
       let answer: LyricsAnswer | null = null
       try {
         answer = await host.check(track)

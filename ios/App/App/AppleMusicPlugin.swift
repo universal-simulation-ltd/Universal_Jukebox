@@ -207,7 +207,11 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("No song was named.", "NO_SONG")
             return
         }
-        DispatchQueue.global(qos: .userInitiated).async {
+        // The background pass over every song (`lib/lyricsPresence.ts`) asks
+        // quietly: a line per song filled the playback log so fast it wiped
+        // itself every few minutes (2026-12-12). Only a song being played logs.
+        let quiet = call.getBool("quiet") ?? false
+        DispatchQueue.global(qos: quiet ? .utility : .userInitiated).async {
             let began = Date()
             defer {
                 let ms = Int(Date().timeIntervalSince(began) * 1000)
@@ -218,7 +222,7 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
                 value: NSNumber(value: id), forProperty: MPMediaItemPropertyPersistentID))
             guard let item = query.items?.first else {
                 NSLog("[jukebox:native] lyrics id=%@ not in the library", key)
-                CommandLog.note("music lyrics \(key) not in the library")
+                if !quiet { CommandLog.note("music lyrics \(key) not in the library") }
                 call.resolve(["from": "missing"])
                 return
             }
@@ -267,7 +271,7 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
             } else if candidates.isEmpty {
                 NSLog("[jukebox:native] lyrics id=%@ none (no asset URL; protected=%d)", key, item.hasProtectedAsset ? 1 : 0)
-                CommandLog.note("music lyrics \(key) none (no asset URL)")
+                if !quiet { CommandLog.note("music lyrics \(key) none (no asset URL)") }
                 call.resolve(["from": "no-asset"])
                 return
             }
@@ -278,12 +282,12 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
                 // found, whether it is timed, and how it starts.
                 let all = candidates.map { "\($0.from)[\($0.text.count)\(Self.looksTimed($0.text) ? " timed" : "")]" }.joined(separator: " ")
                 let start = String(best.text.prefix(48)).replacingOccurrences(of: "\n", with: "⏎")
-                CommandLog.note("music lyrics \(key) picked \(best.from) \(all) “\(start)”")
+                if !quiet { CommandLog.note("music lyrics \(key) picked \(best.from) \(all) “\(start)”") }
                 call.resolve(["text": best.text, "from": best.from])
                 return
             }
             NSLog("[jukebox:native] lyrics id=%@ none (ext=%@ formats=%@)", key, ext, seen.joined(separator: ","))
-            CommandLog.note("music lyrics \(key) none ext=\(ext) formats=\(seen.joined(separator: ","))")
+            if !quiet { CommandLog.note("music lyrics \(key) none ext=\(ext) formats=\(seen.joined(separator: ","))") }
             call.resolve(["from": "none", "formats": seen.joined(separator: ",")])
         }
     }
