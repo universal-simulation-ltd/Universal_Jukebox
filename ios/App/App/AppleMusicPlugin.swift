@@ -209,44 +209,72 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["from": "missing"])
                 return
             }
-            // ⚠️ THREE PLACES, IN ORDER. `MPMediaItem.lyrics` is often empty
-            // for a song that has them (a long-standing iOS quirk), so the
-            // song's own file in the library is read next — `AVAsset.lyrics`,
-            // then every metadata format it carries, for an ID3 USLT frame
-            // (MP3) or an iTunes ©lyr atom (M4A). James's LRCGET-embedded MP3s
-            // showed none on 2026-10-12 with the first alone.
-            if let text = Self.nonEmpty(item.lyrics) {
-                NSLog("[jukebox:native] lyrics id=%@ from=item chars=%d", key, text.count)
-                call.resolve(["text": text, "from": "item"])
-                return
-            }
-            guard let url = item.assetURL else {
+            // ⚠️ EVERY PLACE, AND THE TIMED SHEET WINS. `MPMediaItem.lyrics` is
+            // often empty for a song that has them (a long-standing iOS quirk),
+            // so the song's own file in the library is read too: `AVAsset.lyrics`,
+            // then every metadata format it carries, for an ID3 USLT frame (MP3),
+            // an iTunes ©lyr atom (M4A) or a TXXX "SYNCEDLYRICS" / "LYRICS" /
+            // "UNSYNCEDLYRICS" frame. A tagger that fetches timed lyrics often
+            // leaves the plain sheet beside them, and the first one found was
+            // returned, so the words never followed the song and the lyrics round
+            // the record (timed only) never showed (James, 2026-12-12: "My lyrics
+            // don't seem to be showing since I resynced my music library"). The
+            // web reader has always kept the timed one (`preferLyrics`, tags.ts).
+            var candidates: [(text: String, from: String)] = []
+            if let text = Self.nonEmpty(item.lyrics) { candidates.append((text, "item")) }
+            var seen: [String] = []
+            var ext = ""
+            if let url = item.assetURL {
+                ext = url.pathExtension
+                let asset = AVURLAsset(url: url)
+                if let text = Self.nonEmpty(asset.lyrics) { candidates.append((text, "asset")) }
+                let lyricIds: Set<AVMetadataIdentifier> = [.id3MetadataUnsynchronizedLyric, .iTunesMetadataLyrics]
+                for format in asset.availableMetadataFormats {
+                    let items = asset.metadata(forFormat: format)
+                    seen.append("\(format.rawValue):\(items.count)")
+                    for meta in items {
+                        guard let text = Self.nonEmpty(meta.stringValue) else { continue }
+                        if meta.identifier.map(lyricIds.contains) == true {
+                            candidates.append((text, format.rawValue))
+                        } else if meta.identifier == .id3MetadataUserText, Self.isLyricKey(Self.userTextDescription(meta)) {
+                            candidates.append((text, "\(format.rawValue):TXXX"))
+                        }
+                    }
+                }
+            } else if candidates.isEmpty {
                 NSLog("[jukebox:native] lyrics id=%@ none (no asset URL; protected=%d)", key, item.hasProtectedAsset ? 1 : 0)
                 call.resolve(["from": "no-asset"])
                 return
             }
-            let asset = AVURLAsset(url: url)
-            if let text = Self.nonEmpty(asset.lyrics) {
-                NSLog("[jukebox:native] lyrics id=%@ from=asset chars=%d", key, text.count)
-                call.resolve(["text": text, "from": "asset"])
+            if let best = candidates.first(where: { Self.looksTimed($0.text) }) ?? candidates.first {
+                NSLog("[jukebox:native] lyrics id=%@ from=%@ chars=%d timed=%d of=%d", key, best.from, best.text.count, Self.looksTimed(best.text) ? 1 : 0, candidates.count)
+                call.resolve(["text": best.text, "from": best.from])
                 return
             }
-            let lyricIds: Set<AVMetadataIdentifier> = [.id3MetadataUnsynchronizedLyric, .iTunesMetadataLyrics]
-            var seen: [String] = []
-            for format in asset.availableMetadataFormats {
-                let items = asset.metadata(forFormat: format)
-                seen.append("\(format.rawValue):\(items.count)")
-                for meta in items where meta.identifier.map(lyricIds.contains) == true {
-                    if let text = Self.nonEmpty(meta.stringValue) {
-                        NSLog("[jukebox:native] lyrics id=%@ from=%@ chars=%d", key, format.rawValue, text.count)
-                        call.resolve(["text": text, "from": format.rawValue])
-                        return
-                    }
-                }
-            }
-            NSLog("[jukebox:native] lyrics id=%@ none (ext=%@ formats=%@)", key, url.pathExtension, seen.joined(separator: ","))
+            NSLog("[jukebox:native] lyrics id=%@ none (ext=%@ formats=%@)", key, ext, seen.joined(separator: ","))
             call.resolve(["from": "none", "formats": seen.joined(separator: ",")])
         }
+    }
+
+    /// A `[mm:ss` at the start of any line: an LRC sheet, timed. The same test as
+    /// `LOOKS_SYNCED` in src/lib/tags.ts.
+    private static func looksTimed(_ text: String) -> Bool {
+        text.range(of: #"(?m)^\s*\[\d{1,3}:\d{2}"#, options: .regularExpression) != nil
+    }
+
+    /// The description of an ID3 TXXX frame ("SYNCEDLYRICS", …), wherever this
+    /// iOS keeps it on the item.
+    private static func userTextDescription(_ meta: AVMetadataItem) -> String {
+        if let info = meta.extraAttributes?[.info] as? String { return info }
+        if let key = meta.key as? String { return key }
+        return ""
+    }
+
+    /// LYRICS, UNSYNCEDLYRICS, SYNCEDLYRICS, any case or spacing; never LYRICIST
+    /// (a songwriter's name). `LYRIC_KEYS` in src/lib/tags.ts.
+    private static func isLyricKey(_ key: String) -> Bool {
+        let k = key.uppercased().replacingOccurrences(of: #"[\s_-]+"#, with: "", options: .regularExpression)
+        return k == "LYRICS" || k == "UNSYNCEDLYRICS" || k == "SYNCEDLYRICS"
     }
 
     private static func nonEmpty(_ text: String?) -> String? {
