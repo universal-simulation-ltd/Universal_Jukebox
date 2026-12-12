@@ -127,14 +127,14 @@ export function addScan(existing: Library, prefix: string, scanned: Library): Li
   // …and so does whether it has words, where the new read could not say: a
   // Music-library refresh never knows (`lib/lyricsPresence.ts` asks iOS, one
   // song at a time), and asking every song again on each refresh is minutes.
-  const words = new Map<string, boolean>()
-  for (const t of existing.tracks) if (t.hasLyrics !== undefined) words.set(t.id, t.hasLyrics)
+  const words = new Map<string, Pick<Track, 'hasLyrics' | 'lyricsTimed'>>()
+  for (const t of existing.tracks) if (t.hasLyrics !== undefined) words.set(t.id, { hasLyrics: t.hasLyrics, lyricsTimed: t.lyricsTimed })
   const rescanned = learnt.size === 0 && words.size === 0
     ? scanned.tracks
     : scanned.tracks.map((t) => {
       let next = t
       if (!t.durationSec && learnt.has(t.id)) next = { ...next, durationSec: learnt.get(t.id) }
-      if (t.hasLyrics === undefined && words.has(t.id)) next = { ...next, hasLyrics: words.get(t.id) }
+      if (t.hasLyrics === undefined && words.has(t.id)) next = { ...next, ...words.get(t.id) }
       return next
     })
   const tracks = [...kept, ...rescanned]

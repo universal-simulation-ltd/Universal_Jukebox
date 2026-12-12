@@ -79,12 +79,20 @@ export interface Track {
    * and in the background for anything scanned before it existed or read
    * through iOS (`lib/lyricsPresence.ts`). A lyrics file kept for the track
    * (an `.lrc` beside it, one the person added, one looked up) is NOT this —
-   * that is `lib/lyricRecords.ts`; `trackHasLyrics` asks both.
+   * that is `lib/lyricRecords.ts`; `trackLyrics` asks both.
    */
   hasLyrics?: boolean
+  /**
+   * With `hasLyrics`: whether those words are timed (they follow the song).
+   * Undefined = not checked yet, or no words. Learnt with `hasLyrics`.
+   */
+  lyricsTimed?: boolean
   /** `albumKey(...)`. */
   albumId: string
 }
+
+/** What words a song has to hand, for the lyric marks: timed, plain, or none. */
+export type LyricsKind = 'timed' | 'plain'
 
 /** One album, assembled from the tracks that share an `albumId`. */
 export interface Album {

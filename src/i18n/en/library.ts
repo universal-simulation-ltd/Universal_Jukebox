@@ -86,6 +86,7 @@ export default {
   'listen_to_this_album': 'Listen to this album', // the same card above the Albums list and on Now Playing: a tap plays the song's album from that song
   'listen_to_this_song': 'Listen to this song', // the same card above the Songs list: a tap plays the song and 19 others at random
   'lyrics_available': 'Lyrics available', // the speech-bubble mark after a song or album name: its words can be shown
+  'lyrics_timed': 'Timed lyrics', // the solid speech-bubble mark: the words follow the song as it plays
   'another': 'Another', // small button on the “Listen to this” card: shows a different random song; short
   'another_song': 'Another song at random', // screen reader and hover for that button
   'hide': 'Hide', // hides the card until the app is next opened

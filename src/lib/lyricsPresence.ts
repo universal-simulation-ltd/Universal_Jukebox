@@ -14,7 +14,25 @@
 // file until a folder is allowed back) is left unknown and tried again the
 // next time the files change.
 
-import type { Track } from './types'
+import type { LyricsKind, Track } from './types'
+
+/** A song's answer: timed or plain words, or false for none. */
+export type LyricsAnswer = LyricsKind | false
+
+/** The track with that answer on it (`hasLyrics` and `lyricsTimed`). */
+export function withLyricsAnswer(track: Track, answer: LyricsAnswer): Track {
+  const hasLyrics = answer !== false
+  const lyricsTimed = hasLyrics ? answer === 'timed' : undefined
+  return track.hasLyrics === hasLyrics && track.lyricsTimed === lyricsTimed ? track : { ...track, hasLyrics, lyricsTimed }
+}
+
+/**
+ * Still to ask: never asked, or known to have words but not yet whether
+ * they're timed (libraries learnt before the timed mark, 2026-12-12).
+ */
+export function needsLyricsAnswer(track: Track): boolean {
+  return track.hasLyrics === undefined || (track.hasLyrics === true && track.lyricsTimed === undefined)
+}
 
 /** Breathing room between songs. */
 const GAP_MS = 20
@@ -23,10 +41,10 @@ const PUBLISH_MS = 3000
 
 export interface PresenceHost {
   tracks(): Track[]
-  /** True / false, or null when it cannot be asked about now. */
-  check(track: Track): Promise<boolean | null>
+  /** Timed, plain or none, or null when it cannot be asked about now. */
+  check(track: Track): Promise<LyricsAnswer | null>
   /** Show and keep these answers — one call per batch. */
-  publish(found: Map<string, boolean>): void
+  publish(found: Map<string, LyricsAnswer>): void
 }
 
 let running = false
@@ -37,7 +55,7 @@ const skipped = new Set<string>()
 export async function learnLyricsPresence(host: PresenceHost): Promise<void> {
   if (running) return
   running = true
-  const found = new Map<string, boolean>()
+  const found = new Map<string, LyricsAnswer>()
   let lastPublish = Date.now()
   const flush = () => {
     if (found.size === 0) return
@@ -47,9 +65,9 @@ export async function learnLyricsPresence(host: PresenceHost): Promise<void> {
   }
   try {
     for (;;) {
-      const track = host.tracks().find((t) => t.hasLyrics === undefined && !skipped.has(t.id) && !found.has(t.id))
+      const track = host.tracks().find((t) => needsLyricsAnswer(t) && !skipped.has(t.id) && !found.has(t.id))
       if (!track) break
-      let answer: boolean | null = null
+      let answer: LyricsAnswer | null = null
       try {
         answer = await host.check(track)
       } catch {

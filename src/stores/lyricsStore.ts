@@ -10,7 +10,7 @@ import { settings } from './settingsStore'
 import { barsOnlineLyrics } from '../lib/nativeFile'
 import { hasMusicLibrary, isMusicLibraryTrack, musicLibraryLyrics, musicLibraryOnMac, prepareSong } from '../lib/appleMusic'
 import { setHasLyrics } from '../lib/library'
-import { learnLyricsPresence, retryLyricsPresence, type PresenceHost } from '../lib/lyricsPresence'
+import { learnLyricsPresence, retryLyricsPresence, withLyricsAnswer, type LyricsAnswer, type PresenceHost } from '../lib/lyricsPresence'
 import type { Track } from '../lib/types'
 
 // Finding the words for the track on the deck.
@@ -221,27 +221,37 @@ async function run(track: Track, set: (partial: Partial<LyricsState>) => void): 
 
 // ── Which songs carry words, for the lyric-sheet mark on the lists ──────────
 
+/** Timed or plain, from a sheet; false for none. */
+function kindOf(sheet: LyricSheet | null): LyricsAnswer {
+  return sheet ? (sheet.synced ? 'timed' : 'plain') : false
+}
+
 /**
- * Whether the song itself carries words — the file's tags, the Music
- * library's own lyrics, the example's — or null when it cannot be asked about
- * now. Never the network, and never a copy out of the Music library.
+ * Whether the song itself carries words, and whether they're timed — the
+ * file's tags, the Music library's own lyrics, the example's — or null when it
+ * cannot be asked about now. Never the network, and never a copy out of the
+ * Music library.
  */
-async function songCarriesWords(track: Track): Promise<boolean | null> {
-  if (exampleLyrics(track)) return true
+async function songCarriesWords(track: Track): Promise<LyricsAnswer | null> {
+  const example = exampleLyrics(track)
+  if (example) return kindOf(example)
   const library = useLibraryStore.getState()
   if (isMusicLibraryTrack(library.roots, track)) {
     if (!hasMusicLibrary()) return null
     const raw = await musicLibraryLyrics(track, true)
-    if (raw !== null && parseLyrics(raw) !== null) return true
+    const fromLibrary = raw !== null ? parseLyrics(raw) : null
+    if (fromLibrary?.synced || (fromLibrary && !musicLibraryOnMac())) return kindOf(fromLibrary)
+    if (!musicLibraryOnMac()) return false
     // The Mac answers with a `.lrc` beside the song only; its own tags are
     // read from the file, which on a Mac is the song itself, not a copy.
-    if (!musicLibraryOnMac()) return false
     const file = await prepareSong(track).catch(() => null)
-    return file ? (await lyricsFromFile(file)) !== null : null
+    if (!file) return fromLibrary ? kindOf(fromLibrary) : null
+    const fromFile = await lyricsFromFile(file)
+    return fromFile?.synced || !fromLibrary ? kindOf(fromFile) : kindOf(fromLibrary)
   }
   const file = library.fileFor(track)
   if (!file) return null
-  return (await lyricsFromFile(file)) !== null
+  return kindOf(await lyricsFromFile(file))
 }
 
 const presenceHost: PresenceHost = {
@@ -250,8 +260,8 @@ const presenceHost: PresenceHost = {
   publish: (found) => {
     useLibraryStore.setState({
       tracks: useLibraryStore.getState().tracks.map((t) => {
-        const has = found.get(t.id)
-        return has !== undefined && t.hasLyrics !== has ? { ...t, hasLyrics: has } : t
+        const answer = found.get(t.id)
+        return answer === undefined ? t : withLyricsAnswer(t, answer)
       }),
     })
     void setHasLyrics(found)

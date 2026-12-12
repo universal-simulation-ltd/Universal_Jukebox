@@ -138,7 +138,7 @@ export default function AlbumGrid({ query, order, genre: inGenre, hold }: AlbumG
             second line is usually the half that identifies the record. */}
         <p className={`mt-2 line-clamp-2 font-medium text-slate-900 group-hover:text-orange-700 dark:text-slate-100 dark:group-hover:text-orange-400 ${small ? 'text-[11.5px] leading-snug' : 'text-[13px]'}`}>
           {shownName(album.title)}
-          {withLyrics.has(album.id) && <LyricsMark className="ml-1 h-[0.95em] w-[0.95em] -translate-y-px align-middle text-orange-700 dark:text-orange-400" />}
+          {withLyrics.has(album.id) && <LyricsMark kind={withLyrics.get(album.id)} className="ml-1 h-[0.95em] w-[0.95em] -translate-y-px align-middle text-orange-700 dark:text-orange-400" />}
         </p>
         <p className={`line-clamp-1 text-slate-500 dark:text-slate-400 ${small ? 'text-[10.5px]' : 'text-[12px]'}`}>
           {shownName(album.artist)}

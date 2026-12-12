@@ -293,7 +293,7 @@ export function SongRow({ track, onPlay, subtitle, ticked, cover }: {
               {isCurrent && playing ? '▶ ' : ''}
               {track.title}
             </span>
-            {hasLyrics && <LyricsMark className="h-[13px] w-[13px] text-orange-700 dark:text-orange-400" />}
+            {hasLyrics && <LyricsMark kind={hasLyrics} className="h-[13px] w-[13px] text-orange-700 dark:text-orange-400" />}
           </span>
           <span className="block truncate text-[12px] text-slate-500 dark:text-slate-400">
             {subtitle ?? ([track.artist, track.album].filter(Boolean).join(' — ') || t('library.unknown'))}

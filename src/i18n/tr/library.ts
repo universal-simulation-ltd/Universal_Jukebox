@@ -71,6 +71,7 @@ const library: Draft['library'] = {
   'listen_to_this_album': 'Bu albümü dinleyin',
   'listen_to_this_song': 'Bu şarkıyı dinleyin',
   'lyrics_available': 'Şarkı sözleri var',
+  'lyrics_timed': 'Zamanlı şarkı sözleri',
 
   'another': 'Başka',
 

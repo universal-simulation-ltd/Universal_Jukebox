@@ -1,7 +1,7 @@
 // Which tracks have a lyrics file KEPT for them with words in it: an `.lrc`
 // found beside the song (`folderLyrics.ts`), one the person added, or one
 // looked up on lrclib. The other half of "has lyrics" — the song's own tags —
-// is `Track.hasLyrics`; `trackHasLyrics` asks both, for the lyric-sheet mark
+// is `Track.hasLyrics`; `trackLyrics` asks both, for the lyric-sheet mark
 // on the lists (James, 2026-10-20: "an icon on each album / track to show if
 // there's lyrics available").
 //
@@ -11,10 +11,10 @@
 // `library.ts` says one changed.
 
 import { create } from 'zustand'
-import { lyricRecordIds, onLyricRecordsChanged } from './library'
-import type { Track } from './types'
+import { lyricRecordIds, onLyricRecordsChanged, type KeptLyrics } from './library'
+import type { LyricsKind, Track } from './types'
 
-export const useLyricRecords = create<{ ids: ReadonlySet<string> }>(() => ({ ids: new Set() }))
+export const useLyricRecords = create<{ ids: ReadonlyMap<string, KeptLyrics> }>(() => ({ ids: new Map() }))
 
 let reading = false
 let again = false
@@ -40,7 +40,15 @@ if (typeof indexedDB !== 'undefined') {
   onLyricRecordsChanged(() => void read())
 }
 
-/** Whether a track's words are to hand: in the song, or kept for it. */
-export function trackHasLyrics(track: Track, kept: ReadonlySet<string>): boolean {
-  return track.hasLyrics === true || kept.has(track.id)
+/**
+ * What words a track has to hand, for the lyric marks: timed, plain, or null
+ * for none. Mirrors the order the player looks (`localLyricSheet`): the
+ * person's own file first, then the song's tags, then one looked up.
+ */
+export function trackLyrics(track: Track, kept: ReadonlyMap<string, KeptLyrics>): LyricsKind | null {
+  const record = kept.get(track.id)
+  if (record?.own) return record.timed ? 'timed' : 'plain'
+  if (track.hasLyrics === true) return track.lyricsTimed ? 'timed' : 'plain'
+  if (record) return record.timed ? 'timed' : 'plain'
+  return null
 }

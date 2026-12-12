@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { learnLyricsPresence, retryLyricsPresence } from './lyricsPresence'
+import { learnLyricsPresence, retryLyricsPresence, withLyricsAnswer, type LyricsAnswer } from './lyricsPresence'
+import { trackLyrics } from './lyricRecords'
+import { lyricsLookTimed } from './tags'
 import type { Track } from './types'
 
 function track(id: string, over: Partial<Track> = {}): Track {
@@ -10,7 +12,7 @@ describe('learning which songs carry words', () => {
   it('asks only the unknown ones, keeps the answers, and leaves the unanswerable unknown', async () => {
     let tracks = [track('a'), track('b', { hasLyrics: false }), track('c'), track('d')]
     const asked: string[] = []
-    const answers: Record<string, boolean | null> = { a: true, c: null, d: false }
+    const answers: Record<string, LyricsAnswer | null> = { a: 'plain', c: null, d: false }
     await learnLyricsPresence({
       tracks: () => tracks,
       check: async (t) => {
@@ -18,7 +20,7 @@ describe('learning which songs carry words', () => {
         return answers[t.id] ?? null
       },
       publish: (found) => {
-        tracks = tracks.map((t) => (found.has(t.id) ? { ...t, hasLyrics: found.get(t.id) } : t))
+        tracks = tracks.map((t) => (found.has(t.id) ? withLyricsAnswer(t, found.get(t.id)!) : t))
       },
     })
     expect(asked).toEqual(['a', 'c', 'd'])
@@ -26,11 +28,11 @@ describe('learning which songs carry words', () => {
 
     // Not asked again this session…
     asked.length = 0
-    await learnLyricsPresence({ tracks: () => tracks, check: async (t) => (asked.push(t.id), true), publish: () => {} })
+    await learnLyricsPresence({ tracks: () => tracks, check: async (t) => (asked.push(t.id), 'plain'), publish: () => {} })
     expect(asked).toEqual([])
     // …until the files change.
     retryLyricsPresence()
-    await learnLyricsPresence({ tracks: () => tracks, check: async (t) => (asked.push(t.id), true), publish: () => {} })
+    await learnLyricsPresence({ tracks: () => tracks, check: async (t) => (asked.push(t.id), 'plain'), publish: () => {} })
     expect(asked).toEqual(['c'])
   })
 
@@ -39,8 +41,42 @@ describe('learning which songs carry words', () => {
     await learnLyricsPresence({
       tracks: () => tracks,
       check: async () => { throw new Error('gone') },
-      publish: (found) => { tracks = tracks.map((t) => ({ ...t, hasLyrics: found.get(t.id) })) },
+      publish: (found) => { tracks = tracks.map((t) => (found.has(t.id) ? withLyricsAnswer(t, found.get(t.id)!) : t)) },
     })
     expect(tracks[0].hasLyrics).toBeUndefined()
+  })
+})
+
+describe('timed or plain lyrics, for the two marks', () => {
+  it('asks again a song known to have words but not whether they are timed', async () => {
+    let tracks = [track('f', { hasLyrics: true }), track('g', { hasLyrics: true, lyricsTimed: false }), track('h', { hasLyrics: false })]
+    const asked: string[] = []
+    await learnLyricsPresence({
+      tracks: () => tracks,
+      check: async (t) => (asked.push(t.id), 'timed'),
+      publish: (found) => { tracks = tracks.map((t) => (found.has(t.id) ? withLyricsAnswer(t, found.get(t.id)!) : t)) },
+    })
+    expect(asked).toEqual(['f'])
+    expect(tracks[0]).toMatchObject({ hasLyrics: true, lyricsTimed: true })
+  })
+
+  it('tells a timed sheet from plain words and a stray timestamp', () => {
+    expect(lyricsLookTimed('[ar:Someone]\n[00:01.00]Line one\n[00:04.50]line two')).toBe(true)
+    expect(lyricsLookTimed('Line one\nline two')).toBe(false)
+    expect(lyricsLookTimed('[00:00.00]\nLine one\nline two\nline three')).toBe(false)
+    expect(lyricsLookTimed(undefined)).toBe(false)
+  })
+
+  it('picks the mark the way the player picks the sheet', () => {
+    const kept = new Map([
+      ['own', { timed: false, own: true }],
+      ['web', { timed: true, own: false }],
+    ])
+    expect(trackLyrics(track('own', { hasLyrics: true, lyricsTimed: true }), kept)).toBe('plain')
+    expect(trackLyrics(track('web', { hasLyrics: true, lyricsTimed: false }), kept)).toBe('plain')
+    expect(trackLyrics(track('web'), kept)).toBe('timed')
+    expect(trackLyrics(track('tags', { hasLyrics: true, lyricsTimed: true }), kept)).toBe('timed')
+    expect(trackLyrics(track('tags', { hasLyrics: true }), kept)).toBe('plain')
+    expect(trackLyrics(track('none', { hasLyrics: false }), kept)).toBeNull()
   })
 })

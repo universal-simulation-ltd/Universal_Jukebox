@@ -486,7 +486,7 @@ export function AlbumsScreen(props: ListProps) {
                   <button type="button" className="jx-row" {...held.bind({ kind: 'album', album })} onClick={() => { if (!held.consumed() && !held.ticked({ kind: 'album', album })) navigate({ view: 'album', albumId: album.id }) }}>
                     <Cover album={album} className="jx-thumb" />
                     <span>
-                      <b className="jx-named"><span>{shownName(album.title)}</span>{withLyrics.has(album.id) && <LyricsMark className="jx-lyrics-mark" />}</b>
+                      <b className="jx-named"><span>{shownName(album.title)}</span>{withLyrics.has(album.id) && <LyricsMark className="jx-lyrics-mark" kind={withLyrics.get(album.id)} />}</b>
                       <small>{[shownName(album.artist), album.year].filter(Boolean).join(' · ')}</small>
                     </span>
                   </button>
@@ -506,7 +506,7 @@ export function AlbumsScreen(props: ListProps) {
                   {tick(sel, album.id, shownName(album.title), t)}
                   <button type="button" className="jx-tile" {...held.bind({ kind: 'album', album })} onClick={() => { if (!held.consumed() && !held.ticked({ kind: 'album', album })) navigate({ view: 'album', albumId: album.id }) }}>
                     <Cover album={album} className="jx-cover" />
-                    <b className="jx-named"><span>{shownName(album.title)}</span>{withLyrics.has(album.id) && <LyricsMark className="jx-lyrics-mark" />}</b>
+                    <b className="jx-named"><span>{shownName(album.title)}</span>{withLyrics.has(album.id) && <LyricsMark className="jx-lyrics-mark" kind={withLyrics.get(album.id)} />}</b>
                     <small>{shownName(album.artist)}</small>
                   </button>
                 </li>
@@ -772,7 +772,7 @@ export function SongList({
                 <Cover album={albumOf.get(track.albumId)} className="jx-thumb" />
               )}
               <span>
-                <b className="jx-named"><span>{track.title}</span>{hasLyrics(track) && <LyricsMark className="jx-lyrics-mark" />}</b>
+                <b className="jx-named"><span>{track.title}</span>{hasLyrics(track) && <LyricsMark className="jx-lyrics-mark" kind={hasLyrics(track) ?? undefined} />}</b>
                 <small>
                   {/* Its plays in the world after it, once Hits has looked it up. */}
                   {[

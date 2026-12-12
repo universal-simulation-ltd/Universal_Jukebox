@@ -13,6 +13,8 @@
 // session. A player that shows an error box instead of playing your music has
 // its priorities backwards.
 
+import { lyricsLookTimed } from './tags'
+import { withLyricsAnswer, type LyricsAnswer } from './lyricsPresence'
 import type { Album, Root, Track } from './types'
 
 const DB_NAME = 'unisim-jukebox'
@@ -167,7 +169,7 @@ export async function putTracks(tracks: Track[]): Promise<void> {
 }
 
 /** Keep whether these tracks carry words (`Track.hasLyrics`), in one transaction. */
-export async function setHasLyrics(found: ReadonlyMap<string, boolean>): Promise<void> {
+export async function setHasLyrics(found: ReadonlyMap<string, LyricsAnswer>): Promise<void> {
   if (found.size === 0) return
   const db = await open()
   if (!db) return
@@ -179,11 +181,13 @@ export async function setHasLyrics(found: ReadonlyMap<string, boolean>): Promise
       return resolve()
     }
     const store = t.objectStore(STORE_TRACKS)
-    for (const [id, hasLyrics] of found) {
+    for (const [id, answer] of found) {
       const get = store.get(id)
       get.onsuccess = () => {
         const track = get.result as Track | undefined
-        if (track && track.hasLyrics !== hasLyrics) store.put({ ...track, hasLyrics })
+        if (!track) return
+        const next = withLyricsAnswer(track, answer)
+        if (next !== track) store.put(next)
       }
     }
     t.oncomplete = () => resolve()
@@ -388,11 +392,23 @@ export async function clearLyrics(): Promise<void> {
 }
 
 /** The tracks with a lyrics file kept for them that has words in it — `lib/lyricRecords.ts`. */
-export async function lyricRecordIds(): Promise<Set<string>> {
-  const ids = new Set<string>()
+export async function lyricRecordIds(): Promise<Map<string, KeptLyrics>> {
+  const kept = new Map<string, KeptLyrics>()
   const all = (await tx<LyricRecord[]>(STORE_LYRICS, 'readonly', (s) => s.getAll())) ?? []
-  for (const r of all) if (typeof r.raw === 'string' && r.raw.trim() !== '') ids.add(r.id)
-  return ids
+  for (const r of all) {
+    if (typeof r.raw !== 'string' || r.raw.trim() === '') continue
+    kept.set(r.id, { timed: lyricsLookTimed(r.raw), own: r.source === 'upload' || r.source === 'folder' })
+  }
+  return kept
+}
+
+/**
+ * A lyrics file kept for a track: whether it's timed, and whether it's the
+ * person's own (`'upload'` or `'folder'`), which wins over the song's tags.
+ */
+export interface KeptLyrics {
+  timed: boolean
+  own: boolean
 }
 
 /** Told whenever a lyrics file is kept, dropped or cleared. */

@@ -249,6 +249,26 @@ function picture(declaredMime: string | undefined, bytes: Uint8Array): Picture |
 const LOOKS_SYNCED = /^\s*\[\d{1,3}:\d{2}/m
 
 /**
+ * Whether a lyric sheet is timed enough to follow: the same two rules as
+ * `parseLyrics` in `lyrics.ts` (at least two timed lines, and most of the
+ * lines), without importing it, so this file still depends on nothing. Used
+ * for the timed / plain lyrics marks on the lists (James, 2026-12-12: "an icon
+ * difference for lyrics untimed and lyrics timed in the song list").
+ */
+export function lyricsLookTimed(raw: string | undefined): boolean {
+  if (!raw) return false
+  let timed = 0
+  let content = 0
+  for (const line of raw.split(/\r\n?|\n/)) {
+    const body = line.trim()
+    if (!body) continue
+    if (/^\[\d{1,3}:\d{2}/.test(body)) { timed++; content++ }
+    else if (!/^\[[a-z]{1,8}:[^\]]*\]$/i.test(body)) content++
+  }
+  return timed >= 2 && timed >= content * 0.5
+}
+
+/**
  * Keep the better of two sheets: a timed one beats an untimed one, and
  * otherwise the first one found wins.
  *

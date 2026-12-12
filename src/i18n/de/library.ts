@@ -71,6 +71,7 @@ const library: Draft['library'] = {
   'listen_to_this_album': 'Dieses Album hören',
   'listen_to_this_song': 'Diesen Song hören',
   'lyrics_available': 'Songtext vorhanden',
+  'lyrics_timed': 'Songtext mit Zeitmarken',
 
   'another': 'Anderer',
 

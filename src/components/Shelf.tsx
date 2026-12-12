@@ -1,4 +1,5 @@
 import TrackOptions from './TrackOptions'
+import type { LyricsKind } from '../lib/types'
 import { useAlbumArt } from '../lib/madeSleeves'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Cover from './Cover'
@@ -256,7 +257,7 @@ export default function Shelf({ albums, lead, groups, hold }: { albums: Album[];
           open={(a) => navigate({ view: 'album', albumId: a.id })}
           // The phone's long-press sheet (`native/CollectionHold`); the website passes none.
           hold={hold}
-          caption={(a) => ({ title: a.title, detail: t('shelves.album_caption', { detail: [a.artist, a.year].filter(Boolean).join(' · ') }), lyrics: withLyrics.has(a.id) })}
+          caption={(a) => ({ title: a.title, detail: t('shelves.album_caption', { detail: [a.artist, a.year].filter(Boolean).join(' · ') }), lyrics: withLyrics.get(a.id) })}
         />
       )}
     />
@@ -280,7 +281,7 @@ export function AlbumRow({ albums, hold }: { albums: Album[]; hold?(album: Album
       render={(a) => <Sleeve album={a} />}
       artOf={(a) => a}
       open={(a) => navigate({ view: 'album', albumId: a.id })}
-      caption={(a) => ({ title: a.title, detail: [a.year, t.plural('common.tracks', a.trackCount)].filter(Boolean).join(' · '), lyrics: withLyrics.has(a.id) })}
+      caption={(a) => ({ title: a.title, detail: [a.year, t.plural('common.tracks', a.trackCount)].filter(Boolean).join(' · '), lyrics: withLyrics.get(a.id) })}
       hold={hold}
     />
   )
@@ -393,7 +394,7 @@ interface ShelfRowProps<T> {
   render(item: T): ReactNode
   open(item: T, index: number): void
   /** `lyrics`: the lyric-sheet mark after the title (`LyricsMark`). */
-  caption(item: T): { title: string; detail: string; lyrics?: boolean }
+  caption(item: T): { title: string; detail: string; lyrics?: LyricsKind | null }
   /** Sleeves, or the smaller 45s. */
   size?: 'sleeve' | 'record'
   /** A tap on this acts at once, wherever it is on the shelf (the + tile, or taking records off). */
@@ -694,7 +695,7 @@ export function ShelfRow<T>({ items, label, start = 0, keyOf, nameOf, verb = 'op
         <div className="mt-4 px-4 text-center" aria-live="polite">
           <p className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
             {text.title}
-            {text.lyrics && <LyricsMark className="ml-1.5 h-[14px] w-[14px] -translate-y-px align-middle text-orange-700 dark:text-orange-400" />}
+            {text.lyrics && <LyricsMark kind={text.lyrics} className="ml-1.5 h-[14px] w-[14px] -translate-y-px align-middle text-orange-700 dark:text-orange-400" />}
           </p>
           <p className="text-[12.5px] text-slate-500 dark:text-slate-400">{text.detail}</p>
         </div>

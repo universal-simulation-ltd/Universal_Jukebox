@@ -15,7 +15,7 @@
 // albums appear while the count is still climbing. On a big library that is the
 // difference between a progress bar and a frozen tab.
 
-import { readTags, type Picture } from './tags'
+import { lyricsLookTimed, readTags, type Picture } from './tags'
 import { albumKey, trackKey } from './keys'
 import { makeCoverBlob } from './art'
 import { getT } from '../i18n/runtime.ts'
@@ -409,9 +409,11 @@ export async function scan(
     // record.
     let tags
     let hasLyrics: boolean | undefined
+    let lyricsTimed: boolean | undefined
     try {
       tags = await readOne(found.file, false)
       hasLyrics = Boolean(tags.lyrics?.trim())
+      lyricsTimed = hasLyrics ? lyricsLookTimed(tags.lyrics) : undefined
     } catch {
       tags = {}
     }
@@ -444,6 +446,7 @@ export async function scan(
       genre: tags.genre,
       albumId: id,
       hasLyrics,
+      lyricsTimed,
     }
     tracks.push(track)
     batchTracks.push(track)
