@@ -164,7 +164,7 @@ export default {
   'tip_tap_here': 'Tap here', // first-run tip bubble (Tip), over one of the next lines
   'tip_cover': 'to open the jukebox', // the tip's second line, on an album cover
   'tip_record': 'to see the album', // the tip's second line, on the turning record
-  'tip_record_queue': 'to see what’s up next', // the phone app's version: tapping the record opens the queue
+  'tip_record_queue': 'to pause, or hold for Up next', // the phone app's version: a tap pauses or plays, a hold opens the queue
   'tip_pull_down': 'Pull down for search and options', // first-run hint at the top of Artists, Albums and Songs on a phone: the search box and options fold away above the list until you pull down. Keep short
   'voice_not_found': 'Nothing called “{asked}” in your library.', // after "Hey Google, play … on Jukebox" found nothing; {asked} is what was said
 } as const

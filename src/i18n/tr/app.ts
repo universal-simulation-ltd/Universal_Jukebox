@@ -148,7 +148,7 @@ const app: Draft['app'] = {
   'tip_tap_here': 'Buraya dokunun',
   'tip_cover': 'jukebox’ı açmak için',
   'tip_record': 'albümü görmek için',
-  'tip_record_queue': 'sırada ne olduğunu görmek için',
+  'tip_record_queue': 'duraklatmak için, Sıradaki için basılı tutun',
   'voice_not_found': 'Kitaplığınızda “{asked}” adında bir şey yok.',
   'tip_pull_down': 'Arama ve seçenekler için aşağı çekin',
 }

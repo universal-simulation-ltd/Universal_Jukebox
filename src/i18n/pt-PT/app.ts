@@ -148,7 +148,7 @@ const app: Draft['app'] = {
   'tip_tap_here': 'Toque aqui',
   'tip_cover': 'para abrir o jukebox',
   'tip_record': 'para ver o álbum',
-  'tip_record_queue': 'para ver o que vem a seguir',
+  'tip_record_queue': 'para pausar, ou mantenha premido para A seguir',
   'voice_not_found': 'Não há nada chamado «{asked}» na sua biblioteca.',
   'tip_pull_down': 'Puxe para baixo para pesquisar e ver opções',
 }

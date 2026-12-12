@@ -102,6 +102,13 @@ interface DeckProps {
   onOpen?: () => void
   openTip?: string
   /**
+   * The phone's Now Playing (James, 2026-12-12: "single tap the album + disc to
+   * pause / resume and tap and hold to go to the up next list"): a tap plays or
+   * pauses, and `onHold` is what a held finger opens. The double-tap scratch stays.
+   */
+  tapPlays?: boolean
+  onHold?: () => void
+  /**
    * This machine is the one that travels into the album's header and back
    * (`lib/morph.ts`). Now Playing's deck only: two on a page would spoil it.
    */
@@ -110,8 +117,12 @@ interface DeckProps {
 
 /** Two taps closer than this are a double tap (the scratch). */
 const DOUBLE_TAP_MS = 260
+/** A finger held this long on the machine is a hold (`onHold`). */
+const HOLD_MS = 500
+/** A finger that moves further than this is a swipe between records, not a hold. */
+const HOLD_SLOP_PX = 10
 
-export default function Deck({ album, size, ceremonial = false, underArm, onOpen, openTip, morph = false }: DeckProps) {
+export default function Deck({ album, size, ceremonial = false, underArm, onOpen, openTip, tapPlays = false, onHold, morph = false }: DeckProps) {
   const t = useT()
   const playing = usePlayerStore((s) => s.playing)
   const ceremony = usePlayerStore((s) => s.ceremony)
@@ -245,8 +256,8 @@ export default function Deck({ album, size, ceremonial = false, underArm, onOpen
         : 'jb-label-out 420ms ease-in both'
 
 
-  // No long press on the machine any more (James, 2026-12-07: "remove the
-  // long tap on the player"): the Player button under the song chooses it.
+  // The long press no longer chooses the machine (James, 2026-12-07: the
+  // Player button under the song does); on the phone it opens Up Next (`onHold`).
   const openAlbum = () => {
     if (ceremonial) markTipSeen('record')
     if (onOpen) onOpen()
@@ -262,8 +273,63 @@ export default function Deck({ album, size, ceremonial = false, underArm, onOpen
   useEffect(() => () => {
     if (firstTap.current !== null) window.clearTimeout(firstTap.current)
   }, [])
+  // What one tap does: play or pause on the phone, otherwise the album (or queue).
+  const single = () => {
+    if (!tapPlays) return openAlbum()
+    markTipSeen('record')
+    toggle()
+  }
+
+  // The hold (`onHold`): a finger kept still for HOLD_MS. Moving it is a swipe
+  // between records (`DeckSwiper`), so that lets it go; the click that follows a
+  // hold is swallowed so it doesn't pause the song as well.
+  const holdTimer = useRef<number | null>(null)
+  const holdFrom = useRef<{ x: number; y: number } | null>(null)
+  const held = useRef(false)
+  const letGo = () => {
+    if (holdTimer.current !== null) window.clearTimeout(holdTimer.current)
+    holdTimer.current = null
+    holdFrom.current = null
+  }
+  useEffect(() => () => {
+    if (holdTimer.current !== null) window.clearTimeout(holdTimer.current)
+  }, [])
+  const holdHandlers = onHold
+    ? {
+        onPointerDown: (e: React.PointerEvent) => {
+          if (e.button !== 0) return
+          letGo()
+          held.current = false
+          holdFrom.current = { x: e.clientX, y: e.clientY }
+          holdTimer.current = window.setTimeout(() => {
+            holdTimer.current = null
+            holdFrom.current = null
+            held.current = true
+            if (firstTap.current !== null) {
+              window.clearTimeout(firstTap.current)
+              firstTap.current = null
+            }
+            haptic('tap')
+            if (ceremonial) markTipSeen('record')
+            onHold()
+          }, HOLD_MS)
+        },
+        onPointerMove: (e: React.PointerEvent) => {
+          const from = holdFrom.current
+          if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > HOLD_SLOP_PX) letGo()
+        },
+        onPointerUp: letGo,
+        onPointerCancel: letGo,
+        onPointerLeave: letGo,
+      }
+    : null
+
   const tapDeck = () => {
-    if (!ceremonial) return openAlbum()
+    if (held.current) {
+      held.current = false
+      return
+    }
+    if (!ceremonial) return single()
     if (firstTap.current !== null) {
       window.clearTimeout(firstTap.current)
       firstTap.current = null
@@ -273,7 +339,7 @@ export default function Deck({ album, size, ceremonial = false, underArm, onOpen
     }
     firstTap.current = window.setTimeout(() => {
       firstTap.current = null
-      openAlbum()
+      single()
     }, DOUBLE_TAP_MS)
   }
 
@@ -282,14 +348,19 @@ export default function Deck({ album, size, ceremonial = false, underArm, onOpen
       <div
         role="button"
         tabIndex={0}
-        aria-label={album ? t('decks.open_album_named', { album: shownName(album.title) }) : t('decks.open_album')}
+        aria-label={
+          tapPlays
+            ? t(playing ? 'common.pause' : 'common.play')
+            : album ? t('decks.open_album_named', { album: shownName(album.title) }) : t('decks.open_album')
+        }
         ref={deckEl}
         data-morph={morph ? 'sleeve' : undefined}
         onClick={tapDeck}
+        {...holdHandlers}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
-            openAlbum()
+            single()
           }
         }}
         className="relative cursor-pointer transition-transform duration-200 hover:-translate-y-[3px] focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#E05504]"

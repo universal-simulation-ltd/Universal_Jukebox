@@ -238,9 +238,11 @@ export default function NowPlaying() {
           ceremonial
           // The machine the album page's cover grows out of (`lib/morph.ts`).
           morph
-          // The phone app: the record opens the queue, which takes the place
-          // of the row of records under it (James, 2026-10-12).
-          onOpen={phone ? () => navigate({ view: 'queue' }) : undefined}
+          // The phone app: a tap plays or pauses, and a hold opens Up Next,
+          // which takes the place of the row of records under it (James,
+          // 2026-10-12, and 2026-12-12 for the tap and the hold).
+          tapPlays={phone}
+          onHold={phone ? () => navigate({ view: 'queue' }) : undefined}
           openTip={phone ? t('app.tip_record_queue') : undefined}
           // The words around the record (Settings › Lyrics), drawn under its tonearm.
           underArm={lyricsAround ? <LyricsAround size={deckSize} /> : undefined}
@@ -340,7 +342,7 @@ export default function NowPlaying() {
         order it will go on) and it introduces the queue underneath, which is
         the version with names and a way to remove a row. */}
     {/* Not in the phone app (James, 2026-10-12: "Remove the 'waiting to go
-        on'"): swipe the record, or tap it for the queue's own page. */}
+        on'"): swipe the record, or hold it for the queue's own page. */}
     {!phone && <UpNextReel onMore={openQueue} />}
     {/* Shuffle, the repeats, where the sound comes out, Add to shelf and the
         "i" — see `PlayModes`. On a phone the page stops at the records above,
