@@ -8,7 +8,7 @@ import { exampleLyrics } from '../lib/exampleLibrary'
 import { useLibraryStore } from './libraryStore'
 import { settings } from './settingsStore'
 import { barsOnlineLyrics } from '../lib/nativeFile'
-import { hasMusicLibrary, isMusicLibraryTrack, musicLibraryLyrics, musicLibraryOnMac, prepareSong } from '../lib/appleMusic'
+import { hasMusicLibrary, isMusicLibraryTrack, musicLibraryLyrics, musicLibraryLyricsKinds, musicLibraryOnMac, prepareSong } from '../lib/appleMusic'
 import { setHasLyrics } from '../lib/library'
 import { learnLyricsPresence, retryLyricsPresence, withLyricsAnswer, type LyricsAnswer, type PresenceHost } from '../lib/lyricsPresence'
 import type { Track } from '../lib/types'
@@ -259,6 +259,13 @@ const presenceHost: PresenceHost = {
   tracks: () => useLibraryStore.getState().tracks,
   check: songCarriesWords,
   sinceSongChange,
+  // The iPhone's Music library answers a batch in one native call.
+  checkMany: async (tracks) => {
+    const roots = useLibraryStore.getState().roots
+    const fromLibrary = tracks.filter((t) => isMusicLibraryTrack(roots, t) && !exampleLyrics(t))
+    if (fromLibrary.length === 0) return new Map()
+    return (await musicLibraryLyricsKinds(fromLibrary)) ?? new Map()
+  },
   publish: (found) => {
     useLibraryStore.setState({
       tracks: useLibraryStore.getState().tracks.map((t) => {

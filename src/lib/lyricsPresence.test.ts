@@ -96,3 +96,23 @@ describe('standing aside while the song changes', () => {
     expect(tracks[0].hasLyrics).toBe(true)
   })
 })
+
+describe('asking many songs at once', () => {
+  it('takes batches where it can and asks the rest one at a time', async () => {
+    let tracks = [track('m1'), track('m2'), track('f1'), track('m3', { hasLyrics: true })]
+    const single: string[] = []
+    const batches: string[][] = []
+    await learnLyricsPresence({
+      tracks: () => tracks,
+      check: async (t) => (single.push(t.id), false),
+      checkMany: async (ts) => {
+        batches.push(ts.map((t) => t.id))
+        return new Map(ts.filter((t) => t.id.startsWith('m')).map((t) => [t.id, t.id === 'm2' ? 'plain' : 'timed'] as const))
+      },
+      publish: (found) => { tracks = tracks.map((t) => (found.has(t.id) ? withLyricsAnswer(t, found.get(t.id)!) : t)) },
+    })
+    expect(batches[0]).toEqual(['m1', 'm2', 'f1', 'm3'])
+    expect(single).toEqual(['f1'])
+    expect(tracks.map((t) => [t.hasLyrics, t.lyricsTimed])).toEqual([[true, true], [true, false], [false, undefined], [true, true]])
+  })
+})

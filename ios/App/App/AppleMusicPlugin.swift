@@ -40,7 +40,8 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "songs", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "artwork", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "prepare", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "lyrics", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "lyrics", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "lyricsKinds", returnType: CAPPluginReturnPromise)
     ]
 
     /// The cache's ceiling. Played songs are copies, and a whole library played
@@ -237,39 +238,8 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
             // the record (timed only) never showed (James, 2026-12-12: "My lyrics
             // don't seem to be showing since I resynced my music library"). The
             // web reader has always kept the timed one (`preferLyrics`, tags.ts).
-            var candidates: [(text: String, from: String)] = []
-            if let text = Self.nonEmpty(item.lyrics) { candidates.append((text, "item")) }
-            var seen: [String] = []
-            var ext = ""
-            if let url = item.assetURL {
-                ext = url.pathExtension
-                let asset = AVURLAsset(url: url)
-                if let text = Self.nonEmpty(asset.lyrics) { candidates.append((text, "asset")) }
-                let lyricIds: Set<AVMetadataIdentifier> = [.id3MetadataUnsynchronizedLyric, .iTunesMetadataLyrics]
-                for format in asset.availableMetadataFormats {
-                    let items = asset.metadata(forFormat: format)
-                    seen.append("\(format.rawValue):\(items.count)")
-                    for meta in items {
-                        // ⚠️ SYLT IS BINARY: no string value, its timed lines are in
-                        // `dataValue`. LRCGET writes the timed sheet there and an
-                        // untimed copy in USLT; reading USLT alone showed James's
-                        // songs untimed (2026-12-12: 2,068 of his 3,845 MP3s carry
-                        // SYLT, "I'm almost certain they were [timed] before").
-                        if meta.identifier == .id3MetadataSynchronizedLyric {
-                            if let data = meta.dataValue, let lrc = Self.lrcFromSYLT(data) {
-                                candidates.append((lrc, "\(format.rawValue):SYLT"))
-                            }
-                            continue
-                        }
-                        guard let text = Self.nonEmpty(meta.stringValue) else { continue }
-                        if meta.identifier.map(lyricIds.contains) == true {
-                            candidates.append((text, format.rawValue))
-                        } else if meta.identifier == .id3MetadataUserText, Self.isLyricKey(Self.userTextDescription(meta)) {
-                            candidates.append((text, "\(format.rawValue):TXXX"))
-                        }
-                    }
-                }
-            } else if candidates.isEmpty {
+            let (candidates, seen, ext, hasAsset) = Self.lyricCandidates(item)
+            if !hasAsset && candidates.isEmpty {
                 NSLog("[jukebox:native] lyrics id=%@ none (no asset URL; protected=%d)", key, item.hasProtectedAsset ? 1 : 0)
                 if !quiet { CommandLog.note("music lyrics \(key) none (no asset URL)") }
                 call.resolve(["from": "no-asset"])
@@ -290,6 +260,88 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
             if !quiet { CommandLog.note("music lyrics \(key) none ext=\(ext) formats=\(seen.joined(separator: ","))") }
             call.resolve(["from": "none", "formats": seen.joined(separator: ",")])
         }
+    }
+
+    /// Every lyric sheet the library holds for a song: the item's, the asset's,
+    /// and each metadata format's (USLT, SYLT as LRC, ©lyr, TXXX). Shared by
+    /// `lyrics` (one song, the text) and `lyricsKinds` (many songs, timed or not).
+    private static func lyricCandidates(_ item: MPMediaItem) -> (candidates: [(text: String, from: String)], seen: [String], ext: String, hasAsset: Bool) {
+        var candidates: [(text: String, from: String)] = []
+        if let text = Self.nonEmpty(item.lyrics) { candidates.append((text, "item")) }
+        var seen: [String] = []
+        var ext = ""
+        let hasAsset = item.assetURL != nil
+        if let url = item.assetURL {
+            ext = url.pathExtension
+            let asset = AVURLAsset(url: url)
+            if let text = Self.nonEmpty(asset.lyrics) { candidates.append((text, "asset")) }
+            let lyricIds: Set<AVMetadataIdentifier> = [.id3MetadataUnsynchronizedLyric, .iTunesMetadataLyrics]
+            for format in asset.availableMetadataFormats {
+                let items = asset.metadata(forFormat: format)
+                seen.append("\(format.rawValue):\(items.count)")
+                for meta in items {
+                    // ⚠️ SYLT IS BINARY: no string value, its timed lines are in
+                    // `dataValue`. LRCGET writes the timed sheet there and an
+                    // untimed copy in USLT; reading USLT alone showed James's
+                    // songs untimed (2026-12-12: 2,068 of his 3,845 MP3s carry
+                    // SYLT, "I'm almost certain they were [timed] before").
+                    if meta.identifier == .id3MetadataSynchronizedLyric {
+                        if let data = meta.dataValue, let lrc = Self.lrcFromSYLT(data) {
+                            candidates.append((lrc, "\(format.rawValue):SYLT"))
+                        }
+                        continue
+                    }
+                    guard let text = Self.nonEmpty(meta.stringValue) else { continue }
+                    if meta.identifier.map(lyricIds.contains) == true {
+                        candidates.append((text, format.rawValue))
+                    } else if meta.identifier == .id3MetadataUserText, Self.isLyricKey(Self.userTextDescription(meta)) {
+                        candidates.append((text, "\(format.rawValue):TXXX"))
+                    }
+                }
+            }
+        }
+        return (candidates, seen, ext, hasAsset)
+    }
+
+    /// Timed or plain or none for many songs at once, for the lyric marks on the
+    /// lists (James, 2026-12-12: "an icon difference for lyrics untimed and
+    /// lyrics timed in the song list"). One bridge call per batch: asking one
+    /// song at a time from the page, 16 a second, made a swipe lag behind
+    /// (2026-12-12), and slowed down it would take hours for a big library.
+    /// Resolves `{ kinds: { id: "timed" | "plain" | "none" | "missing" } }`.
+    @objc func lyricsKinds(_ call: CAPPluginCall) {
+        let ids = (call.getArray("ids") as? [String]) ?? []
+        DispatchQueue.global(qos: .utility).async {
+            var wanted = Set<UInt64>()
+            for key in ids { if let id = UInt64(key) { wanted.insert(id) } }
+            var byId: [UInt64: MPMediaItem] = [:]
+            for item in MPMediaQuery.songs().items ?? [] where wanted.contains(item.persistentID) {
+                byId[item.persistentID] = item
+            }
+            var kinds: [String: String] = [:]
+            for key in ids {
+                guard let id = UInt64(key), let item = byId[id] else { kinds[key] = "missing"; continue }
+                let (candidates, _, _, _) = Self.lyricCandidates(item)
+                if candidates.contains(where: { Self.isTimedSheet($0.text) }) { kinds[key] = "timed" }
+                else if !candidates.isEmpty { kinds[key] = "plain" }
+                else { kinds[key] = "none" }
+            }
+            call.resolve(["kinds": kinds])
+        }
+    }
+
+    /// Timed enough to follow: two or more timed lines, and most of the lines —
+    /// the rules `parseLyrics` in src/lib/lyrics.ts uses for `synced`.
+    private static func isTimedSheet(_ text: String) -> Bool {
+        var timed = 0
+        var content = 0
+        for raw in text.split(omittingEmptySubsequences: true, whereSeparator: { $0 == "\n" || $0 == "\r" }) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty { continue }
+            if line.range(of: #"^\[\d{1,3}:\d{2}"#, options: .regularExpression) != nil { timed += 1; content += 1 }
+            else if line.range(of: #"^\[[A-Za-z]{1,8}:[^\]]*\]$"#, options: .regularExpression) == nil { content += 1 }
+        }
+        return timed >= 2 && Double(timed) >= Double(content) * 0.5
     }
 
     /// An ID3 SYLT frame's body as LRC text, "[mm:ss.xx]line" per entry; nil when

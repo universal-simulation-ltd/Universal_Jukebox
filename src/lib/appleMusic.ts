@@ -81,6 +81,8 @@ interface MusicLibraryPlugin {
   artwork(options: { albumId: string; size?: number }): Promise<{ mime?: string; data?: string }>
   prepare(options: { id: string }): Promise<{ uri: string; size: number }>
   lyrics(options: { id: string; quiet?: boolean }): Promise<{ text?: string; from?: string; formats?: string }>
+  /** iPhone only: timed / plain / none for many songs in one call. */
+  lyricsKinds?(options: { ids: string[] }): Promise<{ kinds?: Record<string, string> }>
 }
 
 let plugin: MusicLibraryPlugin | null = null
@@ -444,6 +446,30 @@ export async function prepareSong(track: Track): Promise<NativeFile> {
  * shows), or null. The copy made for playback can't be trusted for these: an
  * MP3's copy carries no tags at all (`AppleMusicPlugin.lyrics`).
  */
+/**
+ * Timed, plain or none for many Music-library songs in one native call, or
+ * null where this device can't answer that way (the Mac) — then ask one song at
+ * a time. A song the library no longer has is left out.
+ */
+export async function musicLibraryLyricsKinds(tracks: Track[]): Promise<Map<string, 'timed' | 'plain' | false> | null> {
+  if (!hasMusicLibrary() || musicLibraryOnMac()) return null
+  await load()
+  if (!plugin?.lyricsKinds) return null
+  const idsByTrack = new Map<string, string>()
+  for (const t of tracks) {
+    const id = songIdOf(t.path)
+    if (id) idsByTrack.set(t.id, id)
+  }
+  const { kinds = {} } = await plugin.lyricsKinds({ ids: [...new Set(idsByTrack.values())] })
+  const out = new Map<string, 'timed' | 'plain' | false>()
+  for (const [trackId, id] of idsByTrack) {
+    const kind = kinds[id]
+    if (kind === 'timed' || kind === 'plain') out.set(trackId, kind)
+    else if (kind === 'none') out.set(trackId, false)
+  }
+  return out
+}
+
 export async function musicLibraryLyrics(track: Track, quiet = false): Promise<string | null> {
   const id = songIdOf(track.path)
   if (!id || !hasMusicLibrary()) return null

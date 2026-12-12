@@ -57,7 +57,15 @@ export interface PresenceHost {
   publish(found: Map<string, LyricsAnswer>): void
   /** Milliseconds since the player changed song; the pass waits while it's recent. */
   sinceSongChange?(): number
+  /**
+   * Many tracks at once, where that's cheap (the iPhone's Music library, one
+   * native call). Answers what it can; the rest go one at a time through `check`.
+   */
+  checkMany?(tracks: Track[]): Promise<Map<string, LyricsAnswer>>
 }
+
+/** How many tracks one `checkMany` call takes. */
+const BATCH = 150
 
 let running = false
 /** Asked and unanswerable this session — not asked again until a reload. */
@@ -76,6 +84,30 @@ export async function learnLyricsPresence(host: PresenceHost): Promise<void> {
     lastPublish = Date.now()
   }
   try {
+    if (host.checkMany) {
+      for (;;) {
+        const batch = host.tracks().filter((t) => needsLyricsAnswer(t) && !skipped.has(t.id) && !found.has(t.id)).slice(0, BATCH)
+        if (batch.length === 0) break
+        while (host.sinceSongChange && host.sinceSongChange() < QUIET_AFTER_CHANGE_MS) {
+          await new Promise((r) => setTimeout(r, 500))
+        }
+        let answers = new Map<string, LyricsAnswer>()
+        try {
+          answers = await host.checkMany(batch)
+        } catch {
+          answers = new Map()
+        }
+        for (const [id, answer] of answers) found.set(id, answer)
+        // Whatever the batch couldn't answer goes the slow way, below.
+        for (const t of batch) if (!answers.has(t.id)) skipped.add(t.id)
+        flush()
+        if (answers.size === 0) break
+        await new Promise((r) => setTimeout(r, GAP_MS))
+      }
+      for (const t of host.tracks()) if (needsLyricsAnswer(t) && !found.has(t.id)) skipped.delete(t.id)
+      // ⚠️ Only the ones the batch path skipped this round are retried singly;
+      // a batch that answered nothing (Mac, a folder library) falls through too.
+    }
     for (;;) {
       const track = host.tracks().find((t) => needsLyricsAnswer(t) && !skipped.has(t.id) && !found.has(t.id))
       if (!track) break
