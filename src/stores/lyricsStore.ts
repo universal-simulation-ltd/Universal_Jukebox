@@ -207,7 +207,16 @@ async function run(track: Track, set: (partial: Partial<LyricsState>) => void): 
 
   const local = await localLyricSheet(track, true)
   if (mine !== token) return
-  if (local) return set({ status: 'ready', sheet: local, message: null })
+  if (local) {
+    // ⚠️ The list's timed/plain mark is learnt once per song and kept across
+    // library refreshes. A song whose file gained timings later (James's .lrc
+    // files written into the MP3s, 2026-12-12) kept its old "plain" mark; what
+    // playing finds now corrects it.
+    const answer: LyricsAnswer = local.synced ? 'timed' : 'plain'
+    const now = useLibraryStore.getState().tracks.find((t) => t.id === track.id)
+    if (now && withLyricsAnswer(now, answer) !== now) presenceHost.publish(new Map([[track.id, answer]]))
+    return set({ status: 'ready', sheet: local, message: null })
+  }
 
   const allowNetwork = settings().lyricsOnline && !barsOnlineLyrics()
   const found = await onlineLyrics(track, allowNetwork)
