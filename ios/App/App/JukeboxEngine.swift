@@ -385,6 +385,9 @@ final class JukeboxEngine: NSObject {
         // deck, paused, does not).
         if autoplay { leavePodcast() }
         if fromPage { dropPageMove(for: e) }
+        // When each song goes on, for a slow change of song (James, 2026-12-12:
+        // "swiped to the next track and it stayed on 23 seconds").
+        CommandLog.note("engine load \"\(e.title)\" autoplay=\(autoplay) at=\(String(format: "%.1f", startAt))")
         finishRetirement()
         cancelPending()
         let i = active

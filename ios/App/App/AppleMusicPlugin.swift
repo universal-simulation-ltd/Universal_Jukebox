@@ -176,7 +176,14 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             self.waiting[key] = [call]
+            let began = Date()
+            CommandLog.note("music copy \(key) start")
             self.export(id: id, key: key) { result in
+                let ms = Int(Date().timeIntervalSince(began) * 1000)
+                switch result {
+                case .success: CommandLog.note("music copy \(key) done \(ms)ms")
+                case .failure(let error): CommandLog.note("music copy \(key) FAILED \(ms)ms \(error.localizedDescription)")
+                }
                 self.exportQueue.async {
                     let calls = self.waiting.removeValue(forKey: key) ?? []
                     for waiting in calls {
@@ -201,6 +208,11 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         DispatchQueue.global(qos: .userInitiated).async {
+            let began = Date()
+            defer {
+                let ms = Int(Date().timeIntervalSince(began) * 1000)
+                if ms > 400 { CommandLog.note("music lyrics \(key) slow \(ms)ms") }
+            }
             let query = MPMediaQuery.songs()
             query.addFilterPredicate(MPMediaPropertyPredicate(
                 value: NSNumber(value: id), forProperty: MPMediaItemPropertyPersistentID))
