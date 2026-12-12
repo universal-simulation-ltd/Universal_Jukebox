@@ -19,7 +19,7 @@ import AddToQueue from '../components/AddToQueue'
 import AddToShelf from '../components/AddToShelf'
 import { AlbumRow, ShelfRow, Sleeve } from '../components/Shelf'
 import { IconPlay, IconShuffle } from './icons'
-import { SearchBox, SongList } from './LibraryScreens'
+import { More, SearchBox, SongList } from './LibraryScreens'
 import { byYearThenTitle } from '../lib/libraryView'
 import { useCollectionHold } from './CollectionHold'
 import { useHold } from './listDefaults'
@@ -295,6 +295,15 @@ export function ArtistScreen({ name }: { name: string }) {
  * ⚠️ It walks `order`, not `queue`, for `Queue`'s reason: shuffle permutes the
  * order and leaves the queue alone.
  */
+/**
+ * Up next draws this many songs, and this many more per "Show more" (James,
+ * 2026-12-12: "takes a while to load, I think because I shuffle all songs").
+ * A whole-library shuffle is thousands of rows; nobody reads past the first few.
+ */
+const QUEUE_PAGE = 100
+/** The covers along the top: the next albums to come on, not every one queued. */
+const QUEUE_ALBUMS = 30
+
 export function QueueScreen() {
   const t = useT()
   const albums = useLibraryStore((s) => s.albums)
@@ -304,20 +313,24 @@ export function QueueScreen() {
   const jumpTo = usePlayerStore((s) => s.jumpTo)
   const clearQueue = usePlayerStore((s) => s.clearQueue)
   const held = useCollectionHold()
+  const [limit, setLimit] = useState(QUEUE_PAGE)
   // The song on now, then the rest in the order they will play.
   const from = Math.max(0, cursor)
   const tracks = useMemo(() => order.slice(from).map((i) => queue[i]).filter((track): track is Track => !!track), [order, queue, from])
   const queued = useMemo(() => {
+    const albumOf = new Map(albums.map((a) => [a.id, a]))
     const seen = new Set<string>()
     const list: typeof albums = []
     for (const track of tracks) {
       if (seen.has(track.albumId)) continue
       seen.add(track.albumId)
-      const album = albums.find((a) => a.id === track.albumId)
+      const album = albumOf.get(track.albumId)
       if (album) list.push(album)
     }
     return list
   }, [tracks, albums])
+  const shown = useMemo(() => tracks.slice(0, limit), [tracks, limit])
+  const shownAlbums = useMemo(() => queued.slice(0, QUEUE_ALBUMS), [queued])
 
   if (tracks.length === 0) return <p className="jx-empty">{t('player.nothing_after')}</p>
   // One album: its own page, as if opened from the library.
@@ -330,12 +343,13 @@ export function QueueScreen() {
         <p className="jx-sub">{[t.plural('common.albums', queued.length), t.plural('common.tracks', tracks.length), totalTime(tracks)].filter(Boolean).join(' · ')}</p>
       </div>
       {held.sheet}
-      <div className="jx-web"><AlbumRow albums={queued} hold={(album) => held.open({ kind: 'album', album })} /></div>
+      <div className="jx-web"><AlbumRow albums={shownAlbums} hold={(album) => held.open({ kind: 'album', album })} /></div>
       <p className="jx-label">
         <button type="button" className="jx-link" onClick={clearQueue}>{t('common.clear')}</button>
       </p>
       {/* A row plays from itself: the same queue, moved along to it. */}
-      <SongList tracks={tracks} albums={albums} onPlay={(i) => jumpTo(from + i)} showAlbum />
+      <SongList tracks={shown} albums={albums} onPlay={(i) => jumpTo(from + i)} showAlbum />
+      <More left={tracks.length - limit} onMore={() => setLimit((n) => n + QUEUE_PAGE)} page={QUEUE_PAGE} />
     </div>
   )
 }

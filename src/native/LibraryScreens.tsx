@@ -818,12 +818,12 @@ function Preview({ track }: { track: Track }) {
 /** How long a press is held before it opens a song's options, as on the Tracks shelf. */
 const HOLD_MS = 450
 
-function More({ left, onMore }: { left: number; onMore(): void }) {
+export function More({ left, onMore, page = PAGE }: { left: number; onMore(): void; page?: number }) {
   const t = useT()
   if (left <= 0) return null
   return (
     <button type="button" className="jx-btn" onClick={onMore}>
-      {t.plural('native.show_more', Math.min(left, PAGE))}
+      {t.plural('native.show_more', Math.min(left, page))}
     </button>
   )
 }
