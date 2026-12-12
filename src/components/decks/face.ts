@@ -93,6 +93,11 @@ export interface DeckFaceProps {
   morphParts?: boolean
   /** The sleeve is already half off: no slide (arrived by that morph). */
   sleeveSettled?: boolean
+  /**
+   * Paused on Now Playing: the record goes back into its sleeve, and comes half
+   * out again on Play, as the phone pill's does (James, 2026-12-12).
+   */
+  sleeveIn?: boolean
 }
 
 export interface DeckControls {

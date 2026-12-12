@@ -65,7 +65,7 @@ function groupFade(slide: NonNullable<DeckFaceProps['slide']>): React.CSSPropert
   }
 }
 
-export default function VinylDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, slide, grooves, underArm, controls, turn = 0, sleeveUrl, morphParts = false, sleeveSettled = false }: DeckFaceProps) {
+export default function VinylDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, slide, grooves, underArm, controls, turn = 0, sleeveUrl, morphParts = false, sleeveSettled = false, sleeveIn = false }: DeckFaceProps) {
   // While the arm is in a hand it goes where the hand puts it, not where the
   // music is — see `ArmGrab`.
   const [held, setHeld] = useState<number | null>(null)
@@ -172,6 +172,20 @@ export default function VinylDeck({ progress, engaged, spinning, reduced, url, h
                 transition: slide.animate ? `transform ${slide.ms ?? 240}ms ${ARC_ACROSS}` : 'none',
               }}
             >
+              {/* Paused, the record goes back into its sleeve: half of the
+                  sleeve's own width back over it, undoing `HalfSleeve`'s half
+                  off; Play slides it half off again (James, 2026-12-12: "when
+                  you click pause, put the CD back into the album sleeve, sort
+                  of like we do on the pill"). Its own layer, so the arrival's
+                  slide and a swipe's are untouched. */}
+              <div
+                className="absolute inset-0"
+                data-sleeve-in={sleeveIn ? '' : undefined}
+                style={{
+                  transform: sleeveIn ? 'translateX(50%)' : 'none',
+                  transition: reduced ? 'none' : 'transform 420ms cubic-bezier(.3,.7,.2,1)',
+                }}
+              >
               <HalfSleeve
                 key={`${(sleeveUrl ?? url) ?? hue}|${slide.sleeveAt ?? 0}`}
                 since={slide.sleeveAt}
@@ -181,6 +195,7 @@ export default function VinylDeck({ progress, engaged, spinning, reduced, url, h
                 settled={sleeveSettled}
                 morph={morphParts ? 'sleeve' : undefined}
               />
+              </div>
             </div>
           </div>
         </div>

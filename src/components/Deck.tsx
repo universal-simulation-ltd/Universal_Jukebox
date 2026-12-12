@@ -323,6 +323,7 @@ export default function Deck({ album, size, ceremonial = false, underArm, onOpen
           grooves={ceremonial ? grooveRings(phase === 'leaving' ? heldSec : durationSec || heldSec) : undefined}
           underArm={style === 'vinyl' ? underArm : undefined}
           turn={turn}
+          sleeveIn={ceremonial && !playing && !active}
           controls={ceremonial ? { playing, toggle, next: skipNext, previous: skipPrevious, durationSec: known ? durationSec : 0, seek } : undefined}
         />
         {/* Other machines move whole under a swipe; the lyrics go with them. */}
@@ -583,6 +584,8 @@ export function PodcastDeck({
             sleeveUrl={sleeveUrl}
             morphParts={parts}
             sleeveSettled={settled}
+            // Paused, the episode goes back into the show's sleeve, as the music's does.
+            sleeveIn={!playing && !loading}
             meter={false}
             controls={{
               playing,

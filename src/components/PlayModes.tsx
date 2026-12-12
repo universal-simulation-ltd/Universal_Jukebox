@@ -133,7 +133,7 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
   }
   const holdHandlers = {
     onPointerDownCapture: (e: ReactPointerEvent) => {
-      if (e.button > 0 || !(e.target as Element).closest('button')) return
+      if (e.button > 0 || !(e.target as Element).closest('button, [data-hold-hint]')) return
       cancelHold()
       held.current = false
       const timer = window.setTimeout(() => {
@@ -227,9 +227,17 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
     {/* The hold above is invisible until somebody tries it, so say so, quietly
         (James, 2026-11-11: "In the now playing quick actions have a discrete
         'Tap and hold to modify'"). Smaller and lighter than the buttons' own
-        words, and outside the row, so a press on it is not a hold. Gone while
-        editing: `EditRow` has its own line saying what to do. */}
-    <p className="mt-3 text-center text-[10.5px] text-slate-500/80 sm:text-[11px] dark:text-slate-400/80">{t('decks.hold_to_edit')}</p>
+        words. Holding the words themselves opens the editor too (James,
+        2026-12-12: "It also needs to go into that modify when you tap and hold
+        that text"); a tap on them does nothing. Gone while editing: `EditRow`
+        has its own line saying what to do. */}
+    <p
+      {...holdHandlers}
+      data-hold-hint=""
+      className="mx-auto mt-1 w-fit px-3 py-2 text-center text-[10.5px] text-slate-500/80 select-none [-webkit-touch-callout:none] sm:text-[11px] dark:text-slate-400/80"
+    >
+      {t('decks.hold_to_edit')}
+    </p>
     </>
   )
 }
