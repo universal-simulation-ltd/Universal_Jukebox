@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react'
+import { importLyricsFolder } from '../lib/importLyrics'
+import { hasMusicLibrary, musicLibraryOnMac } from '../lib/appleMusic'
 import HelpArticleLink from './HelpArticleLink'
 import {
   LANGUAGE_LABELS,
@@ -20,7 +22,7 @@ import { graphAllowed, graphUnavailable, quietUnavailable } from '../lib/audioGr
 import { playTransportCue } from '../lib/crackle'
 import { DECKS, deckCopy, resolveDeck, sanitiseEras, startSummary, type DeckEras } from '../lib/decks'
 import { clearAbout, clearLyrics, countAbout, countLyrics } from '../lib/library'
-import { barsHits, barsOnlineLyrics, barsPocketPlayer, isNativeShell, nativePlatform } from '../lib/nativeFile'
+import { barsHits, barsOnlineLyrics, barsPocketPlayer, isNativeShell, nativePlatform, usesChosenFolder } from '../lib/nativeFile'
 import { lockLyricsAvailable } from '../lib/lockLyrics'
 import { PRODUCT_TITLE, usePersonalTitle, useSignedIn } from '../lib/jukeboxTitle'
 import { possessive } from '../lib/personalTitle'
@@ -603,6 +605,7 @@ export default function Settings() {
             />
           )}
           <DownloadedLyrics />
+          <ImportLyricsFolder />
           {/* Lyrics for a whole library at once, with LRCGET (James, 2026-10-11). */}
           <div className="pt-1">
             <HelpArticleLink article="lyrics-with-lrcget">{t('lyrics.lrcget_link')}</HelpArticleLink>
@@ -1115,6 +1118,57 @@ function formatWhen(t: Translator, ms: number): string {
  * because those are stored as well and pretending otherwise would make the
  * number quietly wrong.
  */
+/**
+ * "Bring in .lrc files" — the iPhone with its Music library only, which
+ * carries the songs but never the `.lrc` files beside them (James, 2026-12-12).
+ * Picks a folder in Files once and matches every `.lrc` in it to a song
+ * (`lib/importLyrics.ts`).
+ */
+function ImportLyricsFolder() {
+  const t = useT()
+  const roots = useLibraryStore((l) => l.roots)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [result, setResult] = useState<string | null>(null)
+  const onIphoneLibrary = usesChosenFolder() && hasMusicLibrary() && !musicLibraryOnMac() && roots.some((r) => r.source === 'music-library')
+  if (!onIphoneLibrary) return null
+
+  const run = async () => {
+    setResult(null)
+    setBusy(t('settings.import_lyrics_busy'))
+    try {
+      const { tracks, roots: now } = useLibraryStore.getState()
+      const done = await importLyricsFolder(tracks, now.map((r) => r.nativePath), (n, total) =>
+        setBusy(t('settings.import_lyrics_progress', { done: n, total })),
+      )
+      if (done) {
+        setResult(done.files === 0
+          ? t('settings.import_lyrics_none')
+          : t.plural('settings.import_lyrics_done', done.added, { files: done.files, timed: done.timed }))
+        useLyricsStore.getState().forget()
+      }
+    } catch {
+      setResult(t('settings.import_lyrics_failed'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div className="px-1 py-3">
+      <Label text={t('settings.import_lyrics')} hint={t('settings.import_lyrics_hint')} />
+      <button
+        type="button"
+        disabled={busy !== null}
+        onClick={() => void run()}
+        className="mt-2 rounded-lg border border-slate-300 px-3 py-1.5 text-[13px] font-medium text-slate-800 disabled:opacity-60 dark:border-slate-600 dark:text-slate-100"
+      >
+        {busy ?? t('settings.import_lyrics_pick')}
+      </button>
+      {result && <p className="mt-1.5 text-[12.5px] text-slate-600 dark:text-slate-400" aria-live="polite">{result}</p>}
+    </div>
+  )
+}
+
 function DownloadedLyrics() {
   const t = useT()
   const [count, setCount] = useState<number | null>(null)

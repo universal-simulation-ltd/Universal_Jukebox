@@ -355,9 +355,11 @@ export interface LyricRecord {
    * `'upload'` for a lyrics file the person added themselves — which wins over
    * the file's own tags and over lrclib from then on. `'folder'` for a `.lrc`
    * found beside the song when its folder was scanned (`lib/folderLyrics.ts`):
-   * second only to an upload. Absent for lrclib's.
+   * second only to an upload. `'import'` for one brought in from a folder of
+   * `.lrc` files picked in Tune (`lib/importLyrics.ts`): treated like
+   * `'folder'`, but never dropped by a rescan. Absent for lrclib's.
    */
-  source?: 'upload' | 'folder'
+  source?: 'upload' | 'folder' | 'import'
   /**
    * The cache's shape. Records from before 2026-09-10 have none, and a "not
    * found" among them is asked again — see `cacheUsable` in `lrclib.ts`.
@@ -385,9 +387,19 @@ export async function uploadedLyrics(): Promise<{ id: string; raw: string }[]> {
   return all.filter((r) => r.source === 'upload' && typeof r.raw === 'string' && r.raw.trim() !== '').map((r) => ({ id: r.id, raw: r.raw! }))
 }
 
-/** "Forget the lyrics I've downloaded" — offered on the Settings page. */
+/**
+ * "Forget the lyrics I've downloaded" — offered on the Settings page. Only
+ * lrclib's answers: the person's own files (picked, beside the songs, imported)
+ * are theirs, not downloads, and stay (2026-12-12, the `.lrc` import).
+ */
 export async function clearLyrics(): Promise<void> {
-  await tx(STORE_LYRICS, 'readwrite', (s) => s.clear())
+  const all = (await tx<LyricRecord[]>(STORE_LYRICS, 'readonly', (s) => s.getAll())) ?? []
+  const downloaded = all.filter((r) => !r.source).map((r) => r.id)
+  if (downloaded.length === 0) return
+  await tx(STORE_LYRICS, 'readwrite', (s) => {
+    for (const id of downloaded) s.delete(id)
+    return s.count()
+  })
   lyricRecordsChanged()
 }
 
@@ -397,7 +409,7 @@ export async function lyricRecordIds(): Promise<Map<string, KeptLyrics>> {
   const all = (await tx<LyricRecord[]>(STORE_LYRICS, 'readonly', (s) => s.getAll())) ?? []
   for (const r of all) {
     if (typeof r.raw !== 'string' || r.raw.trim() === '') continue
-    kept.set(r.id, { timed: lyricsLookTimed(r.raw), own: r.source === 'upload' || r.source === 'folder' })
+    kept.set(r.id, { timed: lyricsLookTimed(r.raw), own: r.source === 'upload' || r.source === 'folder' || r.source === 'import' })
   }
   return kept
 }
@@ -421,8 +433,10 @@ function lyricRecordsChanged(): void {
   for (const listener of lyricRecordListeners) listener()
 }
 
+/** How many of lrclib's answers are kept (not the person's own files). */
 export async function countLyrics(): Promise<number> {
-  return (await tx<number>(STORE_LYRICS, 'readonly', (s) => s.count())) ?? 0
+  const all = (await tx<LyricRecord[]>(STORE_LYRICS, 'readonly', (s) => s.getAll())) ?? []
+  return all.filter((r) => !r.source).length
 }
 
 // ── About this track ─────────────────────────────────────────────────────────

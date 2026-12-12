@@ -155,7 +155,7 @@ export async function localLyricSheet(track: Track, prepare: boolean): Promise<L
   // `.lrc` that sat beside the song in its folder (`lib/folderLyrics.ts`):
   // also theirs, put there on purpose, so ahead of the tags and lrclib too.
   const own = await getLyricRecord(track.id).catch(() => null)
-  if ((own?.source === 'upload' || own?.source === 'folder') && own.raw) {
+  if ((own?.source === 'upload' || own?.source === 'folder' || own?.source === 'import') && own.raw) {
     const sheet = parseLyrics(own.raw, 'upload')
     if (sheet) return sheet
   }

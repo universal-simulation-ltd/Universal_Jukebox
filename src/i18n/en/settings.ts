@@ -219,6 +219,15 @@ export default {
   'lyrics_looked_up_one': '{count} track has been looked up on lrclib.net.',
   'lyrics_looked_up_other': '{count} tracks have been looked up on lrclib.net.',
   'forget_them': 'Forget them', // link: deletes the answers kept on this device
+  'import_lyrics': 'Timings from .lrc files',
+  'import_lyrics_hint': 'Your Music library brings the songs but not the .lrc files saved beside them. Pick the folder that has them (in Files: iCloud Drive, a drive or any app) and each one is matched to its song.',
+  'import_lyrics_pick': 'Choose a folder of .lrc files',
+  'import_lyrics_busy': 'Reading the folder…',
+  'import_lyrics_progress': 'Reading {done} of {total}…',
+  'import_lyrics_none': 'No .lrc files in that folder.',
+  'import_lyrics_done_one': '{count} song now has lyrics from {files} .lrc files ({timed} timed).',
+  'import_lyrics_done_other': '{count} songs now have lyrics from {files} .lrc files ({timed} timed).',
+  'import_lyrics_failed': "That folder couldn't be read.",
   // The Lyrics summary: "Your files only, around the record, on the lock screen"
   'summary_lyrics_online': 'Your files, then lrclib.net',
   'summary_lyrics_files': 'Your files only',

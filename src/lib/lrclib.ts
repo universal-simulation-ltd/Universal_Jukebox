@@ -203,7 +203,7 @@ function readResponse(body: unknown): { raw: string | null; instrumental: boolea
  * version of the cache and is less than `NONE_TTL_MS` old.
  */
 export function cacheUsable(record: LyricRecord, now: number): boolean {
-  if (record.source === 'upload' || record.source === 'folder' || record.instrumental || record.raw !== null) return true
+  if (record.source === 'upload' || record.source === 'folder' || record.source === 'import' || record.instrumental || record.raw !== null) return true
   return record.v === CACHE_VERSION && now - record.at < NONE_TTL_MS
 }
 
