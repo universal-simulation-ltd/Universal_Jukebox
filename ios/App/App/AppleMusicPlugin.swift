@@ -246,6 +246,17 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
                     let items = asset.metadata(forFormat: format)
                     seen.append("\(format.rawValue):\(items.count)")
                     for meta in items {
+                        // ⚠️ SYLT IS BINARY: no string value, its timed lines are in
+                        // `dataValue`. LRCGET writes the timed sheet there and an
+                        // untimed copy in USLT; reading USLT alone showed James's
+                        // songs untimed (2026-12-12: 2,068 of his 3,845 MP3s carry
+                        // SYLT, "I'm almost certain they were [timed] before").
+                        if meta.identifier == .id3MetadataSynchronizedLyric {
+                            if let data = meta.dataValue, let lrc = Self.lrcFromSYLT(data) {
+                                candidates.append((lrc, "\(format.rawValue):SYLT"))
+                            }
+                            continue
+                        }
                         guard let text = Self.nonEmpty(meta.stringValue) else { continue }
                         if meta.identifier.map(lyricIds.contains) == true {
                             candidates.append((text, format.rawValue))
@@ -275,6 +286,43 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
             CommandLog.note("music lyrics \(key) none ext=\(ext) formats=\(seen.joined(separator: ","))")
             call.resolve(["from": "none", "formats": seen.joined(separator: ",")])
         }
+    }
+
+    /// An ID3 SYLT frame's body as LRC text, "[mm:ss.xx]line" per entry; nil when
+    /// it holds no millisecond-timed lines. The body: encoding (0 Latin-1, 1 UTF-16
+    /// with BOM, 2 UTF-16BE, 3 UTF-8), language (3), timestamp format (2 = ms),
+    /// content type, a descriptor, then text + a 4-byte big-endian time, repeated.
+    /// `syltToLrc` in src/lib/tags.ts reads the same frame from a file.
+    static func lrcFromSYLT(_ d: Data) -> String? {
+        let b = [UInt8](d)
+        guard b.count > 6, b[4] == 2 else { return nil }
+        let enc = b[0]
+        let wide = enc == 1 || enc == 2
+        var i = 6
+        func readText() -> String? {
+            let start = i
+            if wide {
+                while i + 1 < b.count && !(b[i] == 0 && b[i + 1] == 0 && (i - start) % 2 == 0) { i += 1 }
+                guard i + 1 < b.count else { return nil }
+                let raw = Data(b[start..<i]); i += 2
+                if raw.isEmpty { return "" }
+                return String(data: raw, encoding: enc == 1 ? .utf16 : .utf16BigEndian)
+            }
+            while i < b.count && b[i] != 0 { i += 1 }
+            guard i < b.count else { return nil }
+            let raw = Data(b[start..<i]); i += 1
+            return String(data: raw, encoding: enc == 3 ? .utf8 : .isoLatin1)
+        }
+        guard readText() != nil else { return nil }
+        var lines: [String] = []
+        while i < b.count {
+            guard let text = readText(), i + 4 <= b.count else { break }
+            let ms = (Int(b[i]) << 24) | (Int(b[i + 1]) << 16) | (Int(b[i + 2]) << 8) | Int(b[i + 3])
+            i += 4
+            let clean = text.trimmingCharacters(in: CharacterSet(charactersIn: "\r\n"))
+            lines.append(String(format: "[%02d:%02d.%02d]", ms / 60000, (ms / 1000) % 60, (ms % 1000) / 10) + clean)
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 
     /// A `[mm:ss` at the start of any line: an LRC sheet, timed. The same test as

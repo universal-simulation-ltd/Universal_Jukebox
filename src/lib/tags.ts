@@ -367,6 +367,7 @@ function readId3(bytes: Uint8Array, wantArt: boolean, wantLyrics: boolean): Tags
   const artFrame = major <= 2 ? 'PIC' : 'APIC'
   // v2.2's three-character names for the same two frames.
   const lyricFrame = major <= 2 ? 'ULT' : 'USLT'
+  const syncedFrame = major <= 2 ? 'SLT' : 'SYLT'
   const userFrame = major <= 2 ? 'TXX' : 'TXXX'
 
   let at = 10
@@ -392,6 +393,9 @@ function readId3(bytes: Uint8Array, wantArt: boolean, wantLyrics: boolean): Tags
       out.picture = major <= 2 ? readPicFrame(body) : readApicFrame(body)
     } else if (wantLyrics && id === lyricFrame) {
       const value = readUsltFrame(body)
+      if (value) out.lyrics = preferLyrics(out.lyrics, value)
+    } else if (wantLyrics && id === syncedFrame) {
+      const value = syltToLrc(body)
       if (value) out.lyrics = preferLyrics(out.lyrics, value)
     } else if (id === userFrame) {
       // TXXX carries the lyric sheet for some taggers and ReplayGain for all.
@@ -499,6 +503,39 @@ function readUsltFrame(body: Uint8Array): string | undefined {
   const textStart = afterTerminator(body, 4, encoding)
   if (textStart >= body.length) return undefined
   return decodeId3String(encoding, body.subarray(textStart)) || undefined
+}
+
+/**
+ * SYLT (v2.2: SLT), the SYNCHRONISED lyric frame, as LRC text ("[mm:ss.xx]line"
+ * per entry): encoding byte, three language bytes, timestamp format (2 =
+ * milliseconds; MPEG frames, 1, cannot be turned into seconds here and is
+ * skipped), content type, a NUL-terminated descriptor, then text + a 4-byte
+ * big-endian time, repeated to the end.
+ *
+ * ⚠️ LRCGET writes the timed sheet HERE and an untimed copy in USLT. Reading
+ * USLT alone showed James's songs untimed (2026-12-12: 2,068 of his 3,845 MP3s
+ * carry SYLT). `AppleMusicPlugin.lrcFromSYLT` reads the same frame on iOS.
+ */
+export function syltToLrc(body: Uint8Array): string | undefined {
+  if (body.length < 7 || body[4] !== 2) return undefined
+  const encoding = body[0]
+  const wide = encoding === 1 || encoding === 2
+  const terminator = wide ? 2 : 1
+  let at = afterTerminator(body, 6, encoding)
+  if (at > body.length) return undefined
+  const lines: string[] = []
+  while (at < body.length) {
+    const end = afterTerminator(body, at, encoding)
+    if (end + 4 > body.length) break
+    const text = decodeId3String(encoding, body.subarray(at, end - terminator)).replace(/[\r\n]+/g, ' ').trim()
+    const ms = ((body[end] << 24) | (body[end + 1] << 16) | (body[end + 2] << 8) | body[end + 3]) >>> 0
+    at = end + 4
+    const mm = String(Math.floor(ms / 60000)).padStart(2, '0')
+    const ss = String(Math.floor(ms / 1000) % 60).padStart(2, '0')
+    const cs = String(Math.floor((ms % 1000) / 10)).padStart(2, '0')
+    lines.push(`[${mm}:${ss}.${cs}]${text}`)
+  }
+  return lines.length ? lines.join('\n') : undefined
 }
 
 /**
