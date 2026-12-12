@@ -1,4 +1,5 @@
 import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
+import { pausedFade } from '../lib/pausedFade'
 import { activeLine, type LyricLine } from '../lib/lyrics'
 import { orbitHead, orbitRibbon } from '../lib/lyricOrbit'
 import { wordWidths } from '../lib/textWidth'
@@ -106,6 +107,7 @@ export default function LyricsAround({ size }: { size: number }) {
   // note at the top.
   const leaving = usePlayerStore((s) => s.deckPhase === 'leaving')
   const blendMs = usePlayerStore((s) => s.blend?.ms)
+  const playing = usePlayerStore((s) => s.playing)
   const sheet = useLyricsStore((s) => s.sheet)
   const lyricsFor = useLyricsStore((s) => s.trackId)
   const status = useLyricsStore((s) => s.status)
@@ -183,14 +185,19 @@ export default function LyricsAround({ size }: { size: number }) {
     // Keyed on the song, so the next song's words start clean rather than
     // inheriting the fade.
     <div key={words.trackId} className="pointer-events-none absolute inset-0" style={leave}>
-      {sleeved ? (
-        // The outline's own box: from the sleeve's left edge, half a record out.
-        <div className="absolute top-0" style={{ left: -shape.height / 2, width: drawn.width, height: drawn.height }}>
-          <Words size={size} shape={drawn} lines={words.lines} currentSec={words.sec} style={style} reduced={reduced} />
-        </div>
-      ) : (
-        <Words size={size} shape={shape} lines={words.lines} currentSec={words.sec} style={style} reduced={reduced} />
-      )}
+      {/* Faded while paused, back when it plays (James, 2026-12-12: "When
+          paused a track make the lyrics a bit faded out until they resume").
+          Its own layer, so it multiplies with the leaving fade above. */}
+      <div className="absolute inset-0" style={pausedFade(playing || going)}>
+        {sleeved ? (
+          // The outline's own box: from the sleeve's left edge, half a record out.
+          <div className="absolute top-0" style={{ left: -shape.height / 2, width: drawn.width, height: drawn.height }}>
+            <Words size={size} shape={drawn} lines={words.lines} currentSec={words.sec} style={style} reduced={reduced} />
+          </div>
+        ) : (
+          <Words size={size} shape={shape} lines={words.lines} currentSec={words.sec} style={style} reduced={reduced} />
+        )}
+      </div>
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { pausedFade } from '../lib/pausedFade'
 import HelpArticleLink from './HelpArticleLink'
 import { ChipToggle } from '@unisim/sdk'
 import SingingMic from './SingingMic'
@@ -245,7 +246,8 @@ function Synced() {
       <div
         ref={box}
         className={`relative h-[42vh] px-4 ${locked ? 'overflow-hidden' : 'overflow-y-auto'}`}
-        style={{ paddingTop: 'calc(21vh - 1.25rem)', paddingBottom: 'calc(21vh - 1.25rem)' }}
+        // Faded while paused (James, 2026-12-12), as round the record.
+        style={{ paddingTop: 'calc(21vh - 1.25rem)', paddingBottom: 'calc(21vh - 1.25rem)', ...pausedFade(playing) }}
       >
         {lines.map((line, i) => (
           <button
