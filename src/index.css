@@ -465,7 +465,7 @@ body {
 [data-shelf-item] .jb-sleeve-45 {
   transform: translateX(calc(46% * var(--shelf-in, var(--shelf-in-at-rest))));
 }
-[data-shelf-item][aria-current='true'] { z-index: 1; }
+[data-shelf-item][aria-current='true']:has(.jb-sleeve-45) { z-index: 1; }
 
 /* ── Now Playing ↔ the playing album (`lib/morph.ts`) ─────────────────────────
    The machine on Now Playing and the album page's cover share one name for the
