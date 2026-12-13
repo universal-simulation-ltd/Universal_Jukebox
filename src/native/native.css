@@ -540,7 +540,13 @@ html.dark .jx .jb-sleeve-disc { background-color: #232c40; box-shadow: 0 0 0 1px
   height: var(--jx-mini-h); margin: 8px 0 2px; padding: 0 4px 0 7px;
   background: var(--jx-row); border: 1px solid var(--jx-line); border-radius: 999px;
   box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.45);
+  /* Swiped down it rides the finger and goes (`pillAway.ts`); let go short
+     and it springs back. The page under it never scrolls with the drag. */
+  touch-action: none;
+  transition: transform 240ms cubic-bezier(.3, .7, .2, 1.15), opacity 240ms ease-out;
 }
+.jx-mini.away-drag { z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .jx-mini { transition: none; } }
 .jx-mini-open { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; height: 100%; border: 0; background: none; padding: 0; text-align: left; }
 /* Pill B: a round sleeve with its record peeking out to the right.
    The sleeve is BIGGER than the pill and hangs out past its left end, top and
@@ -615,6 +621,8 @@ html.dark .jx .jb-sleeve-disc { background-color: #232c40; box-shadow: 0 0 0 1px
   border-radius: 14px; background: var(--jx-fg); color: var(--jx-bg);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); font-size: 14px; line-height: 1.35;
 }
+/* With the pill put away there is no pill to sit above. */
+.jx-undo.low { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--jx-tabs-h) + 14px); }
 .jx-undo span { flex: 1; min-width: 0; }
 .jx .jx-undo button { flex: none; border: 0; background: none; color: var(--jx-bg); font-weight: 700; padding: 8px 10px; }
 @media (prefers-reduced-motion: reduce) { .jx-tabbin { animation: none; } }

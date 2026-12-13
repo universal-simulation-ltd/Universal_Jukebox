@@ -67,6 +67,7 @@ import { useT, type MessageKey } from '../i18n'
 import { PRODUCT_TITLE, useJukeboxTitle } from '../lib/jukeboxTitle'
 import './native.css'
 import { applyListDefaults, useHold } from './listDefaults'
+import { bringPillBack, dismissPillUndo, usePillAway } from './pillAway'
 
 // The Albums shelf is the phone app's front door, with "Listen to this" under
 // it the first time (James, 2026-10-20: "I would like this to be the first
@@ -270,6 +271,15 @@ export default function NativeApp() {
       else if (moment !== 'drop') haptic('tick')
     },
   })
+  // The pill swiped away (`pillAway.ts`): gone until something plays, with
+  // an Undo for a few seconds, as a binned tab has.
+  const pillHidden = usePillAway((s) => s.hidden)
+  const pillUndo = usePillAway((s) => s.undo)
+  useEffect(() => {
+    if (!pillUndo) return
+    const timer = window.setTimeout(dismissPillUndo, 6000)
+    return () => window.clearTimeout(timer)
+  }, [pillUndo])
   // The Undo after a tab goes in the bin, for a few seconds.
   useEffect(() => {
     if (!binned) return
@@ -550,7 +560,7 @@ export default function NativeApp() {
 
       {showTabs && (
         <div className="jx-dock">
-          {!mixing && !podcastPlayer && (podcastInMini ? <PodcastMini /> : <MiniPlayer />)}
+          {!mixing && !podcastPlayer && !pillHidden && (podcastInMini ? <PodcastMini /> : <MiniPlayer />)}
           <nav ref={reorder.barRef} className="jx-tabs" aria-label="Jukebox" style={{ gridTemplateColumns: `repeat(${bar.length}, 1fr)` }}>
             {bar.map(({ view: target, label, home, doubleTap, Icon }) => (
               <button
@@ -626,6 +636,14 @@ export default function NativeApp() {
               setBinned(null)
             }}
           >
+            {t('common.undo')}
+          </button>
+        </div>
+      )}
+      {showTabs && pillUndo && !binned && (
+        <div className="jx-undo low" role="status">
+          <span>{t('native.mini_away')}</span>
+          <button type="button" onClick={bringPillBack}>
             {t('common.undo')}
           </button>
         </div>

@@ -10,6 +10,8 @@
 // song at random marked Suggested listen, whose ⏭ picks another. Play (or a
 // tap) puts it on. This replaced the phone's "Resume listening" / "Listen to
 // this" cards above the lists (`PHONE` in lib/resume.ts).
+//
+// Swiped down, deliberately, it goes away (`pillAway.ts`): paused, with Undo.
 
 import { useMemo, useRef, useState } from 'react'
 import { ResumeChooser, useMiniHold } from './ResumeChooser'
@@ -25,6 +27,7 @@ import { readSession } from '../lib/session'
 import { sortAlbumTracks } from '../stores/libraryStore'
 import type { Album, Track } from '../lib/types'
 import { useT } from '../i18n'
+import { usePillSwipeAway } from './pillAway'
 
 type Idle = { kind: 'resume' | 'suggest'; track: Track; album: Album | undefined; sec: number }
 
@@ -80,6 +83,7 @@ export function MiniPlayer() {
   const playTracks = usePlayerStore((s) => s.playTracks)
   const allTracks = useLibraryStore((s) => s.tracks)
   const idleAlbum = idle?.album
+  const away = usePillSwipeAway()
 
   if (!track && !idle) return null
   /** Put the idle pill's song on: the session where it stopped, or the suggestion's album from that song. */
@@ -95,7 +99,7 @@ export function MiniPlayer() {
   const progress = length > 0 ? Math.min(1, (track ? currentSec : idle!.sec) / length) : 0
 
   return (
-    <div className={`jx-mini${playing ? ' playing' : ''}`}>
+    <div className={`jx-mini${playing ? ' playing' : ''}${away.className}`} style={away.style} {...away.handlers} data-swipe-x>
       <button
         type="button"
         className="jx-mini-open"

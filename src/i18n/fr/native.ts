@@ -95,6 +95,7 @@ const native: Draft['native'] = {
 
   // What's playing, above the tabs (MiniPlayer)
   'mini_open': 'En cours de lecture : {title}. Ouvrir le disque',
+  'mini_away': 'Lecteur masqué jusqu’à la prochaine lecture.',
   'mini_play': 'Écouter {title}',
   'suggested_listen': 'Suggestion d’écoute',
   'next_song': 'Morceau suivant',

@@ -90,6 +90,7 @@ const native: Draft['native'] = {
   'no_artist_match': 'Ninguna de sus pistas coincide.',
 
   'mini_open': 'Reproduciendo: {title}. Abrir el disco',
+  'mini_away': 'Reproductor oculto hasta que suene algo.',
   'mini_play': 'Reproducir {title}',
   'suggested_listen': 'Te sugerimos',
   'next_song': 'Canción siguiente',

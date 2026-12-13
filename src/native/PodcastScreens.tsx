@@ -33,6 +33,7 @@ import { PullHint, SearchBox } from './LibraryScreens'
 import { markTipSeen } from '../lib/tips'
 import { useHold } from './listDefaults'
 import { ResumeChooser, useMiniHold } from './ResumeChooser'
+import { usePillSwipeAway } from './pillAway'
 import FoldUp from '../components/FoldUp'
 import { PlayedGlyph } from '../components/PodcastModeGlyphs'
 import { PodcastDeck } from '../components/Deck'
@@ -2175,13 +2176,15 @@ export function PodcastMini() {
   // A hold: resume the music or this podcast (`ResumeChooser`), as on the music's.
   const [choosing, setChoosing] = useState(false)
   const hold = useMiniHold(() => setChoosing(true))
+  // Swiped down, deliberately, it goes away, as the music's does (`pillAway.ts`).
+  const away = usePillSwipeAway()
   if (!current) return null
   const loaded = player.id === current.id
   const duration = loaded && player.durationSec > 0 ? player.durationSec : current.durationSec ?? 0
   const at = loaded ? player.currentSec : progress?.sec ?? 0
   const playing = loaded && player.playing
   return (
-    <div className={`jx-mini${playing ? ' playing' : ''}`}>
+    <div className={`jx-mini${playing ? ' playing' : ''}${away.className}`} style={away.style} {...away.handlers} data-swipe-x>
       {choosing && <ResumeChooser onClose={() => setChoosing(false)} />}
       <button type="button" className="jx-mini-open" {...hold.handlers} onClick={() => { if (!hold.consumed()) navigate({ view: 'podcasts', pod: 'playing' }) }} aria-label={t('podcasts.open_player', { title: current.title })}>
         {/* Pill B, as the music's MiniPlayer: the record peeks out of its sleeve while it plays.
