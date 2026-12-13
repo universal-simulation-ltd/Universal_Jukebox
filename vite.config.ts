@@ -41,6 +41,33 @@ function cspDev(): Plugin {
 // read off the local disk, so a Jukebox tab with its folder permission still
 // granted plays music with the network unplugged. Nothing in this app has a
 // server to be offline FROM — there is no API, no sync and no upload.
+// Real words in the hosted page for crawlers that don't run JavaScript (AI
+// fetchers, link previews, a search engine's first pass), which otherwise saw
+// an empty <div id="root">. Discoverability review, 2026-12-13.
+//   • The hosted build only: `desktop` (the phone and desktop builds) and dev
+//     never get it, so no store build carries website copy.
+//   • It goes INSIDE #root, so React replaces it on its first render, and the
+//     file's own `@media (scripting: enabled)` rule keeps it off screen for
+//     anybody whose browser runs scripts: the empty ground the app opens on
+//     (lib/boot.ts) stays empty, with no flash of words.
+//   • A browser with scripts off shows it.
+// Edit the words in web-intro.html; keep the name rule (index.html) there too.
+function webIntro(enabled: boolean): Plugin {
+  return {
+    name: 'web-intro',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        if (!enabled) return html;
+        const intro = readFileSync(new URL('./web-intro.html', import.meta.url), 'utf8').trim();
+        const out = html.replace('<div id="root"></div>', `<div id="root">\n${intro}\n</div>`);
+        if (out === html) throw new Error('web-intro: <div id="root"></div> not found in index.html');
+        return out;
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // ⚠️ `desktop` is the CAPACITOR/native build, and the name is inherited from
   // the rest of the suite (Universal QR, PDF, Images…) rather than chosen here.
@@ -81,6 +108,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       cspDev(),
+      webIntro(mode === 'production'),
       ...(isDesktop ? [] : [VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['favicon.svg', 'unisim-icon.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'],
