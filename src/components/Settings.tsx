@@ -2,21 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react'
 import { importLyricsFolder } from '../lib/importLyrics'
 import { hasMusicLibrary, musicLibraryOnMac } from '../lib/appleMusic'
 import HelpArticleLink from './HelpArticleLink'
-import {
-  LANGUAGE_LABELS,
-  SUPPORTED_LANGUAGES,
-  translateNav,
-  useGlobalPreferences,
-  useResetAppDefaults,
-  signOut,
-  useAppTitleChoice,
-  useCallMe,
-  CALL_ME_MAX,
-  useUniversal,
-  DeleteAccountDialog,
-  SignInDialog,
-  type Language,
-} from '@unisim/sdk'
+import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, translateNav, useGlobalPreferences, useResetAppDefaults, signOut, useAppTitleChoice, useCallMe, CALL_ME_MAX, useUniversal, DeleteAccountDialog, SignInDialog, type Language, Radio, Switch } from '@unisim/sdk'
 import { engineActive } from '../lib/audio'
 import { graphAllowed, graphUnavailable, quietUnavailable } from '../lib/audioGraph'
 import { playTransportCue } from '../lib/crackle'
@@ -1368,20 +1354,22 @@ function CallMeField({ placeholder }: { placeholder: string }) {
   return (
     <label className="block px-5 pt-4">
       <span className="text-[13px] font-medium text-slate-700 dark:text-slate-200">{t('settings.your_name')}</span>
-      <input
-        className="mt-2 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-[16px] text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-        value={draft}
-        maxLength={CALL_ME_MAX}
-        placeholder={placeholder}
-        autoComplete="given-name"
-        autoCapitalize="words"
-        enterKeyHint="done"
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-        }}
-      />
+      <span className="u-field mt-2">
+        <input
+          className="min-w-0 text-slate-900 dark:text-slate-100"
+          value={draft}
+          maxLength={CALL_ME_MAX}
+          placeholder={placeholder}
+          autoComplete="given-name"
+          autoCapitalize="words"
+          enterKeyHint="done"
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+          }}
+        />
+      </span>
       <span className="mt-2 block text-[12.5px] leading-relaxed text-slate-500 dark:text-slate-400">{t('settings.your_name_hint')}</span>
     </label>
   )
@@ -1408,20 +1396,22 @@ export function YourJukebox() {
       <div className={card}>
         <label className="block px-5 py-4">
           <span className={heading}>{t('settings.whose_jukebox')}</span>
-          <input
-            className="mt-3 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-[16px] text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            value={ownerName}
-            maxLength={OWNER_NAME_MAX}
-            placeholder={t('settings.whose_jukebox_placeholder')}
-            autoComplete="given-name"
-            autoCapitalize="words"
-            enterKeyHint="done"
-            onChange={(e) => setSetting('ownerName', e.target.value)}
-            onBlur={() => setSetting('ownerName', ownerName.trim())}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-            }}
-          />
+          <span className="u-field mt-3">
+            <input
+              className="min-w-0 text-slate-900 dark:text-slate-100"
+              value={ownerName}
+              maxLength={OWNER_NAME_MAX}
+              placeholder={t('settings.whose_jukebox_placeholder')}
+              autoComplete="given-name"
+              autoCapitalize="words"
+              enterKeyHint="done"
+              onChange={(e) => setSetting('ownerName', e.target.value)}
+              onBlur={() => setSetting('ownerName', ownerName.trim())}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+              }}
+            />
+          </span>
           <span className="mt-2 block text-[12.5px] leading-relaxed text-slate-500 dark:text-slate-400">
             {typed ? `${t('app.personal_title', { owner: possessive(t.lang, typed) })} · ` : ''}
             {t('settings.whose_jukebox_hint')}
@@ -1826,14 +1816,13 @@ function Choice<T extends string>({
           {options.map((option) => (
             <label
               key={option.value}
-              className={`flex cursor-pointer gap-2.5 ${option.picture ? 'items-center' : 'items-start'}`}
+              className={`flex min-h-[44px] cursor-pointer gap-3 ${option.picture ? 'items-center' : 'items-start'}`}
             >
-              <input
-                type="radio"
+              <Radio
                 name={name}
                 checked={value === option.value}
                 onChange={() => onChange(option.value)}
-                className={`h-3.5 w-3.5 shrink-0 accent-orange-600 ${option.picture ? '' : 'mt-0.5'}`}
+                className={option.picture ? '' : 'mt-px'}
               />
               {option.picture && (
                 // A fixed box, so five machines of five different shapes line
@@ -1977,17 +1966,13 @@ function Toggle({
 }) {
   return (
     <Row>
+      {/* One setting that applies at once: the shared slanted Switch, on the
+          right of its words (BRANDING.md → Switches and ticks, 2026-12-13). */}
       <label className={`flex items-start gap-3 ${disabled ? 'cursor-default opacity-55' : 'cursor-pointer'}`}>
-        <input
-          type="checkbox"
-          checked={checked && !disabled}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.checked)}
-          className="mt-1 h-4 w-4 shrink-0 accent-orange-600"
-        />
         <span className="min-w-0 flex-1">
           <Label text={label} hint={disabled ? (disabledHint ?? hint) : hint} />
         </span>
+        <Switch checked={checked && !disabled} disabled={disabled} onChange={onChange} className="mt-0.5" />
       </label>
     </Row>
   )

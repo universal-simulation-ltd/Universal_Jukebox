@@ -1,3 +1,4 @@
+import { Radio } from '@unisim/sdk'
 import { useEffect, useState } from 'react'
 import { engineActive } from '../lib/audio'
 import { fadeLevel, LEAD_OUT, STAGGER, type FadeCurve } from '../lib/fadeCurve'
@@ -161,16 +162,15 @@ export default function CrossfadeDialog({ onClose }: { onClose(): void }) {
             </p>
             <div className="mt-2 space-y-2">
               {CROSSFADE_SHAPES.map((shape) => (
-                <label key={shape} className="flex cursor-pointer items-start gap-2.5">
-                  <input
-                    type="radio"
+                <label key={shape} className="flex min-h-[44px] cursor-pointer items-start gap-3">
+                  <Radio
                     name="xf-shape"
                     checked={s.xfShape === shape}
                     onChange={() => {
                       s.set('xfShape', shape)
                       if (preview === 'skip') setPreview('track')
                     }}
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-orange-600"
+                    className="mt-px"
                   />
                   <span>
                     <span className="block text-[13.5px] text-slate-800 dark:text-slate-200">{SHAPE_COPY[shape].label}</span>

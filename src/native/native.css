@@ -241,8 +241,15 @@ html.jx-phone.dark {
 
 .jx-search {
   display: flex; align-items: center; gap: 8px;
-  background: var(--jx-row2); border-radius: 12px; padding: 0 12px; min-height: 40px;
-  color: var(--jx-mute);
+  padding: 0 20px; min-height: 40px; color: var(--jx-mute);
+  /* Slanted like the suite's fields (2026-12-13, SDK 0.290 option A): the box
+     is a ::before that leans, kept inside the field's own edges (40px tall
+     leans 7.3px a side), so the drawer that clips it never cuts a corner. */
+  position: relative; isolation: isolate;
+}
+.jx-search::before {
+  content: ''; position: absolute; inset: 0 8px; z-index: -1;
+  border-radius: 10px; background: var(--jx-row2); transform: skewX(-20deg);
 }
 .jx-search svg { width: 18px; height: 18px; flex: none; }
 .jx-search input {
@@ -254,7 +261,7 @@ html.jx-phone.dark {
 .jx-search input:focus-visible { outline: none; }
 /* Inside the box: the drawer clips anything outside its edges, and a ring
    drawn outside lost its sides and bottom (James, 2026-10-11). */
-.jx-search:focus-within { box-shadow: inset 0 0 0 2px var(--jx-acc); }
+.jx-search:focus-within::before { box-shadow: inset 0 0 0 2px var(--jx-acc); }
 
 /* Covers: a grid that is two across on a phone and more on an iPad. */
 .jx-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 14px; }
@@ -274,7 +281,16 @@ html.jx-phone.dark {
 /* Artists: round faces, names centred under them. */
 .jx-grid.artists .jx-tile { align-items: center; text-align: center; }
 .jx-grid.artists .jx-tile b, .jx-grid.artists .jx-tile small { max-width: 100%; }
-.jx-cover.round { border-radius: 50% !important; }
+/* Artists are slanted tiles (2026-12-13, James: "Change the artist circles to
+   this slant style too"): the photo stays upright and the tile leans 20° like
+   the suite's chips and buttons. A mask cuts the shape, so the photo is never
+   skewed; the tile is wider than tall so each row of the photo is still a
+   good width. */
+.jx-cover.round, .jx-thumb.round {
+  border-radius: 0 !important; box-shadow: none !important;
+  -webkit-mask: var(--jx-slant-tile) center / 100% 100% no-repeat; mask: var(--jx-slant-tile) center / 100% 100% no-repeat;
+}
+.jx-tile .jx-cover.round { aspect-ratio: 1.364; }
 .jx-tile { display: flex; flex-direction: column; gap: 2px; width: 100%; border: 0; background: none; padding: 0; text-align: left; }
 .jx-tile .jx-cover { width: 100%; aspect-ratio: 1; margin-bottom: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 6px 16px -8px rgba(0, 0, 0, 0.35); }
 .jx-tile b, .jx-row b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -298,16 +314,25 @@ html.jx-phone.dark {
 .jx-row:disabled { opacity: 0.5; }
 .jx-row.on b, .jx-row.on .jx-no { color: var(--jx-acc); }
 .jx-thumb { width: 44px; height: 44px; flex: none; }
-.jx-thumb.round { border-radius: 50%; }
+.jx-thumb.round { width: 60px; height: 44px; margin: 0 -4px; }
 .jx-no { width: 28px; flex: none; text-align: right; color: var(--jx-mute); font-variant-numeric: tabular-nums; font-size: 14px; }
 .jx-chev { color: var(--jx-mute); font-size: 22px; padding: 0 4px; }
 
 .jx-btn {
   display: flex; align-items: center; justify-content: center; gap: 8px;
-  width: 100%; min-height: 50px; border-radius: 14px; border: 0;
-  background: var(--jx-row2); color: var(--jx-acc); font-weight: 650; font-size: 16px; padding: 0 16px;
+  width: 100%; min-height: 50px; border: 0; background: none;
+  color: var(--jx-acc); font-weight: 650; font-size: 16px; padding: 0 28px;
+  /* Slanted like the suite's buttons (2026-12-13, SDK 0.290 option A): the
+     body is a ::before leaning 20°, inside the button's edges. */
+  position: relative; isolation: isolate;
 }
-.jx-btn.primary { background: var(--jx-fill); color: #fff; }
+.jx-btn::before {
+  content: ''; position: absolute; inset: 0 10px; z-index: -1;
+  border-radius: 12px; background: var(--jx-row2); transform: skewX(-20deg);
+}
+.jx-btn.primary { color: #fff; }
+.jx-btn.primary::before { background: var(--jx-fill); }
+.jx-btn:active::before { filter: brightness(.94); }
 .jx-btn:disabled { opacity: 0.55; }
 /* Busy is not unavailable: the button that was pressed stays full strength
    while its record spins (the example library being made). */
@@ -326,15 +351,19 @@ html.jx-phone.dark {
 .jx-chip { display: inline-flex; align-items: center; gap: 6px; }
 /* While searching: how many on each tab, right under the box (FoundIn) —
    the tab bar says it too, but the keyboard covers that. */
-.jx-found { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; margin-top: 10px; border-radius: 12px; background: var(--jx-line); }
+.jx-found { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px 12px; margin-top: 10px; position: relative; isolation: isolate; }
+/* Slanted, like the suite's fields and buttons (2026-12-13). */
+.jx-found::before { content: ''; position: absolute; inset: 0 8px; z-index: -1; border-radius: 10px; background: var(--jx-line); transform: skewX(-20deg); }
 .jx-found.jx-found-two { grid-template-columns: repeat(2, 1fr); margin: 4px 0 12px; }
 .jx-found-tab { display: flex; align-items: baseline; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 4px; border: 0; border-radius: 9px; background: none; font-size: 14px; font-weight: 550; white-space: nowrap; }
 .jx-found-tab b { font-weight: 700; font-variant-numeric: tabular-nums; }
-.jx-found-tab.on { background: var(--jx-bg); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.jx-found-tab { position: relative; isolation: isolate; }
+.jx-found-tab.on::before { content: ''; position: absolute; inset: 0 6px; z-index: -1; border-radius: 8px; background: var(--jx-bg); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); transform: skewX(-20deg); }
 .jx-found-tab.on b { color: var(--jx-acc); }
 .jx-found-tab.none { color: var(--jx-mute); }
 .jx-chip svg { width: 16px; height: 16px; }
-.jx-chip.play { background: var(--jx-fill); border-color: var(--jx-fill); color: #fff; }
+.jx-chip.play { color: #fff; }
+.jx-chip.play::before { background: var(--jx-fill); border-color: var(--jx-fill); }
 /* One line that scrolls sideways, edge to edge, rather than a second row. */
 .jx-drawer .jx-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none; }
 .jx-drawer .jx-chips::-webkit-scrollbar { display: none; }
@@ -356,15 +385,19 @@ html.jx-phone.dark {
 .jx-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--jx-acc); box-shadow: 0 0 0 2px var(--jx-bg); }
 .jx-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .jx-chip {
-  /* Square with 6px corners, as the suite's chips since SDK 0.265.0 (James,
-     2026-12-06: "the shared sdk just updated with new pills with more square
-     shape … introduce"); a pill before. */
-  min-height: 36px; padding: 0 14px; border-radius: 6px;
-  border: 1px solid var(--jx-line); background: var(--jx-row); color: var(--jx-fg);
-  font-size: 14px; font-weight: 600;
+  /* Slanted like the suite's chips and buttons (2026-12-13; square with 6px
+     corners since 2026-12-06, a pill before): the box is a ::before leaning
+     20°, inside the chip's own edges (36px tall leans 6.5px a side). */
+  min-height: 36px; padding: 0 20px; border: 0; background: none; color: var(--jx-fg);
+  font-size: 14px; font-weight: 600; position: relative; isolation: isolate;
+}
+.jx-chip::before {
+  content: ''; position: absolute; inset: 0 7px; z-index: -1; border-radius: 6px;
+  border: 1px solid var(--jx-line); background: var(--jx-row); transform: skewX(-20deg);
 }
 /* Lit only when changed from the app's default, never for being "on" (the website's rule). */
-.jx-chip.on { border-color: var(--jx-acc); color: var(--jx-acc); }
+.jx-chip.on { color: var(--jx-acc); }
+.jx-chip.on::before { border-color: var(--jx-acc); }
 .jx-genre-back { align-self: flex-start; margin: -6px 0 -8px -4px; }
 /* The website's shelf and genre list, inside the phone's margins. */
 .jx-web { min-width: 0; }
@@ -803,10 +836,7 @@ html.dark .jx .jb-sleeve-disc { background-color: #232c40; box-shadow: 0 0 0 1px
 }
 .jx-mix-picker-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
 .jx-mix-picker-top b { font-size: 20px; font-weight: 750; }
-.jx-mix-search {
-  width: 100%; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--jx-line);
-  background: var(--jx-row); color: var(--jx-fg); font-size: 16px;
-}
+.jx-mix-search { width: 100%; }
 .jx-mix-songs { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
 @media (min-width: 700px) {
   .jx-mix-decks { gap: 24px; }
@@ -857,3 +887,6 @@ html.dark .jx-mix-disc:not(.empty) { box-shadow: 0 10px 22px -12px rgba(0, 0, 0,
 .jx-tabpick-tick svg { width: 15px; height: 15px; }
 .jx-row.jx-tabpick-row.on > span.jx-tabpick-tick { background: var(--jx-fill); border-color: var(--jx-fill); }
 .jx-tabpick .jx-btn:disabled { opacity: .45; }
+
+/* The slanted tile the artist pictures are cut to (see .jx-cover.round). */
+:root { --jx-slant-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 136.4 100' preserveAspectRatio='none'%3E%3Cpath d='M47.4 0.0L125.4 0.0Q136.4 0.0 132.6 10.3L103.8 89.7Q100.0 100.0 89.0 100.0L11.0 100.0Q0.0 100.0 3.8 89.7L32.6 10.3Q36.4 0.0 47.4 0.0Z'/%3E%3C/svg%3E"); }

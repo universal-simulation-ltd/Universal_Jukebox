@@ -67,7 +67,7 @@ const PhoneSearch = forwardRef<PhoneSearchHandle, PhoneSearchProps>(function Pho
 
   return (
     <PullDrawer shown={shown} onOpen={openNow} pullable={phone} containOverscroll={phone} className="h-0 opacity-0 sm:hidden" innerClassName="pb-4">
-      <div className="relative">
+      <div className="u-field">
         <input
           ref={input}
           type="search"
@@ -83,7 +83,7 @@ const PhoneSearch = forwardRef<PhoneSearchHandle, PhoneSearchProps>(function Pho
           }}
           placeholder={t('library.search_your_library')}
           aria-label={t('library.search_your_library')}
-          className="w-full rounded-full border border-slate-300 bg-white py-2 pr-11 pl-4 text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          className="pr-9 [&::-webkit-search-cancel-button]:hidden"
         />
         <ClearButton onClear={clearAndClose} tabIndex={shown ? 0 : -1} />
       </div>
@@ -110,7 +110,7 @@ function ClearButton({ onClear, tabIndex }: { onClear(): void; tabIndex: number 
       tabIndex={tabIndex}
       aria-label={t('library.clear_and_close_search')}
       title={t('library.clear_and_close')}
-      className="absolute top-1/2 right-2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-orange-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-orange-400"
+      className="absolute top-1/2 right-4 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-orange-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-orange-400"
     >
       <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden>
         <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />

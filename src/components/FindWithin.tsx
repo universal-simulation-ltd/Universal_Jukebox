@@ -73,7 +73,7 @@ export default function FindWithin({
   // record page has a cover on it that people drag.
   return (
     <PullDrawer shown={shown} onOpen={openNow} pullable={phone} containOverscroll={phone} className="h-0 opacity-0" innerClassName="pb-4">
-      <div className="relative">
+      <div className="u-field">
         <SearchGlyph />
         <input
           ref={input}
@@ -91,7 +91,7 @@ export default function FindWithin({
           }}
           placeholder={placeholder}
           aria-label={label}
-          className="w-full rounded-full border border-slate-300 bg-white py-2 pr-11 pl-9 text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          className="pr-9 pl-6 [&::-webkit-search-cancel-button]:hidden"
         />
         <ClearButton onClear={clearAndClose} tabIndex={shown ? 0 : -1} />
       </div>
@@ -131,7 +131,7 @@ function SearchGlyph() {
   return (
     <svg
       viewBox="0 0 20 20"
-      className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+      className="pointer-events-none absolute top-1/2 left-[22px] h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
       fill="currentColor"
       aria-hidden
     >

@@ -276,8 +276,6 @@ function RequestDialog({ onClose }: { onClose(): void }) {
     onClose()
   }
 
-  const field =
-    'w-full rounded-full border border-slate-300 bg-white px-4 py-1.5 text-[14px] text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
 
   return (
     <div
@@ -346,24 +344,28 @@ function RequestDialog({ onClose }: { onClose(): void }) {
               void search()
             }}
           >
-            <input
-              autoFocus
-              value={title}
-              maxLength={TITLE_MAX}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t(kind === 'artist' ? 'shelves.field_artist' : kind === 'album' ? 'shelves.field_album' : 'shelves.field_song')}
-              aria-label={t(kind === 'artist' ? 'shelves.field_artist' : kind === 'album' ? 'shelves.field_album_title' : 'shelves.field_song_title')}
-              className={field}
-            />
-            {kind !== 'artist' && (
+            <span className="u-field u-field--sm">
               <input
-                value={artist}
+                autoFocus
+                value={title}
                 maxLength={TITLE_MAX}
-                onChange={(e) => setArtist(e.target.value)}
-                placeholder={t('shelves.field_artist_optional')}
-                aria-label={t('shelves.field_artist')}
-                className={field}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={t(kind === 'artist' ? 'shelves.field_artist' : kind === 'album' ? 'shelves.field_album' : 'shelves.field_song')}
+                aria-label={t(kind === 'artist' ? 'shelves.field_artist' : kind === 'album' ? 'shelves.field_album_title' : 'shelves.field_song_title')}
+                className="min-w-0"
               />
+            </span>
+            {kind !== 'artist' && (
+              <span className="u-field u-field--sm">
+                <input
+                  value={artist}
+                  maxLength={TITLE_MAX}
+                  onChange={(e) => setArtist(e.target.value)}
+                  placeholder={t('shelves.field_artist_optional')}
+                  aria-label={t('shelves.field_artist')}
+                  className="min-w-0"
+                />
+              </span>
             )}
             <button type="submit" disabled={!words.trim() || searching} className={pill}>
               {searching ? t('shelves.searching') : t('shelves.find_a_picture')}

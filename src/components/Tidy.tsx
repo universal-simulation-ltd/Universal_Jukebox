@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { DropRing } from '@unisim/sdk'
+import { DropRing, Tick } from '@unisim/sdk'
 import { useT, type Translator } from '../i18n'
 import { phoneScreens } from '../native/shell'
 import { shownName } from '../lib/format'
@@ -170,12 +170,7 @@ export default function Tidy() {
                 const key = proposalKey(p)
                 return (
                   <label key={key} className="flex cursor-pointer items-start gap-3 px-5 py-4">
-                    <input
-                      type="checkbox"
-                      checked={chosen.has(key)}
-                      onChange={() => toggle(key)}
-                      className="mt-1 h-4 w-4 shrink-0 accent-orange-600"
-                    />
+                    <Tick checked={chosen.has(key)} onChange={() => toggle(key)} className="mt-0.5" />
                     <img
                       src={p.previewUrl}
                       alt=""
@@ -207,12 +202,7 @@ export default function Tidy() {
                 const key = proposalKey(p)
                 return (
                   <label key={key} className="flex cursor-pointer items-start gap-3 px-5 py-4">
-                    <input
-                      type="checkbox"
-                      checked={chosen.has(key)}
-                      onChange={() => toggle(key)}
-                      className="mt-1 h-4 w-4 shrink-0 accent-orange-600"
-                    />
+                    <Tick checked={chosen.has(key)} onChange={() => toggle(key)} className="mt-0.5" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[14px] font-medium text-slate-900 dark:text-slate-100">
                         {t.plural('tidy.move_tracks_into', p.trackIds.length, { title: shownName(p.intoTitle) })}

@@ -670,14 +670,16 @@ function SongPicker({ shelfId, name, onClose }: { shelfId: string; name: string;
           </button>
         </div>
         <div className="px-4 py-2.5">
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('shelves.search_your_songs')}
-            aria-label={t('shelves.search_your_songs')}
-            className="w-full rounded-full border border-slate-300 bg-white px-4 py-1.5 text-[14px] text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-          />
+          <span className="u-field u-field--sm">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('shelves.search_your_songs')}
+              aria-label={t('shelves.search_your_songs')}
+              className="min-w-0"
+            />
+          </span>
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {shown.map((track) => {

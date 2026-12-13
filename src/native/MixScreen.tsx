@@ -488,14 +488,15 @@ function MixPicker({ deck, mode, onClose }: { deck: DeckId; mode: Picking['mode'
           <IconClose />
         </button>
       </div>
-      <input
-        className="jx-mix-search"
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={t('native.mix_search')}
-        aria-label={t('native.mix_search')}
-      />
+      <label className="jx-search jx-mix-search">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('native.mix_search')}
+          aria-label={t('native.mix_search')}
+        />
+      </label>
       <ul className="jx-list jx-mix-songs">
         {shown.map((track) => (
           <li key={track.id}>

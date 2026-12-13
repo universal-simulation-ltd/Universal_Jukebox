@@ -18,7 +18,7 @@ import { followThemeWithStatusBar } from './lib/systemBars'
 import { isNativeShell } from './lib/nativeFile'
 // Counts plays for the Most played shelf from the first song on (`lib/playCounting.ts`).
 import './lib/playCounting'
-import { installThemeColour } from '@unisim/sdk'
+import { installFieldStyles, installThemeColour } from '@unisim/sdk'
 
 // Universal Jukebox never sends a byte of anyone's music anywhere. We still
 // mount <UniversalProvider> so the shared navbar, suite switcher and language
@@ -146,6 +146,10 @@ installBoxStyles()
 // (native.css), so those follow it too.
 // `appIcon`: the home-screen icon follows the theme colour too (AppIcon-<id>,
 // rendered by scripts/app-icon.mjs; SDK 0.272.0).
+// The suite's slanted text fields (`.u-field`, SDK 0.290), used by the website's
+// fields and the phone's pull-down searches.
+installFieldStyles()
+
 installThemeColour((c) => {
   const s = c.scale
   return `
