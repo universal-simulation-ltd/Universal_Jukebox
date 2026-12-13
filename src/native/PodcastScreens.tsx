@@ -1855,10 +1855,11 @@ export function PodcastPlayer() {
   return (
     <div className="jx-playing jx-pod-stage">
       {/* The music's ground (`NowPlaying`): the artwork's colour washed behind
-          the deck, and the artwork itself, softened, at the top and bottom. */}
+          the deck, and the artwork itself, softened, at the top and bottom. Both turned
+          down in dark mode so the room stays dark, as the music's are. */}
       {colour && (
         <div
-          className="pointer-events-none fixed inset-0 -z-20"
+          className="pointer-events-none fixed inset-0 -z-20 dark:opacity-40"
           style={{ background: `radial-gradient(130% 75% at 50% 42%, ${rgba(colour, 0.4)} 0%, ${rgba(colour, 0.18)} 45%, transparent 80%)` }}
           aria-hidden
         />

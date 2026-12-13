@@ -792,6 +792,9 @@ function useDeckRoom(
  * faded out; the image is strongest at the top and bottom edges, where there is
  * nothing to read. Raising the opacity without the mask is what turns a
  * background into a legibility problem.
+ *
+ * Dark mode: 12%, half what it was (James, 2026-12-13: "make the main bg e.g.
+ * now playing darker"), with `SleeveWash` turned down to match.
  */
 function BlurredGround({ album }: { album: Album }) {
   // Its own artwork, or the made sleeve of an album with none (`madeSleeves.ts`).
@@ -809,7 +812,7 @@ function BlurredGround({ album }: { album: Album }) {
       <img
         src={url}
         alt=""
-        className="h-full w-full scale-110 object-cover opacity-[0.17] blur-[14px] [-webkit-mask-image:var(--jb-fade)] [mask-image:var(--jb-fade)] lg:[-webkit-mask-image:var(--jb-fade-lg)] lg:[mask-image:var(--jb-fade-lg)] dark:opacity-[0.24]"
+        className="h-full w-full scale-110 object-cover opacity-[0.17] blur-[14px] [-webkit-mask-image:var(--jb-fade)] [mask-image:var(--jb-fade)] lg:[-webkit-mask-image:var(--jb-fade-lg)] lg:[mask-image:var(--jb-fade-lg)] dark:opacity-[0.12]"
         style={{ '--jb-fade': fade, '--jb-fade-lg': fadeDesktop } as React.CSSProperties}
       />
     </div>
@@ -832,7 +835,9 @@ function SleeveWash({ album }: { album: Album | undefined }) {
   const glow = (a: number) =>
     `radial-gradient(130% 75% at 50% 42%, ${rgba(colour, a)} 0%, ${rgba(colour, a * 0.45)} 45%, transparent 80%)`
   return (
-    <div className="pointer-events-none fixed inset-0 -z-20" style={{ background: glow(0.4) }} aria-hidden />
+    // Dark mode keeps the colour but at 40%, so the room stays dark (James,
+    // 2026-12-13: "if dark mode on then make the main bg e.g. now playing darker").
+    <div className="pointer-events-none fixed inset-0 -z-20 dark:opacity-40" style={{ background: glow(0.4) }} aria-hidden />
   )
 }
 

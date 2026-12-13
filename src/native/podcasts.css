@@ -96,7 +96,7 @@
   -webkit-mask-image: linear-gradient(to bottom, black 0%, rgba(0, 0, 0, 0.35) 38%, rgba(0, 0, 0, 0.35) 62%, black 100%);
   mask-image: linear-gradient(to bottom, black 0%, rgba(0, 0, 0, 0.35) 38%, rgba(0, 0, 0, 0.35) 62%, black 100%);
 }
-:root.dark .jx-pod-ground img, .dark .jx-pod-ground img { opacity: 0.24; }
+:root.dark .jx-pod-ground img, .dark .jx-pod-ground img { opacity: 0.12; } /* half, 2026-12-13: dark mode stays dark */
 .jx-pod-words { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 6.5rem; width: 100%; text-align: center; }
 .jx-pod-words h1 { margin: 0; width: 100%; font-size: 22px; font-weight: 650; line-height: 1.25; }
 .jx-pod-show { border: 0; background: none; padding: 0; color: var(--jx-mute); font-size: 15px; }
