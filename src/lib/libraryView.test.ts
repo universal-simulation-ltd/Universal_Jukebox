@@ -84,6 +84,17 @@ describe('the per-row button', () => {
     expect(seen).toEqual(['2 per row', '3 per row', '4 per row', 'Jukebox', '1 per row'])
     expect(c).toBe(2)
   })
+  it('on Artists, adds 5 per row after 4', () => {
+    const seen: string[] = []
+    let c: Parameters<typeof nextColumns>[0] = 2
+    for (let i = 0; i < 6; i++) {
+      seen.push(columnsLabel(c))
+      c = nextColumns(c, 'artists')
+    }
+    expect(seen).toEqual(['2 per row', '3 per row', '4 per row', '5 per row', 'Jukebox', '1 per row'])
+    expect(c).toBe(2)
+    expect(nextColumns(5, 'albums')).toBe('jukebox')
+  })
 })
 
 describe('the shelves', () => {

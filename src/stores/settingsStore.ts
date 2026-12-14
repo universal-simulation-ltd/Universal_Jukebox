@@ -187,9 +187,14 @@ export type TipId = 'record' | 'cover' | 'hold' | 'shelfPlay' | 'foldUp' | 'pull
 export const TIP_IDS: TipId[] = ['record', 'cover', 'hold', 'shelfPlay', 'foldUp', 'pullDown', 'podcastPull', 'moreEpisodes']
 
 /** How many albums across (James, 2026-09-11) — or the jukebox shelf. */
-export type LibraryColumns = 1 | 2 | 3 | 4 | 'jukebox'
+export type LibraryColumns = 1 | 2 | 3 | 4 | 5 | 'jukebox'
 /** The order the "per row" button cycles through. */
 export const COLUMN_CYCLE: LibraryColumns[] = [2, 3, 4, 'jukebox', 1]
+/** Artists add 5 per row: their slanted tiles touch along the slant, so five
+ *  across a phone are a little bigger than four with gaps were (James,
+ *  2026-12-14: "test putting all of the artists touching on one line to see if
+ *  we could fit a fifth one on mobile"; "Follow you rec"). */
+export const ARTIST_COLUMN_CYCLE: LibraryColumns[] = [2, 3, 4, 5, 'jukebox', 1]
 
 /** The longest name "Whose jukebox is this?" takes — the SDK's App name limit. */
 export const OWNER_NAME_MAX = 40
@@ -571,7 +576,7 @@ export const DEFAULTS: Settings = {
   // (James: "Library album default to jukebox view … And in tracks default to
   // list") — moved once onto existing devices, see `read`. Tracks has only two
   // looks, and the list is any number (the toggle writes 2).
-  libraryColumns: { artists: 3, albums: 'jukebox', tracks: 2 },
+  libraryColumns: { artists: 5, albums: 'jukebox', tracks: 2 },
   listDefaults: null,
   resumeCard: true,
   mostPlayedShelf: true,
@@ -970,7 +975,7 @@ function readStored(given?: Record<string, unknown>): Settings {
     ),
     libraryColumns: perTab(
       stored.libraryColumns,
-      (v): v is LibraryColumns => COLUMN_CYCLE.includes(v as LibraryColumns),
+      (v): v is LibraryColumns => ARTIST_COLUMN_CYCLE.includes(v as LibraryColumns),
       DEFAULTS.libraryColumns,
     ),
     listDefaults: readListDefaults(stored.listDefaults),
@@ -1187,7 +1192,7 @@ function readListDefaults(stored: unknown): ListDefaults | null {
   const d = stored as Partial<Record<keyof ListDefaults, unknown>>
   return {
     libraryOrder: perTab(d.libraryOrder, (v): v is OrderKind => ORDER_KINDS.includes(v as OrderKind), DEFAULTS.libraryOrder),
-    libraryColumns: perTab(d.libraryColumns, (v): v is LibraryColumns => COLUMN_CYCLE.includes(v as LibraryColumns), DEFAULTS.libraryColumns),
+    libraryColumns: perTab(d.libraryColumns, (v): v is LibraryColumns => ARTIST_COLUMN_CYCLE.includes(v as LibraryColumns), DEFAULTS.libraryColumns),
     fullAlbumsOnly: typeof d.fullAlbumsOnly === 'boolean' ? d.fullAlbumsOnly : DEFAULTS.fullAlbumsOnly,
     artistsMin3: typeof d.artistsMin3 === 'boolean' ? d.artistsMin3 : DEFAULTS.artistsMin3,
     genresMin3: typeof d.genresMin3 === 'boolean' ? d.genresMin3 : DEFAULTS.genresMin3,

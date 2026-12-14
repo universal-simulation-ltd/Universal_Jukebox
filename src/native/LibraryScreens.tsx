@@ -246,7 +246,7 @@ function Screen({
   // and Tracks is the list or the shelf (James, 2026-10-10: "Artist should
   // show the 3 per row view by default (I can't find the option?)").
   const cols = columns[tab]
-  const nextCols: LibraryColumns = tab === 'tracks' ? (cols === 'jukebox' ? 2 : 'jukebox') : nextColumns(cols)
+  const nextCols: LibraryColumns = tab === 'tracks' ? (cols === 'jukebox' ? 2 : 'jukebox') : nextColumns(cols, tab)
   const layoutLabel = (c: LibraryColumns) => (c === 'jukebox' ? t('native.layout_jukebox') : tab === 'tracks' || c === 1 ? t('native.layout_list') : columnsLabel(c))
   // With the drawer shut, what's changed from the usual is said under the
   // title, so a filtered or shuffled list never looks like a broken one.

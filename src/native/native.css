@@ -270,14 +270,17 @@ html.jx-phone.dark {
 .jx-grid.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .jx-grid.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
 .jx-grid.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }
+.jx-grid.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 6px; }
 @media (min-width: 700px) {
   .jx-grid.n2 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .jx-grid.n3 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .jx-grid.n4 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .jx-grid.n5 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
 .jx-grid.n3 .jx-tile b, .jx-grid.n4 .jx-tile b { font-size: 13px; }
 .jx-grid.n3 .jx-tile small, .jx-grid.n4 .jx-tile small { font-size: 11.5px; }
-.jx-grid.n4 .jx-tile small { display: none; }
+.jx-grid.n4 .jx-tile small, .jx-grid.n5 .jx-tile small { display: none; }
+.jx-grid.n5 .jx-tile b { font-size: 12px; }
 /* Artists: round faces, names centred under them. */
 .jx-grid.artists .jx-tile { align-items: center; text-align: center; }
 .jx-grid.artists .jx-tile b, .jx-grid.artists .jx-tile small { max-width: 100%; }
@@ -291,6 +294,29 @@ html.jx-phone.dark {
   -webkit-mask: var(--jx-slant-tile) center / 100% 100% no-repeat; mask: var(--jx-slant-tile) center / 100% 100% no-repeat;
 }
 .jx-tile .jx-cover.round { aspect-ratio: 1.364; }
+/* Artists touch (James, 2026-12-14: "test putting all of the artists touching
+   on one line to see if we could fit a fifth one on mobile"; "Follow you
+   rec"): each column is one step of the slant, the picture 136.4% of it,
+   centred, so a tile's slanted side lies on its neighbour's (the tile's
+   lean is 36.4 of its 136.4 width). The list's sides make room for the
+   first and last pictures' overhang. Taps land on the column, never on a
+   neighbour's overhang. */
+.jx-grid.artists { column-gap: 0; --jx-n: 2; padding-inline: calc(100% * 0.182 / (var(--jx-n) + 0.364)); }
+.jx-grid.artists.n3 { --jx-n: 3; }
+.jx-grid.artists.n4 { --jx-n: 4; }
+.jx-grid.artists.n5 { --jx-n: 5; }
+@media (min-width: 700px) {
+  .jx-grid.artists.n2 { --jx-n: 4; }
+  .jx-grid.artists.n3 { --jx-n: 5; }
+  .jx-grid.artists.n4 { --jx-n: 6; }
+  .jx-grid.artists.n5 { --jx-n: 7; }
+}
+.jx-grid.artists .jx-tile .jx-cover.round { width: 136.4%; max-width: none; margin-inline: -18.2%; pointer-events: none; }
+/* A skipped tile (`content-visibility: auto`) clips its paint to its own
+   box, which cut every picture's overhang off; the artists page shows at
+   most 300 (PAGE), and their pictures load lazily. */
+.jx-grid.artists > li { content-visibility: visible; }
+.jx-grid.artists .jx-tile b, .jx-grid.artists .jx-tile small, .jx-grid.artists .jx-named { padding-inline: 3px; box-sizing: border-box; }
 .jx-tile { display: flex; flex-direction: column; gap: 2px; width: 100%; border: 0; background: none; padding: 0; text-align: left; }
 .jx-tile .jx-cover { width: 100%; aspect-ratio: 1; margin-bottom: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 6px 16px -8px rgba(0, 0, 0, 0.35); }
 .jx-tile b, .jx-row b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

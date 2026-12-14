@@ -806,8 +806,8 @@ function WebApp() {
                 {(view === 'albums' || view === 'artists') && (
                   <button
                     type="button"
-                    onClick={() => setSetting('libraryColumns', { ...allColumns, [listTab]: nextColumns(columns) })}
-                    aria-label={t('app.pill_tap_for', { now: columnsLabel(columns), next: columnsLabel(nextColumns(columns)) })}
+                    onClick={() => setSetting('libraryColumns', { ...allColumns, [listTab]: nextColumns(columns, listTab) })}
+                    aria-label={t('app.pill_tap_for', { now: columnsLabel(columns), next: columnsLabel(nextColumns(columns, listTab)) })}
                     title={t('app.columns_title')}
                     className={togglePill(columns !== DEFAULTS.libraryColumns[listTab])}
                   >

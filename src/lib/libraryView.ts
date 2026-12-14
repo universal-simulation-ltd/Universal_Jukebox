@@ -2,7 +2,7 @@
 // switch and "Full albums only" (James, 2026-09-10).
 
 import type { Album } from './types'
-import { COLUMN_CYCLE, type LibraryColumns } from '../stores/settingsStore'
+import { ARTIST_COLUMN_CYCLE, COLUMN_CYCLE, type LibraryColumns, type ListTab } from '../stores/settingsStore'
 import { ORDER_KINDS, type OrderKind } from './order'
 import { getT } from '../i18n/runtime.ts'
 import { compareBase } from './collate'
@@ -70,15 +70,19 @@ export function gridClass(columns: LibraryColumns): string {
       return 'grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7'
     case 4:
       return 'grid grid-cols-4 gap-x-2.5 gap-y-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8'
+    case 5:
+      return 'grid grid-cols-5 gap-x-2 gap-y-4 sm:grid-cols-6 md:grid-cols-7 lg:grid-cols-8 xl:grid-cols-9'
     default:
       return 'grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
   }
 }
 
 /** The next setting the "per row" button moves to. */
-export function nextColumns(columns: LibraryColumns): LibraryColumns {
-  const i = COLUMN_CYCLE.indexOf(columns)
-  return COLUMN_CYCLE[(i + 1) % COLUMN_CYCLE.length]
+export function nextColumns(columns: LibraryColumns, tab?: ListTab): LibraryColumns {
+  const cycle = tab === 'artists' ? ARTIST_COLUMN_CYCLE : COLUMN_CYCLE
+  // A 5 carried to Albums (it is only offered on Artists) steps on to the shelf.
+  const i = cycle.indexOf(columns)
+  return i < 0 ? 'jukebox' : cycle[(i + 1) % cycle.length]
 }
 
 /** The layout button's words. Translated when called, so call it while rendering. */
