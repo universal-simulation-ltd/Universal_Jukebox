@@ -730,14 +730,11 @@ function WebApp() {
                   title={t(ORDER_SAID[nextOrder(order).kind].next)}
                   className={togglePill(order.kind !== DEFAULTS.libraryOrder[listTab])}
                 >
-                  {order.kind === 'az' ? (
-                    t('app.pill_az')
-                  ) : (
-                    <span className="inline-flex items-center gap-1">
-                      {order.kind === 'random' ? <ShuffleGlyph /> : <GenreGlyph />}
-                      {order.kind === 'random' ? t('app.pill_random') : t('app.pill_genre')}
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1">
+                    {order.kind === 'random' ? <ShuffleGlyph /> : order.kind === 'genre' ? <GenreGlyph /> : null}
+                    {order.kind === 'az' ? t('app.pill_az') : order.kind === 'random' ? t('app.pill_random') : t('app.pill_genre')}
+                    <CycleGlyph />
+                  </span>
                 </button>
                 {/* Genre mode's own "Min. 3": the genres with fewer songs
                     than that are left off the genre list (James, 2026-09-30:
@@ -751,7 +748,10 @@ function WebApp() {
                     title={t.plural(genresMin3 ? 'app.genres_min_title' : 'app.genres_all_title', GENRE_MIN)}
                     className={togglePill(genresMin3 !== DEFAULTS.genresMin3)}
                   >
-                    {genresMin3 ? t('app.pill_min', { n: t.num(GENRE_MIN) }) : t('app.pill_all_genres')}
+                    <span className="inline-flex items-center gap-1">
+                      {genresMin3 ? t('app.pill_min', { n: t.num(GENRE_MIN) }) : t('app.pill_all_genres')}
+                      <CycleGlyph />
+                    </span>
                   </button>
                 )}
                 {/* ⚠️ THE LABEL SAYS WHAT YOU ARE SEEING, like A–Z and the
@@ -769,7 +769,10 @@ function WebApp() {
                     title={fullAlbumsOnly ? t.plural('app.full_albums_title', FULL_ALBUM_MIN) : t('app.all_albums_title')}
                     className={togglePill(fullAlbumsOnly !== DEFAULTS.fullAlbumsOnly)}
                   >
-                    {fullAlbumsOnly ? t('app.pill_full_albums') : t('app.pill_all_albums')}
+                    <span className="inline-flex items-center gap-1">
+                      {fullAlbumsOnly ? t('app.pill_full_albums') : t('app.pill_all_albums')}
+                      <CycleGlyph />
+                    </span>
                   </button>
                 )}
                 {view === 'artists' && (
@@ -781,7 +784,10 @@ function WebApp() {
                     title={t.plural(artistsMin3 ? 'app.artists_min_title' : 'app.artists_all_title', ARTIST_MIN)}
                     className={togglePill(artistsMin3 !== DEFAULTS.artistsMin3)}
                   >
-                    {artistsMin3 ? t('app.pill_min', { n: t.num(ARTIST_MIN) }) : t('app.pill_all_artists')}
+                    <span className="inline-flex items-center gap-1">
+                      {artistsMin3 ? t('app.pill_min', { n: t.num(ARTIST_MIN) }) : t('app.pill_all_artists')}
+                      <CycleGlyph />
+                    </span>
                   </button>
                 )}
                 {/* Albums per row: 2, 3, 4, the jukebox shelf, 1 (James,
@@ -800,6 +806,7 @@ function WebApp() {
                     <span className="inline-flex items-center gap-1">
                       <GridGlyph />
                       {columns === 'jukebox' ? t('app.pill_jukebox') : t('app.pill_list')}
+                      <CycleGlyph />
                     </span>
                   </button>
                 )}
@@ -814,6 +821,7 @@ function WebApp() {
                     <span className="inline-flex items-center gap-1">
                       <GridGlyph />
                       {columnsLabel(columns)}
+                      <CycleGlyph />
                     </span>
                   </button>
                 )}
@@ -969,6 +977,17 @@ function GenreGlyph() {
     <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
       <path d="M4 4.5v11M7.5 4.5v11M11 5l3.5 10" />
       <path d="M2.5 16.5h15" />
+    </svg>
+  )
+}
+
+/** After a pill's label: tap for the next option (James, 2026-12-14: "Have a
+ *  symbol on the chips which cycle options to hint that they do that"). */
+function CycleGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-3 w-3 opacity-60" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M20 11a8 8 0 0 0-14.3-4.9M4 13a8 8 0 0 0 14.3 4.9" />
+      <path d="M5 3v3.6h3.6M19 21v-3.6h-3.6" />
     </svg>
   )
 }

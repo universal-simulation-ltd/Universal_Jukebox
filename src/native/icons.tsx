@@ -161,6 +161,20 @@ export function IconNext() {
   )
 }
 
+/**
+ * Two arrows chasing round: on a chip, "tap for the next option" (James,
+ * 2026-12-14: "Have a symbol on the chips which cycle options to hint that they
+ * do that"). Drawn after the label, a little quieter than it (.jx-cycle).
+ */
+export function IconCycle() {
+  return (
+    <svg {...base} strokeWidth={2} className="jx-cycle">
+      <path d="M20 11a8 8 0 0 0-14.3-4.9M4 13a8 8 0 0 0 14.3 4.9" />
+      <path d="M5 3v3.6h3.6M19 21v-3.6h-3.6" />
+    </svg>
+  )
+}
+
 export function IconShuffle() {
   return (
     <svg {...base} strokeWidth={2}>

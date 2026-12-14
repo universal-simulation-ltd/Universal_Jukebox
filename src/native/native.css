@@ -394,6 +394,8 @@ html.jx-phone.dark {
 .jx-found-tab.on b { color: var(--jx-acc); }
 .jx-found-tab.none { color: var(--jx-mute); }
 .jx-chip svg { width: 16px; height: 16px; }
+/* The cycle mark after a chip's label: tap for the next option (IconCycle). */
+.jx-chip svg.jx-cycle { width: 13px; height: 13px; opacity: 0.6; margin-inline-start: -1px; }
 .jx-chip.play { color: #fff; }
 .jx-chip.play::before { background: var(--jx-fill); border-color: var(--jx-fill); }
 /* One line that scrolls sideways, edge to edge, rather than a second row. */

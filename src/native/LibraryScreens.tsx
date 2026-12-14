@@ -27,7 +27,7 @@ import type { Album, Track } from '../lib/types'
 import { useLibraryStore } from '../stores/libraryStore'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
 import { useSettingsStore, type LibraryColumns, type ListTab } from '../stores/settingsStore'
-import { IconBack, IconClose, IconMore, IconPreview, IconSearch, IconShuffle, IconStop } from './icons'
+import { IconBack, IconClose, IconCycle, IconMore, IconPreview, IconSearch, IconShuffle, IconStop } from './icons'
 import { PREVIEW_RUN_SEC, PREVIEW_START_SEC } from '../lib/audio'
 import TrackOptions from '../components/TrackOptions'
 import { useWorldFacts } from '../components/WorldFacts'
@@ -313,6 +313,7 @@ function Screen({
             aria-label={t('native.chip_tap_for', { now: orderLabel(order), next: orderLabel(next) })}
           >
             {orderLabel(order)}
+            <IconCycle />
           </button>
           {order.kind === 'genre' && !genre && (
             <button
@@ -322,6 +323,7 @@ function Screen({
               onClick={() => { if (!hold.consumed()) setSetting('genresMin3', !genresMin3) }}
             >
               {genresMin3 ? t('native.chip_min', { n: t.num(GENRE_MIN) }) : t('native.chip_all_genres')}
+              <IconCycle />
             </button>
           )}
           {filter?.(hold, setAsDefault)}
@@ -333,6 +335,7 @@ function Screen({
             aria-label={t('native.chip_tap_for', { now: layoutLabel(cols), next: layoutLabel(nextCols) })}
           >
             {layoutLabel(cols)}
+            <IconCycle />
           </button>
         </div>
         {madeDefault ? (
@@ -358,6 +361,7 @@ function FilterChip({ on, isDefault, label, offLabel, onToggle, hold, onHold }: 
       onClick={() => { if (!hold.consumed()) onToggle() }}
     >
       {on ? label : offLabel}
+      <IconCycle />
     </button>
   )
 }
