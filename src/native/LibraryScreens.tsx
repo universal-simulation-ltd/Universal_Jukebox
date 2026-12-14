@@ -26,8 +26,10 @@ import { matchAlbums, matchArtistNames, matchTracks } from '../lib/search'
 import type { Album, Track } from '../lib/types'
 import { useLibraryStore } from '../stores/libraryStore'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
-import { useSettingsStore, type LibraryColumns, type ListTab } from '../stores/settingsStore'
-import { IconBack, IconClose, IconCycle, IconMore, IconPreview, IconSearch, IconShuffle, IconStop } from './icons'
+import { ARTIST_COLUMN_CYCLE, COLUMN_CYCLE, useSettingsStore, type LibraryColumns, type ListTab } from '../stores/settingsStore'
+import { ORDER_KINDS } from '../lib/order'
+import { IconBack, IconClose, IconMore, IconPreview, IconSearch, IconShuffle, IconStop } from './icons'
+import CycleDots from '../components/CycleDots'
 import { PREVIEW_RUN_SEC, PREVIEW_START_SEC } from '../lib/audio'
 import TrackOptions from '../components/TrackOptions'
 import { useWorldFacts } from '../components/WorldFacts'
@@ -247,6 +249,10 @@ function Screen({
   // show the 3 per row view by default (I can't find the option?)").
   const cols = columns[tab]
   const nextCols: LibraryColumns = tab === 'tracks' ? (cols === 'jukebox' ? 2 : 'jukebox') : nextColumns(cols, tab)
+  // Where the layout chip's dots stand: Tracks is the list or the shelf.
+  const layoutCycle: LibraryColumns[] = tab === 'tracks' ? [2, 'jukebox'] : tab === 'artists' ? ARTIST_COLUMN_CYCLE : COLUMN_CYCLE
+  const layoutOf = layoutCycle.length
+  const layoutAt = Math.max(0, layoutCycle.indexOf(tab === 'tracks' && cols !== 'jukebox' ? 2 : cols))
   const layoutLabel = (c: LibraryColumns) => (c === 'jukebox' ? t('native.layout_jukebox') : tab === 'tracks' || c === 1 ? t('native.layout_list') : columnsLabel(c))
   // With the drawer shut, what's changed from the usual is said under the
   // title, so a filtered or shuffled list never looks like a broken one.
@@ -313,7 +319,7 @@ function Screen({
             aria-label={t('native.chip_tap_for', { now: orderLabel(order), next: orderLabel(next) })}
           >
             {orderLabel(order)}
-            <IconCycle />
+            <CycleDots at={ORDER_KINDS.indexOf(order.kind)} of={ORDER_KINDS.length} />
           </button>
           {order.kind === 'genre' && !genre && (
             <button
@@ -323,7 +329,7 @@ function Screen({
               onClick={() => { if (!hold.consumed()) setSetting('genresMin3', !genresMin3) }}
             >
               {genresMin3 ? t('native.chip_min', { n: t.num(GENRE_MIN) }) : t('native.chip_all_genres')}
-              <IconCycle />
+              <CycleDots at={genresMin3 ? 0 : 1} of={2} />
             </button>
           )}
           {filter?.(hold, setAsDefault)}
@@ -335,7 +341,7 @@ function Screen({
             aria-label={t('native.chip_tap_for', { now: layoutLabel(cols), next: layoutLabel(nextCols) })}
           >
             {layoutLabel(cols)}
-            <IconCycle />
+            <CycleDots at={layoutAt} of={layoutOf} />
           </button>
         </div>
         {madeDefault ? (
@@ -361,7 +367,7 @@ function FilterChip({ on, isDefault, label, offLabel, onToggle, hold, onHold }: 
       onClick={() => { if (!hold.consumed()) onToggle() }}
     >
       {on ? label : offLabel}
-      <IconCycle />
+      <CycleDots at={on ? 0 : 1} of={2} />
     </button>
   )
 }
