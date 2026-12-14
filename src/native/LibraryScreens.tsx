@@ -608,7 +608,7 @@ export function ArtistsScreen(props: ListProps) {
                       </span>
                     </button>
                   ) : (
-                    <button type="button" className="jx-tile" {...held.bind({ kind: 'artist', name })} onClick={() => { if (!held.consumed() && !held.ticked({ kind: 'artist', name })) navigate({ view: 'artist', artist: name }) }}>
+                    <button type="button" className="jx-tile" aria-label={layout.columns === 5 ? shownName(name) : undefined} {...held.bind({ kind: 'artist', name })} onClick={() => { if (!held.consumed() && !held.ticked({ kind: 'artist', name })) navigate({ view: 'artist', artist: name }) }}>
                       <Cover album={face} className="jx-cover round" />
                       <b>{shownName(name)}</b>
                       <small>{t.plural('common.albums', theirs.length)}</small>

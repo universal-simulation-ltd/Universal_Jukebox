@@ -281,6 +281,12 @@ html.jx-phone.dark {
 .jx-grid.n3 .jx-tile small, .jx-grid.n4 .jx-tile small { font-size: 11.5px; }
 .jx-grid.n4 .jx-tile small, .jx-grid.n5 .jx-tile small { display: none; }
 .jx-grid.n5 .jx-tile b { font-size: 12px; }
+/* Artists at 5 per row are pictures only (James, 2026-12-14: "Don't show
+   artist name at 5 per row"); the tile's button carries the name for
+   VoiceOver. Rows sit closer with no names under them. */
+.jx-grid.artists.n5 .jx-tile b { display: none; }
+.jx-grid.artists.n5 { row-gap: 8px; }
+.jx-grid.artists.n5 .jx-tile .jx-cover { margin-bottom: 0; }
 /* Artists: round faces, names centred under them. */
 .jx-grid.artists .jx-tile { align-items: center; text-align: center; }
 .jx-grid.artists .jx-tile b, .jx-grid.artists .jx-tile small { max-width: 100%; }
