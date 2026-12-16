@@ -2,7 +2,8 @@ import { useCallback, useEffect, useId, useState } from 'react'
 import { importLyricsFolder } from '../lib/importLyrics'
 import { hasMusicLibrary, musicLibraryOnMac } from '../lib/appleMusic'
 import HelpArticleLink from './HelpArticleLink'
-import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, translateNav, useGlobalPreferences, useResetAppDefaults, signOut, useAppTitleChoice, useCallMe, CALL_ME_MAX, useUniversal, DeleteAccountDialog, SignInDialog, type Language, Radio, Switch } from '@unisim/sdk'
+import { KNOWLEDGE_BASE } from '../knowledge'
+import { KnowledgeBaseDialog, LANGUAGE_LABELS, SUPPORTED_LANGUAGES, translateNav, useGlobalPreferences, useResetAppDefaults, signOut, useAppTitleChoice, useCallMe, CALL_ME_MAX, useUniversal, DeleteAccountDialog, SignInDialog, type Language, Radio, Switch } from '@unisim/sdk'
 import { engineActive } from '../lib/audio'
 import { graphAllowed, graphUnavailable, quietUnavailable } from '../lib/audioGraph'
 import { playTransportCue } from '../lib/crackle'
@@ -721,6 +722,32 @@ export default function Settings() {
       </div>
 
       <ResetDefaults />
+      {/* The phone draws these as its own card (native/TuneExtras). */}
+      {!phoneScreens() && <AboutAndKnowledge />}
+    </div>
+  )
+}
+
+/**
+ * About Universal Jukebox and the knowledge base, at the foot of the Tune this
+ * app page, under Reset (James, 2026-12-16: Advanced and the knowledge base
+ * leave the actions pill for Tune this app). They were the menu's Advanced.
+ */
+function AboutAndKnowledge() {
+  const t = useT()
+  const theme = useThemeStore((s) => s.effective)
+  const [kb, setKb] = useState(false)
+  const link =
+    'text-[13px] text-slate-600 underline-offset-2 hover:text-orange-700 hover:underline dark:text-slate-400 dark:hover:text-orange-400'
+  return (
+    <div className="mt-6 flex flex-col items-start gap-2 border-t border-slate-200 pt-6 dark:border-slate-800" data-testid="jukebox-about-help">
+      <button type="button" className={link} onClick={() => navigate({ view: 'about' })}>
+        ⓘ {t('app.about_jukebox')}
+      </button>
+      <button type="button" className={link} onClick={() => setKb(true)} title={t('app.knowledge_base_detail')}>
+        📖 {t('app.knowledge_base_menu')}
+      </button>
+      <KnowledgeBaseDialog {...KNOWLEDGE_BASE} open={kb} onClose={() => setKb(false)} theme={theme} />
     </div>
   )
 }

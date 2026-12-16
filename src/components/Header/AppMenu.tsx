@@ -7,9 +7,7 @@ import { hasOwnMusicFolder, isNativeShell, usesChosenFolder } from '../../lib/na
 import { hasMusicLibrary, musicLibraryOnMac } from '../../lib/appleMusic'
 import { hasNativeImporter } from '../../lib/nativeImport'
 import { useWhenPanelHides } from '../../lib/whenPanelHides'
-import { KnowledgeBaseDialog, useCloseAppMenu } from '@unisim/sdk'
-import { KNOWLEDGE_BASE } from '../../knowledge'
-import { useThemeStore } from '../../stores/themeStore'
+import { useCloseAppMenu } from '@unisim/sdk'
 
 // The app's own rows, folded into the navbar's right-hand profile pill.
 //
@@ -73,11 +71,6 @@ export default function AppMenu() {
   const folderInput = useRef<HTMLInputElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
-  /** The Advanced row, opened (it shuts with the menu, as the library row does). */
-  const [advanced, setAdvanced] = useState(false)
-  /** The knowledge base (SDK 0.163.0), when Advanced opened it. */
-  const [kb, setKb] = useState(false)
-  const theme = useThemeStore((s) => s.effective)
   // The library row is shut again as the menu is put away: the SDK keeps this
   // component mounted while the menu is closed, so `open` would otherwise
   // outlive it. (A scroll on the menu no longer moves the page behind — the
@@ -85,7 +78,6 @@ export default function AppMenu() {
   const menu = useRef<HTMLDivElement>(null)
   useWhenPanelHides(menu, () => {
     setOpen(false)
-    setAdvanced(false)
   })
 
   const hasLibrary = status === 'ready'
@@ -262,36 +254,10 @@ export default function AppMenu() {
           and Global Tuning went to the SDK's account panel, for signed-in
           users only (the SDK's rule since 0.165.0). */}
       <Row onClick={() => navigate({ view: 'settings' })}>{t('app.tune_menu')}</Row>
-      <button
-        type="button"
-        aria-expanded={advanced}
-        onClick={() => setAdvanced(!advanced)}
-        className="flex w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-slate-100 dark:hover:bg-slate-800"
-      >
-        <span className="flex-1">{t('app.advanced')}</span>
-        <svg
-          viewBox="0 0 20 20"
-          className={`h-4 w-4 shrink-0 text-slate-400 transition-transform dark:text-slate-500 ${advanced ? 'rotate-180' : ''}`}
-          fill="currentColor"
-          aria-hidden
-        >
-          <path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.58l3.3-3.3a1 1 0 1 1 1.4 1.42l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.42Z" />
-        </svg>
-      </button>
-      {advanced && (
-        <div className="mb-1 ml-3 border-l border-slate-200 pl-1 dark:border-slate-700">
-          <Row onClick={() => navigate({ view: 'about' })}>{t('app.about_jukebox')}</Row>
-          {/* The suite's knowledge base lives in Advanced (James, 2026-09-27:
-              "more discreet e.g. in advanced in the actions pill"). Jukebox
-              hand-rolls this section, so it mounts the SDK's dialog itself
-              rather than taking the navbar's `knowledgeBase`, which would draw
-              a second Advanced. */}
-          <Row onClick={() => setKb(true)} title={t('app.knowledge_base_detail')}>
-            {t('app.knowledge_base_menu')}
-          </Row>
-        </div>
-      )}
-      <KnowledgeBaseDialog {...KNOWLEDGE_BASE} open={kb} onClose={() => setKb(false)} theme={theme} />
+      {/* No Advanced here since 2026-12-16 (James: Advanced and the knowledge
+          base move into Tune this app). About Universal Jukebox and the
+          knowledge base are at the foot of the Tune this app page (Settings,
+          `AboutAndKnowledge`). */}
 
       {/* ⚠️ Always mounted, even when the picker path is the one in use: this is
           also the fallback if `showDirectoryPicker` throws — an iframe, a
