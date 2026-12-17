@@ -10,7 +10,7 @@
 // on Albums the shelf is square covers in their sleeves, records only peeking
 // out (James, 2026-10-10). The plain A–Z / Random list is the phone's own.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import AlbumGrid from '../components/AlbumGrid'
 import ArtistList from '../components/ArtistList'
 import Cover from '../components/Cover'
@@ -21,14 +21,14 @@ import { compareName } from '../lib/collate'
 import { shownName } from '../lib/format'
 import { useT } from '../i18n'
 import { GENRE_MIN, libraryInGenre, shownGenre } from '../lib/genres'
-import { ARTIST_MIN, albumsOfBigArtists, autoArtistColumns, columnsLabel, isFullAlbum, nextColumns, nextOrder, seededOrder, type LibraryOrder } from '../lib/libraryView'
+import { ARTIST_MIN, albumsOfBigArtists, autoArtistColumns, columnsLabel, isFullAlbum, orderFrom, seededOrder, type LibraryOrder } from '../lib/libraryView'
 import { navigate } from '../lib/route'
 import { matchAlbums, matchArtistNames, matchTracks } from '../lib/search'
 import type { Album, Track } from '../lib/types'
 import { useLibraryStore } from '../stores/libraryStore'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
 import { ARTIST_COLUMN_CYCLE, DEFAULTS, PHONE_ALBUM_COLUMN_CYCLE, useSettingsStore, type LibraryColumns, type ListTab } from '../stores/settingsStore'
-import { ORDER_KINDS } from '../lib/order'
+import { ORDER_KINDS, type OrderKind } from '../lib/order'
 import { IconBack, IconClose, IconMore, IconPreview, IconSearch, IconShuffle, IconStop } from './icons'
 import CycleDots from '../components/CycleDots'
 import { PREVIEW_RUN_SEC, PREVIEW_START_SEC } from '../lib/audio'
@@ -37,7 +37,7 @@ import { useWorldFacts } from '../components/WorldFacts'
 import ResumeCard from '../components/ResumeCard'
 import { haptic } from '../lib/haptics'
 import { listSelect, useCollectionHold } from './CollectionHold'
-import { openThenFocus, SelectCheckbox, swallowReleaseClick, useScrollHint, useSearchRequests, useSelection, type ListSelection } from '@unisim/sdk'
+import { openThenFocus, SelectCheckbox, swallowReleaseClick, revealInRowSoon, useScrollHint, useSearchRequests, useSelection, type ListSelection } from '@unisim/sdk'
 import RemoveBar from '../components/RemoveBar'
 import { removeManyFromJukebox, removeSongsFromJukebox } from '../lib/selectSeveral'
 import { PullDrawer } from './PullDrawer'
@@ -248,6 +248,18 @@ function Screen({
   // The options row scrolls sideways when it runs past the edge, and fades
   // that edge while there is more (BRANDING.md, "A row that scrolls shows it scrolls").
   const chipsHint = useScrollHint<HTMLDivElement>()
+  const chipsRow = useRef<HTMLDivElement | null>(null)
+  // Which option has its choices out: one at a time (`OptionChip`), put away
+  // when the drawer shuts. Opened near the row's end, the row slides so the
+  // whole set is in sight, as BlackBook's Order by does.
+  const [openOption, setOpenOption] = useState<string | null>(null)
+  const optionsOpen = useMemo(() => ({
+    open: openOption,
+    setOpen: (id: string | null) => {
+      setOpenOption(id)
+      if (id) revealInRowSoon(() => chipsRow.current?.querySelector('.jx-optgroup'))
+    },
+  }), [openOption])
   const [madeDefault, setMadeDefault] = useState<{ label: string; n: number } | null>(null)
   useEffect(() => {
     if (!madeDefault) return
@@ -264,7 +276,6 @@ function Screen({
   const setSetting = useSettingsStore((s) => s.set)
   const columns = useSettingsStore((s) => s.libraryColumns)
   const genresMin3 = useSettingsStore((s) => s.genresMin3)
-  const next = nextOrder(order)
   const orderLabel = (o: LibraryOrder) => t(o.kind === 'az' ? 'native.chip_az' : o.kind === 'random' ? 'native.chip_random' : 'native.chip_genre')
   // The layout pill. Artists and Albums step through the website's cycle —
   // 2, 3, 4 per row, the jukebox shelf, then 1, which on a phone is a list —
@@ -276,11 +287,6 @@ function Screen({
   const layoutChanged = !layoutShown.auto && cols !== defaults.libraryColumns[tab]
   // Where the layout chip's dots stand: Tracks is the list or the shelf.
   const layoutCycle: LibraryColumns[] = tab === 'tracks' ? [2, 'jukebox'] : tab === 'artists' ? ARTIST_COLUMN_CYCLE : PHONE_ALBUM_COLUMN_CYCLE
-  const nextCols: LibraryColumns =
-    tab === 'tracks' ? (cols === 'jukebox' ? 2 : 'jukebox')
-      : tab === 'albums' ? PHONE_ALBUM_COLUMN_CYCLE[(PHONE_ALBUM_COLUMN_CYCLE.indexOf(cols) + 1) % PHONE_ALBUM_COLUMN_CYCLE.length]
-        : nextColumns(cols, tab)
-  const layoutOf = layoutCycle.length
   const layoutAt = Math.max(0, layoutCycle.indexOf(tab === 'tracks' && cols !== 'jukebox' ? 2 : cols))
   const layoutLabel = (c: LibraryColumns) => (c === 'jukebox' ? t('native.layout_jukebox') : tab === 'tracks' || c === 1 ? t('native.layout_list') : columnsLabel(c))
   // With the drawer shut, what's changed from the usual is said under the
@@ -294,7 +300,10 @@ function Screen({
     setPulled(true)
     markTipSeen('pullDown')
   }, [])
-  const closeDrawer = useCallback(() => setPulled(false), [])
+  const closeDrawer = useCallback(() => {
+    setPulled(false)
+    setOpenOption(null)
+  }, [])
   // A second pull while it's open: straight into the search box, keyboard up.
   const typeIntoSearch = useCallback(() => input.current?.focus({ preventScroll: true }), [])
 
@@ -316,7 +325,7 @@ function Screen({
             the reveal box"). It was the first chip in the drawer; one place
             for it, not two. */}
         {onShuffle && (
-          <button type="button" className="jx-round jx-shuffle" onClick={onShuffle} aria-label={t('common.shuffle')} title={t('common.shuffle')}>
+          <button type="button" className="jx-round jx-shuffle jx-slant" onClick={onShuffle} aria-label={t('common.shuffle')} title={t('common.shuffle')}>
             <IconShuffle />
           </button>
         )}
@@ -335,48 +344,49 @@ function Screen({
           }}
         />
         {counts && query.trim() !== '' && <FoundIn tab={tab} counts={counts} genre={genre} />}
-        <div ref={chipsHint.ref} className={`jx-chips jx-chips-touch ${chipsHint.className}`} style={chipsHint.style} role="group" aria-label={t('native.options_group')}>
-          <button
-            type="button"
-            className={`jx-chip${order.kind !== defaults.libraryOrder[tab] ? ' on' : ''}`}
-            {...hold.bind(() => setAsDefault(orderLabel(order), { libraryOrder: { ...defaults.libraryOrder, [tab]: order.kind } }))}
-            onClick={() => {
-              if (hold.consumed()) return
-              setOrder(next)
-              setSetting('libraryOrder', { ...useSettingsStore.getState().libraryOrder, [tab]: next.kind })
+        <OptionsOpen.Provider value={optionsOpen}>
+        <div ref={(el) => { chipsHint.ref(el); chipsRow.current = el }} className={`jx-chips jx-options ${chipsHint.className}`} style={chipsHint.style} role="group" aria-label={t('native.options_group')}>
+          <OptionChip<OrderKind>
+            value={order.kind}
+            choices={ORDER_KINDS.map((k) => ({ key: k, label: orderLabel(orderFrom(k)) }))}
+            changed={order.kind !== defaults.libraryOrder[tab]}
+            hold={hold}
+            onHold={() => setAsDefault(orderLabel(order), { libraryOrder: { ...defaults.libraryOrder, [tab]: order.kind } })}
+            onPick={(k) => {
+              // A Random picked again is a fresh shuffle, as stepping to it always was.
+              const picked = orderFrom(k)
+              setOrder(picked)
+              setSetting('libraryOrder', { ...useSettingsStore.getState().libraryOrder, [tab]: picked.kind })
             }}
-            aria-label={t('native.chip_tap_for', { now: orderLabel(order), next: orderLabel(next) })}
-          >
-            {orderLabel(order)}
-            <CycleDots at={ORDER_KINDS.indexOf(order.kind)} of={ORDER_KINDS.length} />
-          </button>
+          />
           {order.kind === 'genre' && !genre && (
-            <button
-              type="button"
-              className={`jx-chip${genresMin3 !== defaults.genresMin3 ? ' on' : ''}`}
-              {...hold.bind(() => setAsDefault(genresMin3 ? t('native.chip_min', { n: t.num(GENRE_MIN) }) : t('native.chip_all_genres'), { genresMin3 }))}
-              onClick={() => { if (!hold.consumed()) setSetting('genresMin3', !genresMin3) }}
-            >
-              {genresMin3 ? t('native.chip_min', { n: t.num(GENRE_MIN) }) : t('native.chip_all_genres')}
-              <CycleDots at={genresMin3 ? 0 : 1} of={2} />
-            </button>
+            <OptionChip<'min' | 'all'>
+              value={genresMin3 ? 'min' : 'all'}
+              choices={[
+                { key: 'min', label: t('native.chip_min', { n: t.num(GENRE_MIN) }) },
+                { key: 'all', label: t('native.chip_all_genres') },
+              ]}
+              changed={genresMin3 !== defaults.genresMin3}
+              hold={hold}
+              onHold={() => setAsDefault(genresMin3 ? t('native.chip_min', { n: t.num(GENRE_MIN) }) : t('native.chip_all_genres'), { genresMin3 })}
+              onPick={(k) => setSetting('genresMin3', k === 'min')}
+            />
           )}
           {filter?.(hold, setAsDefault)}
-          <button
-            type="button"
-            className={`jx-chip${layoutChanged ? ' on' : ''}`}
-            {...hold.bind(() => setAsDefault(layoutLabel(cols), { libraryColumns: { ...defaults.libraryColumns, [tab]: cols } }))}
-            onClick={() => {
-              if (hold.consumed()) return
+          <OptionChip<string>
+            value={String(layoutCycle[layoutAt])}
+            choices={layoutCycle.map((c) => ({ key: String(c), label: layoutLabel(c) }))}
+            changed={layoutChanged}
+            hold={hold}
+            onHold={() => setAsDefault(layoutLabel(cols), { libraryColumns: { ...defaults.libraryColumns, [tab]: cols } })}
+            onPick={(k) => {
               if (tab === 'artists') artistLayoutTouched = true
-              setSetting('libraryColumns', { ...columns, [tab]: nextCols })
+              const picked = layoutCycle.find((c) => String(c) === k) ?? cols
+              setSetting('libraryColumns', { ...columns, [tab]: picked })
             }}
-            aria-label={t('native.chip_tap_for', { now: layoutLabel(cols), next: layoutLabel(nextCols) })}
-          >
-            {layoutLabel(cols)}
-            <CycleDots at={layoutAt} of={layoutOf} />
-          </button>
+          />
         </div>
+        </OptionsOpen.Provider>
         {madeDefault ? (
           <p key={madeDefault.n} className="jx-made-default" role="status">{t('native.default_set', { value: madeDefault.label })}</p>
         ) : !holdLearnt ? (
@@ -393,14 +403,75 @@ function FilterChip({ on, isDefault, label, offLabel, onToggle, hold, onHold }: 
   hold: ReturnType<typeof useHold>; onHold(): void
 }) {
   return (
+    <OptionChip<'on' | 'off'>
+      value={on ? 'on' : 'off'}
+      choices={[{ key: 'on', label }, { key: 'off', label: offLabel }]}
+      changed={!isDefault}
+      hold={hold}
+      onHold={onHold}
+      onPick={(k) => { if ((k === 'on') !== on) onToggle() }}
+    />
+  )
+}
+
+/** Which of the options row's chips has its choices out (`Screen`). */
+const OptionsOpen = createContext<{ open: string | null; setOpen(id: string | null): void }>({ open: null, setOpen: () => {} })
+
+/**
+ * One of the list options (order, Full albums, per row): a chip saying what it
+ * is now. A tap puts its choices out beside it, joined as one set with the
+ * one in force lit; picking one takes it and puts them away again (James,
+ * 2026-12-17: "you click the filter and then the choices appear like they are
+ * in Blackbook ... and when you choose one it closes"). It used to step to the
+ * next choice on every tap. A hold still makes what it says now the default.
+ * The dots say how many choices there are and which this is.
+ */
+function OptionChip<K extends string>({ value, choices, changed, hold, onHold, onPick }: {
+  value: K
+  choices: { key: K; label: string }[]
+  /** Differs from what the app opens with: the chip is lit. */
+  changed: boolean
+  hold: ReturnType<typeof useHold>
+  onHold(): void
+  onPick(key: K): void
+}) {
+  const id = useId()
+  const { open, setOpen } = useContext(OptionsOpen)
+  const at = Math.max(0, choices.findIndex((c) => c.key === value))
+  const current = choices[at]
+  if (open === id) {
+    return (
+      <span className="jx-optgroup" role="group" aria-label={current?.label}>
+        {choices.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            className={`jx-chip${c.key === value ? ' on' : ''}`}
+            aria-pressed={c.key === value}
+            onClick={() => {
+              if (c.key !== value) onPick(c.key)
+              setOpen(null)
+            }}
+          >
+            {c.label}
+          </button>
+        ))}
+      </span>
+    )
+  }
+  return (
     <button
       type="button"
-      className={`jx-chip${isDefault ? '' : ' on'}`}
+      className={`jx-chip${changed ? ' on' : ''}`}
+      aria-expanded={false}
       {...hold.bind(onHold)}
-      onClick={() => { if (!hold.consumed()) onToggle() }}
+      onClick={() => {
+        if (hold.consumed()) return
+        setOpen(id)
+      }}
     >
-      {on ? label : offLabel}
-      <CycleDots at={on ? 0 : 1} of={2} />
+      {current?.label}
+      <CycleDots at={at} of={choices.length} />
     </button>
   )
 }

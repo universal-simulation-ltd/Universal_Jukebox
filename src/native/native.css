@@ -238,6 +238,14 @@ html.jx-phone.dark {
 .jx-round svg { width: 22px; height: 22px; }
 /* The list's Shuffle, by its title: filled red, the one action on the heading. */
 .jx-round.jx-shuffle { background: var(--jx-fill); color: #fff; align-self: center; }
+/* Trying it slanted (James, 2026-12-17: "Put the circle random button top
+   right in a slanted box to test style"): the fill moves to a box leaning 20°
+   like the chips, the icon stays upright. */
+.jx-round.jx-shuffle.jx-slant { background: none; border-radius: 0; isolation: isolate; width: 56px; }
+.jx-round.jx-shuffle.jx-slant::before {
+  content: ''; position: absolute; inset: 0 8px; z-index: -1; border-radius: 8px;
+  background: var(--jx-fill); transform: skewX(-20deg);
+}
 
 .jx-search {
   display: flex; align-items: center; gap: 8px;
@@ -421,17 +429,19 @@ html.dark .jx-thumb-record > span { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 
 .jx-chip.play::before { background: var(--jx-fill); border-color: var(--jx-fill); }
 /* One line that scrolls sideways, edge to edge, rather than a second row. */
 .jx-drawer .jx-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none; }
-/* The list options TOUCH along their slant (James, 2026-12-17, a suite rule:
-   "On the filters put them touching, have the bar scrollable if it goes off
-   screen"), the way the SDK's Pair shares one slanted side: each chip's box
-   leans 6.5px past its inset at top and bottom, so a neighbour pulled back
-   15px lays its slanted edge on this one's, borders overlapping as one
-   hairline. A clip to the slanted shape makes a tap at the seam land on the
-   chip it looks like, and the lit chip sits on top so its accent edge shows. */
-.jx-chips.jx-chips-touch { gap: 0; }
-.jx-chips-touch > .jx-chip { clip-path: polygon(13.5px 0, calc(100% - .5px) 0, calc(100% - 13.5px) 100%, .5px 100%); }
-.jx-chips-touch > .jx-chip + .jx-chip { margin-left: -15px; }
-.jx-chips-touch > .jx-chip.on { z-index: 1; }
+/* The list options sit 4px apart along their slant, as BlackBook's Order by
+   and the SDK's ChipGroup do (James, 2026-12-17: "shouldn't be touching but a
+   small gap between them. They should only touch if they are related"). Each
+   chip's face is inset 7px from its box, so the next is pulled in 10px.
+   Only an option's own choices, put out by a tap (`OptionChip`), touch: one
+   set sharing its slanted sides, the one in force drawn on top. A clip to the
+   slanted face sends a tap at a seam to the chip it looks like. */
+.jx-chips.jx-options { gap: 0; }
+.jx-options > * + * { margin-left: -10px; }
+.jx-optgroup { display: inline-flex; flex: none; align-items: center; }
+.jx-optgroup > .jx-chip { clip-path: polygon(13.5px 0, calc(100% - .5px) 0, calc(100% - 13.5px) 100%, .5px 100%); }
+.jx-optgroup > .jx-chip + .jx-chip { margin-left: -15px; }
+.jx-optgroup > .jx-chip.on { z-index: 1; }
 .jx-drawer .jx-chips::-webkit-scrollbar { display: none; }
 .jx-drawer .jx-chip { flex: none; }
 

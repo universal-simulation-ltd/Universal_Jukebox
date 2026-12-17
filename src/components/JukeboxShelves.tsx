@@ -230,8 +230,11 @@ function MostPlayedShelf({ byId, albumOf, onRemove }: { byId: ReadonlyMap<string
           detail: `${s.artist ?? s.albumArtist ?? t('common.unknown_artist')} · ${t.plural('shelves.played_times', counts[s.id]?.n ?? 0)}`,
         })}
       />
-      {/* Under the records, centred (James, 2026-12-06), not by the name. */}
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+      {/* Under the records, centred (James, 2026-12-06), not by the name. In
+          the SDK's chip group (`.u-chips`), whose slanted neighbours sit 4px
+          apart along the slant (James, 2026-12-17: "Shelves decrease space
+          between the chips"); a plain gap left 18px between their faces. */}
+      <div className="u-chips mt-3 justify-center">
             <button type="button" onClick={() => playTracks(songs, 0)} className={pill}>
               ▶ {t('common.play')}
             </button>
