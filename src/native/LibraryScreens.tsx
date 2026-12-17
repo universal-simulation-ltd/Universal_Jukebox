@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import AlbumGrid from '../components/AlbumGrid'
 import ArtistList from '../components/ArtistList'
 import Cover from '../components/Cover'
+import Record45 from '../components/Record45'
 import GenreIndex from '../components/GenreIndex'
 import TrackList from '../components/TrackList'
 import { compareName } from '../lib/collate'
@@ -695,7 +696,7 @@ export function SongsScreen(props: ListProps) {
         <>
           {!query.trim() && <ResumeCard kind="song" />}
           <Nothing query={shown.length === 0 ? query : ''} />
-          <SongList tracks={shown.slice(0, limit)} albums={albums} onPlay={(i) => playTracks(shown, i)} showAlbum selectable />
+          <SongList tracks={shown.slice(0, limit)} albums={albums} onPlay={(i) => playTracks(shown, i)} showAlbum selectable discs />
           <More left={shown.length - limit} onMore={() => setLimit((n) => n + PAGE)} />
         </>
       )}
@@ -720,6 +721,7 @@ export function SongList({
   numbered = false,
   subtitle,
   selectable = false,
+  discs = false,
 }: {
   tracks: Track[]
   albums: Album[]
@@ -730,9 +732,16 @@ export function SongList({
   subtitle?: (track: Track) => string
   /** A hold selects the song, to remove several from Jukebox at once — see below. A page left empty says so (`native.album_gone`). */
   selectable?: boolean
+  /**
+   * Each song's record peeking out from behind its sleeve, as on the pill
+   * (James, 2026-12-17: "On the songs tab in list view show the discs next to
+   * the track"); the playing one's slides further out and turns.
+   */
+  discs?: boolean
 }) {
   const t = useT()
   const playingId = usePlayerStore((s) => currentTrack(s)?.id)
+  const isPlaying = usePlayerStore((s) => s.playing)
   const hasLyrics = useLyricsCheck()
   const world = useWorldFacts()
   const albumOf = useMemo(() => new Map(albums.map((a) => [a.id, a])), [albums])
@@ -788,7 +797,7 @@ export function SongList({
             )}
             <button
               type="button"
-              className={`jx-row${track.id === playingId ? ' on' : ''}`}
+              className={`jx-row${track.id === playingId ? ` on${isPlaying ? ' playing' : ''}` : ''}`}
               onClick={() => {
                 // A hold that opened the sheet, or ticked the row, is not also a tap.
                 if (hold.current?.fired) return void (hold.current = null)
@@ -804,6 +813,11 @@ export function SongList({
             >
               {numbered ? (
                 <span className="jx-no">{track.trackNo ?? i + 1}</span>
+              ) : discs ? (
+                <span className="jx-thumb-disc" aria-hidden>
+                  <span className="jx-thumb-record"><Record45 album={albumOf.get(track.albumId)} grooves={4} /></span>
+                  <Cover album={albumOf.get(track.albumId)} className="jx-thumb" />
+                </span>
               ) : (
                 <Cover album={albumOf.get(track.albumId)} className="jx-thumb" />
               )}

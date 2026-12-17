@@ -341,11 +341,27 @@ html.jx-phone.dark {
   display: flex; align-items: center; gap: 12px; width: 100%;
   min-height: 60px; padding: 8px 2px; border: 0; background: none; text-align: left;
 }
-.jx-row > span:not(.jx-no):not(.jx-chev) { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.jx-row > span:not(.jx-no):not(.jx-chev):not(.jx-thumb-disc) { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .jx-row:active { background: var(--jx-row2); }
 .jx-row:disabled { opacity: 0.5; }
 .jx-row.on b, .jx-row.on .jx-no { color: var(--jx-acc); }
 .jx-thumb { width: 44px; height: 44px; flex: none; }
+/* Songs tab: the record peeks out from behind its sleeve, as on the pill
+   (James, 2026-12-17); the playing song's slides further out and turns. */
+.jx-thumb-disc { position: relative; width: 58px; height: 44px; flex: none; }
+.jx-thumb-disc > .jx-thumb { position: relative; z-index: 1; }
+.jx-thumb-record {
+  position: absolute; left: 16px; top: 2px; width: 40px; height: 40px;
+  transition: transform 420ms cubic-bezier(.3, .7, .2, 1);
+}
+.jx-thumb-record > span { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); animation: jx-spin 3.2s linear infinite; animation-play-state: paused; }
+html.dark .jx-thumb-record > span { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 240, 225, 0.2); }
+.jx-row.on .jx-thumb-record { transform: translateX(4px); }
+.jx-row.playing .jx-thumb-record > span { animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) {
+  .jx-thumb-record { transition: none; }
+  .jx-thumb-record > span { animation: none; }
+}
 .jx-thumb.round { width: 60px; height: 44px; margin: 0 -4px; }
 .jx-no { width: 28px; flex: none; text-align: right; color: var(--jx-mute); font-variant-numeric: tabular-nums; font-size: 14px; }
 .jx-chev { color: var(--jx-mute); font-size: 22px; padding: 0 4px; }
