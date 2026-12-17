@@ -67,7 +67,7 @@ const native: Draft['native'] = {
   'layout_jukebox': 'Jukebox',
   'layout_list': 'Lista',
   'default_set': 'A aplicação abre agora com {value}',
-  'hold_hint': 'Tocar duas vezes numa opção para a aplicação abrir com ela',
+  'hold_hint': 'Toque duas vezes para definir a predefinição',
   'opt_order': 'Ordenar por',
   'opt_show': 'Mostrar',
   'opt_view': 'Vista',

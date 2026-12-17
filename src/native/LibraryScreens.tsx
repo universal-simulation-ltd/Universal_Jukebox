@@ -395,7 +395,22 @@ function Screen({
         {madeDefault ? (
           <p key={madeDefault.n} className="jx-made-default" role="status">{t('native.default_set', { value: madeDefault.label })}</p>
         ) : !defaultLearnt ? (
-          <p className="jx-hold-hint">{t('native.hold_hint')}</p>
+          // The hint, with an X that puts it away for good (James, 2026-12-17:
+          // "Have an X next to the hint ... so you cannot see it again").
+          <p className="jx-hold-hint">
+            <span>{t('native.hold_hint')}</span>
+            <button
+              type="button"
+              className="jx-hint-x"
+              aria-label={t('app.dismiss')}
+              onClick={() => {
+                learnDefault()
+                setDefaultLearnt(true)
+              }}
+            >
+              <IconClose />
+            </button>
+          </p>
         ) : null}
       </PullDrawer>
       {children}

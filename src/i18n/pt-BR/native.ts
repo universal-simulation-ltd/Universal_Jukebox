@@ -74,7 +74,7 @@ const native: Draft['native'] = {
   'opt_view': 'Exibição',
   'opt_genres': 'Gêneros',
   'default_set': 'Agora o app abre com {value}',
-  'hold_hint': 'Toque duas vezes em uma opção para o app abrir com ela',
+  'hold_hint': 'Toque duas vezes para definir o padrão',
   'nothing_matches': 'Nada na sua biblioteca corresponde a “{query}”.',
   'options_for': 'Opções de {title}',
   'stop_preview': 'Parar a prévia de {title}',

@@ -494,7 +494,10 @@ html.dark .jx-thumb-record > span { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 
    held one, the hint that holding does that (LibraryScreens, listDefaults). */
 .jx-made-default, .jx-hold-hint { margin: -4px 0 0; font-size: 13px; text-align: center; }
 .jx-made-default { color: var(--jx-acc); font-weight: 600; animation: jx-made 2.4s ease-out forwards; }
-.jx-hold-hint { color: var(--jx-mute); }
+.jx-hold-hint { color: var(--jx-mute); display: flex; align-items: center; justify-content: center; gap: 4px; }
+/* Its X: a small mark, with a thumb-sized target round it. */
+.jx-hint-x { display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -8px -8px -8px 0; color: inherit; touch-action: manipulation; }
+.jx-hint-x svg { width: 14px; height: 14px; }
 @keyframes jx-made { 0% { opacity: 0; transform: translateY(4px); } 10%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .jx-chip { -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
 .jx-chip:active { transform: scale(0.96); }

@@ -79,7 +79,7 @@ export default {
   'opt_view': 'View', // chip naming the layout; a tap shows the choices (3 per row, Jukebox, List)
   'opt_genres': 'Genres', // chip naming which genres are listed; a tap shows the choices (Min. 3, All genres)
   'default_set': 'The app now opens with {value}', // shown for a moment after double-tapping a choice: {value} is the chip's name ("Random", "3 per row", "Full albums")
-  'hold_hint': 'Double-tap an option to make it what the app opens with', // small line under the chips until someone has set a default; keep short
+  'hold_hint': 'Double-tap to set the default', // small line under the chips, with an X, until someone sets a default or closes it; keep short
   'nothing_matches': 'Nothing in your library matches “{query}”.', // {query} is what was typed
   'options_for': 'Options for {title}', // screen reader: the ⋯ on a song's row; {title} is the song
   'stop_preview': 'Stop previewing {title}', // screen reader: the headphones while a preview is playing
