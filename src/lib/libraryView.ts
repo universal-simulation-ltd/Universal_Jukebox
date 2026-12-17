@@ -85,6 +85,20 @@ export function nextColumns(columns: LibraryColumns, tab?: ListTab): LibraryColu
   return i < 0 ? 'jukebox' : cycle[(i + 1) % cycle.length]
 }
 
+/**
+ * Artists per row by how many artists there are, for a phone that hasn't had
+ * its layout changed (James, 2026-12-17: "it should adjust based on the size
+ * of the library"). Five across with names hidden suits a big library; for a
+ * handful (the example's five) it was one thin strip on an empty page. Fewer
+ * per row also means the names show (they are hidden only at 5).
+ */
+export function autoArtistColumns(artists: number): LibraryColumns {
+  if (artists <= 4) return 2
+  if (artists <= 12) return 3
+  if (artists <= 30) return 4
+  return 5
+}
+
 /** The layout button's words. Translated when called, so call it while rendering. */
 export function columnsLabel(columns: LibraryColumns): string {
   const t = getT()

@@ -20,13 +20,13 @@ import { compareName } from '../lib/collate'
 import { shownName } from '../lib/format'
 import { useT } from '../i18n'
 import { GENRE_MIN, libraryInGenre, shownGenre } from '../lib/genres'
-import { ARTIST_MIN, albumsOfBigArtists, columnsLabel, isFullAlbum, nextColumns, nextOrder, seededOrder, type LibraryOrder } from '../lib/libraryView'
+import { ARTIST_MIN, albumsOfBigArtists, autoArtistColumns, columnsLabel, isFullAlbum, nextColumns, nextOrder, seededOrder, type LibraryOrder } from '../lib/libraryView'
 import { navigate } from '../lib/route'
 import { matchAlbums, matchArtistNames, matchTracks } from '../lib/search'
 import type { Album, Track } from '../lib/types'
 import { useLibraryStore } from '../stores/libraryStore'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
-import { ARTIST_COLUMN_CYCLE, COLUMN_CYCLE, useSettingsStore, type LibraryColumns, type ListTab } from '../stores/settingsStore'
+import { ARTIST_COLUMN_CYCLE, COLUMN_CYCLE, DEFAULTS, useSettingsStore, type LibraryColumns, type ListTab } from '../stores/settingsStore'
 import { ORDER_KINDS } from '../lib/order'
 import { IconBack, IconClose, IconMore, IconPreview, IconSearch, IconShuffle, IconStop } from './icons'
 import CycleDots from '../components/CycleDots'
@@ -141,13 +141,32 @@ export function SearchBox({
   )
 }
 
+// ⚠️ ARTISTS PER ROW FOLLOW THE LIBRARY'S SIZE UNTIL YOU CHOOSE (James,
+// 2026-12-17; `autoArtistColumns`). Only while the layout is the app's own
+// default: a tap on the layout chip this run, or a different default made by
+// holding it, and what you chose is what you get. The chip and the note under
+// the title treat the automatic one as the default, so nothing reads as changed.
+let artistLayoutTouched = false
+
+/** The per-row layout a tab shows, and whether it is the automatic one. */
+function useShownColumns(tab: ListTab): { columns: LibraryColumns; auto: boolean } {
+  const stored = useSettingsStore((s) => s.libraryColumns[tab])
+  const defaults = useListDefaults()
+  const albums = useLibraryStore((s) => s.albums)
+  const artists = useMemo(() => new Set(albums.map((a) => a.artist)).size, [albums])
+  const auto =
+    tab === 'artists' && !artistLayoutTouched &&
+    stored === defaults.libraryColumns.artists && stored === DEFAULTS.libraryColumns.artists
+  return { columns: auto ? autoArtistColumns(artists) : stored, auto }
+}
+
 /**
  * What the screen is showing: the phone's own list, the website's shelf, or
  * the website's genre list. Inside a genre, "Genre" has done its job and the
  * genre's records are A–Z (the website's rule).
  */
 function useLayout(tab: ListTab, order: LibraryOrder, genre?: string) {
-  const columns = useSettingsStore((s) => s.libraryColumns[tab])
+  const { columns } = useShownColumns(tab)
   const effective: LibraryOrder = genre && order.kind === 'genre' ? { kind: 'az' } : order
   return {
     effective,
@@ -247,7 +266,10 @@ function Screen({
   // 2, 3, 4 per row, the jukebox shelf, then 1, which on a phone is a list —
   // and Tracks is the list or the shelf (James, 2026-10-10: "Artist should
   // show the 3 per row view by default (I can't find the option?)").
-  const cols = columns[tab]
+  const layoutShown = useShownColumns(tab)
+  const cols = layoutShown.columns
+  /** Changed from what the app opens with: the automatic Artists layout counts as unchanged. */
+  const layoutChanged = !layoutShown.auto && cols !== defaults.libraryColumns[tab]
   const nextCols: LibraryColumns = tab === 'tracks' ? (cols === 'jukebox' ? 2 : 'jukebox') : nextColumns(cols, tab)
   // Where the layout chip's dots stand: Tracks is the list or the shelf.
   const layoutCycle: LibraryColumns[] = tab === 'tracks' ? [2, 'jukebox'] : tab === 'artists' ? ARTIST_COLUMN_CYCLE : COLUMN_CYCLE
@@ -258,7 +280,7 @@ function Screen({
   // title, so a filtered or shuffled list never looks like a broken one.
   const notes = [
     order.kind !== defaults.libraryOrder[tab] ? orderLabel(order) : null,
-    cols !== defaults.libraryColumns[tab] ? layoutLabel(cols) : null,
+    layoutChanged ? layoutLabel(cols) : null,
     filterNote ?? null,
   ].filter(Boolean)
   const openDrawer = useCallback(() => {
@@ -335,9 +357,13 @@ function Screen({
           {filter?.(hold, setAsDefault)}
           <button
             type="button"
-            className={`jx-chip${cols !== defaults.libraryColumns[tab] ? ' on' : ''}`}
+            className={`jx-chip${layoutChanged ? ' on' : ''}`}
             {...hold.bind(() => setAsDefault(layoutLabel(cols), { libraryColumns: { ...defaults.libraryColumns, [tab]: cols } }))}
-            onClick={() => { if (!hold.consumed()) setSetting('libraryColumns', { ...columns, [tab]: nextCols }) }}
+            onClick={() => {
+              if (hold.consumed()) return
+              if (tab === 'artists') artistLayoutTouched = true
+              setSetting('libraryColumns', { ...columns, [tab]: nextCols })
+            }}
             aria-label={t('native.chip_tap_for', { now: layoutLabel(cols), next: layoutLabel(nextCols) })}
           >
             {layoutLabel(cols)}

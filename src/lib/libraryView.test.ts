@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { albumsOfBigArtists, columnsLabel, isFullAlbum, nextColumns, seededOrder, shelfRows, shelfStarts, SHELF_SPREAD, shuffleQueue, TRACK_SHELF_MAX_ROWS } from './libraryView'
+import { albumsOfBigArtists, autoArtistColumns, columnsLabel, isFullAlbum, nextColumns, seededOrder, shelfRows, shelfStarts, SHELF_SPREAD, shuffleQueue, TRACK_SHELF_MAX_ROWS } from './libraryView'
 import type { Album, Track } from './types'
 
 const items = Array.from({ length: 50 }, (_, i) => `item-${i}`)
@@ -285,5 +285,11 @@ describe('"Min. 3" on the Artists tab', () => {
   it('keeps artists with three songs or more, counted across all their records', () => {
     const albums = [a('s1', 'Singles', 1), a('s2', 'Singles', 1), a('s3', 'Singles', 1), a('two', 'Duo', 2), a('lp', 'Band', 10)]
     expect(albumsOfBigArtists(albums).map((x) => x.id)).toEqual(['s1', 's2', 's3', 'lp'])
+  })
+})
+
+describe('autoArtistColumns', () => {
+  it('gives a small library bigger artist tiles, and a big one five across', () => {
+    expect([1, 4, 5, 12, 13, 30, 31, 500].map(autoArtistColumns)).toEqual([2, 2, 3, 3, 4, 4, 5, 5])
   })
 })
