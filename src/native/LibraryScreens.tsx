@@ -355,7 +355,7 @@ function Screen({
             choices={ORDER_KINDS.map((k) => ({ key: k, label: orderLabel(orderFrom(k)) }))}
             byDefault={defaults.libraryOrder[tab]}
             hold={hold}
-            onHold={() => setAsDefault(orderLabel(order), { libraryOrder: { ...defaults.libraryOrder, [tab]: order.kind } })}
+            onHold={(k) => setAsDefault(orderLabel(orderFrom(k)), { libraryOrder: { ...defaults.libraryOrder, [tab]: k } })}
             onPick={(k) => {
               // A Random picked again is a fresh shuffle, as stepping to it always was.
               const picked = orderFrom(k)
@@ -373,7 +373,7 @@ function Screen({
               ]}
               byDefault={defaults.genresMin3 ? 'min' : 'all'}
               hold={hold}
-              onHold={() => setAsDefault(genresMin3 ? t('native.chip_min', { n: t.num(GENRE_MIN) }) : t('native.chip_all_genres'), { genresMin3 })}
+              onHold={(k) => setAsDefault(k === 'min' ? t('native.chip_min', { n: t.num(GENRE_MIN) }) : t('native.chip_all_genres'), { genresMin3: k === 'min' })}
               onPick={(k) => setSetting('genresMin3', k === 'min')}
             />
           )}
@@ -384,7 +384,10 @@ function Screen({
             choices={layoutCycle.map((c) => ({ key: String(c), label: layoutLabel(c) }))}
             byDefault={String(tab === 'tracks' && layoutShown.byDefault !== 'jukebox' ? 2 : layoutShown.byDefault)}
             hold={hold}
-            onHold={() => setAsDefault(layoutLabel(cols), { libraryColumns: { ...defaults.libraryColumns, [tab]: cols } })}
+            onHold={(k) => {
+              const picked = layoutCycle.find((c) => String(c) === k) ?? cols
+              setAsDefault(layoutLabel(picked), { libraryColumns: { ...defaults.libraryColumns, [tab]: picked } })
+            }}
             onPick={(k) => {
               if (tab === 'artists') artistLayoutTouched = true
               const picked = layoutCycle.find((c) => String(c) === k) ?? cols
@@ -406,7 +409,7 @@ function Screen({
 
 function FilterChip({ name, on, isDefault, label, offLabel, onToggle, hold, onHold }: {
   name: string; on: boolean; isDefault: boolean; label: string; offLabel: string; onToggle(): void
-  hold: ReturnType<typeof useHold>; onHold(): void
+  hold: ReturnType<typeof useHold>; onHold(on: boolean): void
 }) {
   return (
     <OptionChip<'on' | 'off'>
@@ -415,7 +418,7 @@ function FilterChip({ name, on, isDefault, label, offLabel, onToggle, hold, onHo
       choices={[{ key: 'on', label }, { key: 'off', label: offLabel }]}
       byDefault={isDefault === on ? 'on' : 'off'}
       hold={hold}
-      onHold={onHold}
+      onHold={(k) => onHold(k === 'on')}
       onPick={(k) => { if ((k === 'on') !== on) onToggle() }}
     />
   )
@@ -427,13 +430,13 @@ const OptionsOpen = createContext<{ open: string | null; setOpen(id: string | nu
 /**
  * One of the list options, as BlackBook's Order by: a chip with the option's
  * name ("Order by", "Show", "View"). A tap opens its choices beside it, joined
- * to it as one set, the one in force filled; choosing one, or tapping the name
- * again, closes it back to the name (James, 2026-12-17: "have a chip for the
- * name e.g. order by and then when clicked open up the sibling chips which are
- * the choices ... when either clicking the parent chip or choosing a sibling
- * chip close it back to its parent chip"). No position dots: the choices say
- * it. The name is lit while the option differs from what the app opens with,
- * and a hold on it makes the choice in force the default.
+ * to it as one set, the one in force lit. A tap on a choice applies it and
+ * leaves the set open, so the others can be tried in turn; the set closes back
+ * to the name on a tap of the name, or on a hold of a choice, which applies it
+ * and makes it what the app opens with (James, 2026-12-17: "when clicking a
+ * sibling don't automatically close the group ... close it only if they select
+ * a default with tap and hold or they tap the parent chip"). A hold on the name
+ * makes the choice in force the default. No position dots: the choices say it.
  */
 function OptionChip<K extends string>({ name, value, choices, byDefault, hold, onHold, onPick }: {
   name: string
@@ -444,7 +447,8 @@ function OptionChip<K extends string>({ name, value, choices, byDefault, hold, o
    *  instead of filling in"). The name is no longer lit for a change. */
   byDefault: K
   hold: ReturnType<typeof useHold>
-  onHold(): void
+  /** Make this choice the default (it has already been applied). */
+  onHold(key: K): void
   onPick(key: K): void
 }) {
   const id = useId()
@@ -461,7 +465,10 @@ function OptionChip<K extends string>({ name, value, choices, byDefault, hold, o
       aria-expanded={isOpen}
       // Closed, a screen reader hears the choice in force too ("Order by, A–Z").
       aria-label={isOpen || !current ? name : `${name}, ${current.label}`}
-      {...hold.bind(onHold)}
+      {...hold.bind(() => {
+        onHold(value)
+        setOpen(null)
+      })}
       onClick={() => {
         if (hold.consumed()) return
         setOpen(isOpen ? null : id)
@@ -481,9 +488,14 @@ function OptionChip<K extends string>({ name, value, choices, byDefault, hold, o
           key={c.key}
           selected={c.key === value}
           className="jx-optchoice"
-          onClick={() => {
+          {...hold.bind(() => {
             if (c.key !== value) onPick(c.key)
+            onHold(c.key)
             setOpen(null)
+          })}
+          onClick={() => {
+            if (hold.consumed()) return
+            if (c.key !== value) onPick(c.key)
           }}
         >
           {c.label}
@@ -588,7 +600,7 @@ export function AlbumsScreen(props: ListProps) {
           offLabel={t('native.chip_all_albums')}
           onToggle={() => setSetting('fullAlbumsOnly', !fullOnly)}
           hold={hold}
-          onHold={() => setAsDefault(fullOnly ? t('native.chip_full_albums') : t('native.chip_all_albums'), { fullAlbumsOnly: fullOnly })}
+          onHold={(on) => setAsDefault(on ? t('native.chip_full_albums') : t('native.chip_all_albums'), { fullAlbumsOnly: on })}
         />
       )}
     >
@@ -710,7 +722,7 @@ export function ArtistsScreen(props: ListProps) {
           offLabel={t('native.chip_all_artists')}
           onToggle={() => setSetting('artistsMin3', !min3)}
           hold={hold}
-          onHold={() => setAsDefault(min3 ? t('native.chip_min', { n: t.num(ARTIST_MIN) }) : t('native.chip_all_artists'), { artistsMin3: min3 })}
+          onHold={(on) => setAsDefault(on ? t('native.chip_min', { n: t.num(ARTIST_MIN) }) : t('native.chip_all_artists'), { artistsMin3: on })}
         />
       )}
     >
