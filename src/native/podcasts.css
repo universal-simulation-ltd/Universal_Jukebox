@@ -189,16 +189,12 @@
 button.jx-pod-suggest-follow { border: 0; }
 button.jx-pod-suggest-follow:disabled { opacity: 1; }
 
-/* Latest episodes: the same row as Popular shows to try, above the shows,
-   with how far each has been heard along the foot of its picture. */
+/* Latest episodes: a record shelf above the shows (`ShelfRow`, 2026-12-17),
+   with how far each has been heard along the foot of its sleeve. */
 .jx-pod-latest { margin-top: 0; margin-bottom: 8px; }
-.jx-pod-latest-art { display: block; }
-/* The sleeve and record, sized to the card: the sleeve is a square, the
-   record reaching out to the right of it (`.jx-sleeve` in native.css). */
-.jx-pod-latest .jx-pod-suggest-row > li { width: 40vw; max-width: 176px; }
-.jx-sleeve.jx-pod-latest-sleeve { --s: min(30.3vw, 133px); position: relative; margin-bottom: 5px; }
-.jx-pod-latest-sleeve .jx-pod-suggest-art { width: var(--s); margin-bottom: 0; }
-.jx-pod-latest-sleeve .jx-pod-latest-bar { bottom: 8px; }
+.jx-pod-shelf-art { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+.jx-pod-latest-art .jx-pod-latest-bar { left: 6px; right: 6px; bottom: 6px; }
+.jx-pod-latest-bar { bottom: 8px; }
 .jx-pod-latest-bar {
   position: absolute; left: 8px; right: 8px; bottom: 13px; height: 4px; border-radius: 2px;
   background: rgba(255, 255, 255, 0.55); overflow: hidden;
@@ -236,4 +232,3 @@ button.jx-pod-suggest-follow:disabled { opacity: 1; }
 
 /* A held Latest card slides its record (LatestCard): no text selection or
    system menu from the same hold. */
-.jx-pod-latest .jx-pod-suggest-card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

@@ -46,6 +46,7 @@ import type { PodcastAlert } from '../stores/settingsStore'
 import { artSrc, initArtCache, useArt } from '../lib/podcasts/artCache'
 import { useRevealWhenOpened } from '../lib/revealAboveBars'
 import { VinylRecordFace } from '../components/decks/VinylRecord'
+import { ShelfRow } from '../components/Shelf'
 import { fallbackHue } from '../lib/art'
 import { IconBell, IconShuffle, IconBack15, IconDownload, IconDownloaded, IconForward30, IconGrip, IconMore, IconPause, IconPlay, IconPlus, IconPodcast, IconQueue, IconSearch } from './icons'
 import './podcasts.css'
@@ -1699,11 +1700,14 @@ function Suggestions({ onHide }: { onHide(): void }) {
 const LATEST = 12
 
 /**
- * The newest episode not yet played of each show followed (one a show), as a
- * sideways row of cards at the top of the Podcasts page, the shape of
- * Popular shows to try (James, 2026-12-06: "Have a carousel like the Discover
- * New Podcasts, but with the latest episodes"). A tap plays it and opens the
- * player; the one already on just opens the player. Nothing to show, no row.
+ * The newest episode not yet played of each show followed (one a show), on a
+ * record SHELF at the top of the Podcasts page: the episodes stand on the
+ * wooden rail and swipe along like the Shelves tab, the one in the middle with
+ * its record out and its name under it (James, 2026-12-17: "On podcast treat
+ * latest episodes as a shelf"; a carousel of cards since 2026-12-06). A tap on
+ * the middle one plays it and opens the player (the one already on just opens
+ * the player); a tap on a side one brings it to the middle. Nothing to show, no
+ * shelf.
  */
 function LatestEpisodes() {
   const t = useT()
@@ -1711,7 +1715,7 @@ function LatestEpisodes() {
   const feeds = usePodcastStore((s) => s.feeds)
   const hideShort = useSettingsStore((s) => s.podcastHideShort)
   const latest = useMemo(() => {
-    const out: { ref: EpisodeRef; showArt?: string; published?: number; durationSec?: number }[] = []
+    const out: LatestItem[] = []
     for (const show of lib.shows) {
       const feed = feeds[show.feedUrl]
       if (!feed) continue
@@ -1725,64 +1729,47 @@ function LatestEpisodes() {
   if (latest.length === 0) return null
 
   return (
-    <section className="jx-pod-suggest jx-pod-latest" aria-label={t('podcasts.latest_episodes')}>
-      <div className="jx-pod-suggest-head">
-        <p className="jx-label">{t('podcasts.latest_episodes')}</p>
+    <section className="jx-pod-latest" aria-label={t('podcasts.latest_episodes')}>
+      <p className="jx-label">{t('podcasts.latest_episodes')}</p>
+      <div className="jx-web">
+        <ShelfRow<LatestItem>
+          items={latest}
+          label={t('podcasts.latest_episodes')}
+          keyOf={(x) => x.ref.id}
+          nameOf={(x) => x.ref.title}
+          verb="play"
+          render={(x) => <LatestSleeve item={x} />}
+          open={(x) => {
+            if (usePodcastStore.getState().lib.current?.id === x.ref.id) navigate({ view: 'podcasts', pod: 'playing' })
+            else playThenOpen(x.ref)
+          }}
+          caption={(x) => ({ title: x.ref.title, detail: [x.ref.showTitle, dateText(t, x.published)].filter(Boolean).join(' · ') })}
+        />
       </div>
-      <ul className="jx-pod-suggest-row" data-swipe-x="row">
-        {latest.map(({ ref, ...rest }) => (
-          <li key={ref.id}>
-            <LatestCard episode={ref} {...rest} />
-          </li>
-        ))}
-      </ul>
     </section>
   )
 }
 
+type LatestItem = { ref: EpisodeRef; showArt?: string; published?: number; durationSec?: number }
+
 /**
- * One card of Latest episodes. A tap plays it (or opens the player when it is
- * the one on); a hold slides the record back into its sleeve and out again,
- * as on an album or a show's page (James, 2026-12-06: "on the latest episodes
- * carousel have the same animation of tap and hold, and the disc goes into the
- * album cover"). A sideways scroll cancels the hold.
+ * An episode as it stands on the shelf: the show's art as the sleeve with the
+ * episode's record behind it, which the shelf slides up for the one in the
+ * middle (`.jb-sleeve-disc`, as an album's `Sleeve`). A bar along the foot
+ * shows how far in you are.
  */
-function LatestCard({ episode: ref, showArt, published, durationSec }: { episode: EpisodeRef; showArt?: string; published?: number; durationSec?: number }) {
-  const t = useT()
-  const lib = usePodcastStore((s) => s.lib)
-  const hold = useHold()
-  const [slides, setSlides] = useState(0)
-  const share = fractionPlayed(lib.progress[ref.id], durationSec)
-  const on = lib.current?.id === ref.id
+function LatestSleeve({ item: { ref, showArt, durationSec } }: { item: LatestItem }) {
+  const share = usePodcastStore((s) => fractionPlayed(s.lib.progress[ref.id], durationSec))
   return (
-    <button
-      type="button"
-      className="jx-pod-suggest-card"
-      {...hold.bind(() => setSlides((n) => n + 1))}
-      onClick={() => {
-        if (hold.consumed()) return
-        if (on) navigate({ view: 'podcasts', pod: 'playing' })
-        else playThenOpen(ref)
-      }}
-    >
-      {/* The cover in its sleeve with the record half out, as an album is
-          shown (James, 2026-12-06: "Latest episodes carousel show album +
-          disc"). Still on arrival: twelve records sliding out at once is a
-          lot for a row. */}
-      <span className="jx-sleeve jx-pod-latest-sleeve">
-        <span key={slides} className={`jx-sleeve-disc${slides > 0 ? ' again' : ' still'}`} aria-hidden>
-          <span className="relative block h-full w-full rounded-full bg-slate-900 shadow-xl dark:bg-[#12192b]">
-            <VinylRecordFace url={artSrc(ref.artwork ?? showArt)} hue={fallbackHue(ref.feedUrl)} />
-          </span>
-        </span>
-        <span className="jx-sleeve-front jx-pod-latest-art">
-          <Art src={ref.artwork} fallback={showArt} className="jx-pod-suggest-art" />
-          {share > 0 && <span className="jx-pod-latest-bar" aria-hidden><span style={{ width: `${Math.round(share * 100)}%` }} /></span>}
-        </span>
+    <>
+      <span className="jb-sleeve-disc absolute inset-x-[9%] -top-[16%] aspect-square overflow-hidden rounded-full bg-slate-900 shadow-md dark:bg-[#12192b]" aria-hidden>
+        <VinylRecordFace url={artSrc(ref.artwork ?? showArt)} hue={fallbackHue(ref.feedUrl)} />
       </span>
-      <b>{ref.title}</b>
-      <small>{[ref.showTitle, dateText(t, published)].filter(Boolean).join(' · ')}</small>
-    </button>
+      <span className="jx-pod-latest-art relative block aspect-square w-full overflow-hidden rounded-md shadow-lg ring-1 ring-black/10">
+        <Art src={ref.artwork} fallback={showArt} className="jx-pod-shelf-art" />
+        {share > 0 && <span className="jx-pod-latest-bar" aria-hidden><span style={{ width: `${Math.round(share * 100)}%` }} /></span>}
+      </span>
+    </>
   )
 }
 
