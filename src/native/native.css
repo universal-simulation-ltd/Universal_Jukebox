@@ -470,6 +470,15 @@ html.dark .jx-thumb-record > span { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 
 .jx-optgroup > .u-chip:not([aria-pressed="true"]):has(+ .u-chip[aria-pressed="true"])::after { right: -16px; }
 .jx-optgroup > .u-chip[aria-pressed="true"] + .u-chip:not([aria-pressed="true"])::before,
 .jx-optgroup > .u-chip[aria-pressed="true"] + .u-chip:not([aria-pressed="true"])::after { left: -16px; }
+/* The first choice always runs on under the name, lit or not, as BlackBook's
+   first child does (James, 2026-12-17: "the sibling ones should pass
+   underneath the parent one, so that on the first sibling you don't see two
+   borders ... just the one border separating them"): the name sits on top
+   and its slanted side is the only line at that seam. */
+.jx-optgroup > .u-chip:first-child { z-index: 3; }
+.jx-optgroup > .u-chip:nth-child(2)::before,
+.jx-optgroup > .u-chip:nth-child(2)::after { left: -16px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.jx-optgroup > .u-chip:nth-child(2)::before { border-left-color: transparent; }
 /* The choice the app opens with carries a dot, as BlackBook's default order
    (James, 2026-12-17). */
 .jx-default-dot { display: inline-block; width: 6px; height: 6px; margin-left: 2px; border-radius: 50%; background: var(--_accent, var(--jx-acc)); vertical-align: middle; }
