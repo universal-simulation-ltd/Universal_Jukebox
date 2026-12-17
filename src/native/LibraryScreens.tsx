@@ -149,7 +149,7 @@ export function SearchBox({
 let artistLayoutTouched = false
 
 /** The per-row layout a tab shows, and whether it is the automatic one. */
-function useShownColumns(tab: ListTab): { columns: LibraryColumns; auto: boolean } {
+function useShownColumns(tab: ListTab): { columns: LibraryColumns; auto: boolean; byDefault: LibraryColumns } {
   const stored = useSettingsStore((s) => s.libraryColumns[tab])
   const defaults = useListDefaults()
   const albums = useLibraryStore((s) => s.albums)
@@ -157,7 +157,11 @@ function useShownColumns(tab: ListTab): { columns: LibraryColumns; auto: boolean
   const auto =
     tab === 'artists' && !artistLayoutTouched &&
     stored === defaults.libraryColumns.artists && stored === DEFAULTS.libraryColumns.artists
-  return { columns: auto ? autoArtistColumns(artists) : stored, auto }
+  // What the tab opens with: the saved default, or, for Artists left at the
+  // app's own default, the layout picked for the library's size.
+  const autoDefault = tab === 'artists' && defaults.libraryColumns.artists === DEFAULTS.libraryColumns.artists
+  const byDefault = autoDefault ? autoArtistColumns(artists) : defaults.libraryColumns[tab]
+  return { columns: auto ? autoArtistColumns(artists) : stored, auto, byDefault }
 }
 
 /**
@@ -349,7 +353,7 @@ function Screen({
             name={t('native.opt_order')}
             value={order.kind}
             choices={ORDER_KINDS.map((k) => ({ key: k, label: orderLabel(orderFrom(k)) }))}
-            changed={order.kind !== defaults.libraryOrder[tab]}
+            byDefault={defaults.libraryOrder[tab]}
             hold={hold}
             onHold={() => setAsDefault(orderLabel(order), { libraryOrder: { ...defaults.libraryOrder, [tab]: order.kind } })}
             onPick={(k) => {
@@ -367,7 +371,7 @@ function Screen({
                 { key: 'min', label: t('native.chip_min', { n: t.num(GENRE_MIN) }) },
                 { key: 'all', label: t('native.chip_all_genres') },
               ]}
-              changed={genresMin3 !== defaults.genresMin3}
+              byDefault={defaults.genresMin3 ? 'min' : 'all'}
               hold={hold}
               onHold={() => setAsDefault(genresMin3 ? t('native.chip_min', { n: t.num(GENRE_MIN) }) : t('native.chip_all_genres'), { genresMin3 })}
               onPick={(k) => setSetting('genresMin3', k === 'min')}
@@ -378,7 +382,7 @@ function Screen({
             name={t('native.opt_view')}
             value={String(layoutCycle[layoutAt])}
             choices={layoutCycle.map((c) => ({ key: String(c), label: layoutLabel(c) }))}
-            changed={layoutChanged}
+            byDefault={String(tab === 'tracks' && layoutShown.byDefault !== 'jukebox' ? 2 : layoutShown.byDefault)}
             hold={hold}
             onHold={() => setAsDefault(layoutLabel(cols), { libraryColumns: { ...defaults.libraryColumns, [tab]: cols } })}
             onPick={(k) => {
@@ -409,7 +413,7 @@ function FilterChip({ name, on, isDefault, label, offLabel, onToggle, hold, onHo
       name={name}
       value={on ? 'on' : 'off'}
       choices={[{ key: 'on', label }, { key: 'off', label: offLabel }]}
-      changed={!isDefault}
+      byDefault={isDefault === on ? 'on' : 'off'}
       hold={hold}
       onHold={onHold}
       onPick={(k) => { if ((k === 'on') !== on) onToggle() }}
@@ -431,12 +435,14 @@ const OptionsOpen = createContext<{ open: string | null; setOpen(id: string | nu
  * it. The name is lit while the option differs from what the app opens with,
  * and a hold on it makes the choice in force the default.
  */
-function OptionChip<K extends string>({ name, value, choices, changed, hold, onHold, onPick }: {
+function OptionChip<K extends string>({ name, value, choices, byDefault, hold, onHold, onPick }: {
   name: string
   value: K
   choices: { key: K; label: string }[]
-  /** Differs from what the app opens with: the name is lit. */
-  changed: boolean
+  /** The choice the app opens with: it carries a dot, as BlackBook's default
+   *  order does (James, 2026-12-17: "use a dot to signify the defaults
+   *  instead of filling in"). The name is no longer lit for a change. */
+  byDefault: K
   hold: ReturnType<typeof useHold>
   onHold(): void
   onPick(key: K): void
@@ -448,7 +454,7 @@ function OptionChip<K extends string>({ name, value, choices, changed, hold, onH
   const parent = (
     <button
       type="button"
-      className={`jx-chip jx-optname${changed ? ' on' : ''}${isOpen ? ' open' : ''}`}
+      className={`jx-chip jx-optname${isOpen ? ' open' : ''}`}
       aria-expanded={isOpen}
       // Closed, a screen reader hears the choice in force too ("Order by, A–Z").
       aria-label={isOpen || !current ? name : `${name}, ${current.label}`}
@@ -477,6 +483,7 @@ function OptionChip<K extends string>({ name, value, choices, changed, hold, onH
           }}
         >
           {c.label}
+          {c.key === byDefault && <span className="jx-default-dot" aria-hidden="true" />}
         </button>
       ))}
     </span>

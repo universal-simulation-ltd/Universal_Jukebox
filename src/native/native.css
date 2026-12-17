@@ -448,6 +448,10 @@ html.dark .jx-thumb-record > span { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 
 .jx-optname.open::before { border-color: var(--jx-acc); }
 .jx-optgroup > .jx-optchoice.on { color: #fff; z-index: 2; }
 .jx-optgroup > .jx-optchoice.on::before { background: var(--jx-fill); border-color: var(--jx-fill); }
+/* The choice the app opens with carries a dot, as BlackBook's default order
+   (James, 2026-12-17); white on the filled chip. */
+.jx-default-dot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--jx-acc); vertical-align: middle; position: relative; }
+.jx-optgroup > .jx-optchoice.on .jx-default-dot { background: currentColor; }
 .jx-drawer .jx-chips::-webkit-scrollbar { display: none; }
 .jx-drawer .jx-chip { flex: none; }
 
