@@ -431,27 +431,45 @@ html.dark .jx-thumb-record > span { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 
 .jx-drawer .jx-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none; }
 /* The list options sit 4px apart along their slant, as BlackBook's Order by
    and the SDK's ChipGroup do (James, 2026-12-17: "shouldn't be touching but a
-   small gap between them. They should only touch if they are related"). Each
-   chip's face is inset 7px from its box, so the next is pulled in 10px.
-   Only an option's own choices, put out by a tap (`OptionChip`), touch: one
-   set sharing its slanted sides, the one in force drawn on top. A clip to the
-   slanted face sends a tap at a seam to the chip it looks like. */
+   small gap between them. They should only touch if they are related"). They
+   are the SDK's Orbit toggles (`OptionChip`), so a chip's face is inset by its
+   slant (--_s) at each end: the next is pulled in by both less 4px. */
 .jx-chips.jx-options { gap: 0; }
-.jx-options > * + * { margin-left: -10px; }
+.jx-options > * + * { margin-left: calc(4px - 2 * var(--_s, 5px)); }
+/* An option and its own choices, put out by a tap, are one set, drawn as
+   BlackBook's Order by group and chip strip (James, 2026-12-17: "an extended
+   border around parent and sibling … the selected chip … should match the
+   selected parent"): joined along their slants, the lit outline runs round
+   the outside of the whole set, the seams between choices stay the hairline
+   with square corners, and the lit chips (the name, and the choice in force,
+   lit exactly as the name is, never filled) sit on top, outlined all round. */
 .jx-optgroup { display: inline-flex; flex: none; align-items: center; }
-.jx-optgroup > .jx-chip { clip-path: polygon(13.5px 0, calc(100% - .5px) 0, calc(100% - 13.5px) 100%, .5px 100%); }
-.jx-optgroup > .jx-chip + .jx-chip { margin-left: -15px; }
-.jx-optgroup > .jx-chip.on { z-index: 1; }
-/* Open, the name is outlined in the accent; the choice in force is filled,
-   as the suite's pick-one (BRANDING: Radio, a filled slanted box). */
-.jx-optname.open { color: var(--jx-acc); z-index: 1; }
-.jx-optname.open::before { border-color: var(--jx-acc); }
-.jx-optgroup > .jx-optchoice.on { color: #fff; z-index: 2; }
-.jx-optgroup > .jx-optchoice.on::before { background: var(--jx-fill); border-color: var(--jx-fill); }
+.jx-optgroup > .u-chip:not(:first-child) { margin-inline-start: -11.5px; }
+.jx-optgroup > .u-chip[aria-pressed="true"] { z-index: 2; }
+.jx-optgroup > .u-chip::before {
+  background: none;
+  -webkit-mask: none;
+  mask: none;
+  padding: 0;
+  border: 1.5px solid var(--_ring);
+  border-top-color: var(--_accent);
+  border-bottom-color: var(--_accent);
+}
+.jx-optgroup > .u-chip:first-child::before { border-left-color: var(--_accent); }
+.jx-optgroup > .u-chip:last-child::before { border-right-color: var(--_accent); }
+.jx-optgroup > .u-chip:not(:first-child)::before, .jx-optgroup > .u-chip:not(:first-child)::after { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.jx-optgroup > .u-chip:not(:last-child)::before, .jx-optgroup > .u-chip:not(:last-child)::after { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.jx-optgroup > .u-chip[aria-pressed="true"]::before { border-color: var(--_accent); border-radius: 6px; }
+.jx-optgroup > .u-chip[aria-pressed="true"]::after { border-radius: 6px; }
+/* The chips either side of a lit one run on under it, so the set's top and
+   bottom meet its rounded outline with no notch. */
+.jx-optgroup > .u-chip:has(+ .u-chip[aria-pressed="true"])::before,
+.jx-optgroup > .u-chip:has(+ .u-chip[aria-pressed="true"])::after { right: -16px; }
+.jx-optgroup > .u-chip[aria-pressed="true"] + .u-chip::before,
+.jx-optgroup > .u-chip[aria-pressed="true"] + .u-chip::after { left: -16px; }
 /* The choice the app opens with carries a dot, as BlackBook's default order
-   (James, 2026-12-17); white on the filled chip. */
-.jx-default-dot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--jx-acc); vertical-align: middle; position: relative; }
-.jx-optgroup > .jx-optchoice.on .jx-default-dot { background: currentColor; }
+   (James, 2026-12-17). */
+.jx-default-dot { display: inline-block; width: 6px; height: 6px; margin-left: 2px; border-radius: 50%; background: var(--_accent, var(--jx-acc)); vertical-align: middle; }
 .jx-drawer .jx-chips::-webkit-scrollbar { display: none; }
 .jx-drawer .jx-chip { flex: none; }
 

@@ -36,7 +36,7 @@ import { useWorldFacts } from '../components/WorldFacts'
 import ResumeCard from '../components/ResumeCard'
 import { haptic } from '../lib/haptics'
 import { listSelect, useCollectionHold } from './CollectionHold'
-import { openThenFocus, SelectCheckbox, swallowReleaseClick, revealInRowSoon, useScrollHint, useSearchRequests, useSelection, type ListSelection } from '@unisim/sdk'
+import { ChipToggle, openThenFocus, SelectCheckbox, swallowReleaseClick, revealInRowSoon, useScrollHint, useSearchRequests, useSelection, type ListSelection } from '@unisim/sdk'
 import RemoveBar from '../components/RemoveBar'
 import { removeManyFromJukebox, removeSongsFromJukebox } from '../lib/selectSeveral'
 import { PullDrawer } from './PullDrawer'
@@ -451,10 +451,13 @@ function OptionChip<K extends string>({ name, value, choices, byDefault, hold, o
   const { open, setOpen } = useContext(OptionsOpen)
   const isOpen = open === id
   const current = choices.find((c) => c.key === value)
+  // The SDK's Orbit toggle, as BlackBook's Order by (James, 2026-12-17: "they
+  // should have the Unisim light as well"): the name is lit while its choices
+  // are out, and the chosen choice is lit the same way, never filled.
   const parent = (
-    <button
-      type="button"
-      className={`jx-chip jx-optname${isOpen ? ' open' : ''}`}
+    <ChipToggle
+      selected={isOpen}
+      className="jx-optname"
       aria-expanded={isOpen}
       // Closed, a screen reader hears the choice in force too ("Order by, A–Z").
       aria-label={isOpen || !current ? name : `${name}, ${current.label}`}
@@ -465,18 +468,19 @@ function OptionChip<K extends string>({ name, value, choices, byDefault, hold, o
       }}
     >
       {name}
-    </button>
+    </ChipToggle>
   )
   if (!isOpen) return parent
+  // Parent and choices are one set: joined, with the lit outline running round
+  // the whole of it (native.css ▸ .jx-optgroup, after BlackBook's chip strip).
   return (
     <span className="jx-optgroup" role="group" aria-label={name}>
       {parent}
       {choices.map((c) => (
-        <button
+        <ChipToggle
           key={c.key}
-          type="button"
-          className={`jx-chip jx-optchoice${c.key === value ? ' on' : ''}`}
-          aria-pressed={c.key === value}
+          selected={c.key === value}
+          className="jx-optchoice"
           onClick={() => {
             if (c.key !== value) onPick(c.key)
             setOpen(null)
@@ -484,7 +488,7 @@ function OptionChip<K extends string>({ name, value, choices, byDefault, hold, o
         >
           {c.label}
           {c.key === byDefault && <span className="jx-default-dot" aria-hidden="true" />}
-        </button>
+        </ChipToggle>
       ))}
     </span>
   )
