@@ -303,7 +303,18 @@ export default function DeckSwiper({
     const r = measure()
     setReach(r)
     setMs(left)
-    setIncoming({ album, style, track, run: false, seat, same: isSame(style, now.deckStyle, album?.id, now.showing) })
+    // ⚠️ DECIDED HERE, ONCE, against the record on the deck as the blend
+    // begins, and the timer below reuses it. Recomputed at the END it raced
+    // the player's own end-of-blend timer, which is due at the same moment and
+    // turns the deck over to the arriving album (`useLeavingAlbum` lets go of
+    // the old one at 'arriving'): when that won, the record arriving was
+    // compared with ITSELF, counted as "same album", and the deck played the
+    // slide-back-into-its-sleeve move from where the slide had left it, the old
+    // record jumping half way back and fading in for 2.4s beside the new one
+    // (James, 2026-12-17: "if it changes because it's the end of the track, it
+    // jumps and is glitchy"). An end-of-song blend lost every time; a skip won.
+    const same = isSame(style, now.deckStyle, album?.id, now.showing)
+    setIncoming({ album, style, track, run: false, seat, same })
     const serial = blend.n
     slideFor.current = serial
     const begun = Date.now()
@@ -336,7 +347,6 @@ export default function DeckSwiper({
       blendTimer.current = null
       // Over — a slide that never got its frames must not start now.
       slideFor.current = null
-      const same = isSame(style, latest.current.deckStyle, album?.id, latest.current.showing)
       setIncoming(null)
       setArriving({ album, style, track, seat, same })
       // Its sleeve slides half off it — unless it came in under the one already there.
