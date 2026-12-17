@@ -287,6 +287,10 @@ html.jx-phone.dark {
 .jx-grid.artists.n5 .jx-tile b { display: none; }
 .jx-grid.artists.n5 { row-gap: 8px; }
 .jx-grid.artists.n5 .jx-tile .jx-cover { margin-bottom: 0; }
+/* Albums at 5 per row are covers only (James, 2026-12-17); the button carries
+   the title and artist for VoiceOver (`aria-label`). */
+.jx-grid.n5:not(.artists) .jx-tile > b, .jx-grid.n5:not(.artists) .jx-tile > small { display: none; }
+.jx-grid.n5:not(.artists) .jx-tile .jx-cover { margin-bottom: 0; }
 /* Artists: round faces, names centred under them. */
 .jx-grid.artists .jx-tile { align-items: center; text-align: center; }
 .jx-grid.artists .jx-tile b, .jx-grid.artists .jx-tile small { max-width: 100%; }
@@ -341,7 +345,10 @@ html.jx-phone.dark {
   display: flex; align-items: center; gap: 12px; width: 100%;
   min-height: 60px; padding: 8px 2px; border: 0; background: none; text-align: left;
 }
-.jx-row > span:not(.jx-no):not(.jx-chev):not(.jx-thumb-disc) { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+/* `:where` keeps the disc's exception (Songs tab, `.jx-thumb-disc`) out of the
+   rule's specificity, so the rows that restyle their own spans (the tab
+   chooser's icon and tick, podcast art) still win as they did before it. */
+.jx-row > span:not(.jx-no):not(.jx-chev):not(:where(.jx-thumb-disc)) { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .jx-row:active { background: var(--jx-row2); }
 .jx-row:disabled { opacity: 0.5; }
 .jx-row.on b, .jx-row.on .jx-no { color: var(--jx-acc); }
@@ -414,6 +421,17 @@ html.dark .jx-thumb-record > span { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 
 .jx-chip.play::before { background: var(--jx-fill); border-color: var(--jx-fill); }
 /* One line that scrolls sideways, edge to edge, rather than a second row. */
 .jx-drawer .jx-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none; }
+/* The list options TOUCH along their slant (James, 2026-12-17, a suite rule:
+   "On the filters put them touching, have the bar scrollable if it goes off
+   screen"), the way the SDK's Pair shares one slanted side: each chip's box
+   leans 6.5px past its inset at top and bottom, so a neighbour pulled back
+   15px lays its slanted edge on this one's, borders overlapping as one
+   hairline. A clip to the slanted shape makes a tap at the seam land on the
+   chip it looks like, and the lit chip sits on top so its accent edge shows. */
+.jx-chips.jx-chips-touch { gap: 0; }
+.jx-chips-touch > .jx-chip { clip-path: polygon(13.5px 0, calc(100% - .5px) 0, calc(100% - 13.5px) 100%, .5px 100%); }
+.jx-chips-touch > .jx-chip + .jx-chip { margin-left: -15px; }
+.jx-chips-touch > .jx-chip.on { z-index: 1; }
 .jx-drawer .jx-chips::-webkit-scrollbar { display: none; }
 .jx-drawer .jx-chip { flex: none; }
 
@@ -916,7 +934,14 @@ html.dark .jx-mix-disc:not(.empty) { box-shadow: 0 10px 22px -12px rgba(0, 0, 0,
   border-bottom: 1px solid var(--jx-line);
 }
 .jx-pick { position: relative; }
-.jx-tick { position: absolute; top: 6px; left: 6px; z-index: 2; }
+/* ⚠️ `.u-tick` (the SDK's toggle CSS) sets position: relative and outranks a
+   lone `.jx-tick`, so these name both. On a grid the box sits on the cover's
+   corner. In a LIST it is the first thing on the row's line, with room of its
+   own after it (James, 2026-12-17, a suite rule: "When select mode is active
+   more space needed to the right of select box"): 14px, the gap between a
+   row's own picture and words. */
+.jx-pick > .jx-tick.u-tick { position: absolute; top: 6px; left: 6px; z-index: 2; }
+.jx-list > .jx-pick > .jx-tick.u-tick { position: relative; top: auto; left: auto; margin: 0 14px 0 2px; }
 .jx-pick.on .jx-row, .jx-pick.on .jx-tile { background: var(--jx-row2); border-radius: 12px; }
 
 /* The mini player's hold: resume the music or the last podcast (ResumeChooser, 2026-12-05). */
@@ -943,9 +968,14 @@ html.dark .jx-mix-disc:not(.empty) { box-shadow: 0 10px 22px -12px rgba(0, 0, 0,
 .jx-row.jx-tabpick-row > span.jx-tabpick-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--jx-line); color: var(--jx-mute); flex: none; }
 .jx-tabpick-icon svg { width: 22px; height: 22px; }
 .jx-row.jx-tabpick-row.on > span.jx-tabpick-icon { color: var(--jx-acc); }
-.jx-row.jx-tabpick-row > span.jx-tabpick-tick { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--jx-line); color: #fff; flex: none; }
-.jx-tabpick-tick svg { width: 15px; height: 15px; }
-.jx-row.jx-tabpick-row.on > span.jx-tabpick-tick { background: var(--jx-fill); border-color: var(--jx-fill); }
+/* The SDK Tick's look (pick several): a slanted box, filled with a tick when on. */
+.jx-row.jx-tabpick-row > span.jx-tabpick-tick { display: grid; place-items: center; position: relative; isolation: isolate; width: 26px; height: 22px; color: #fff; flex: none; }
+.jx-tabpick-tick::before {
+  content: ''; position: absolute; inset: 0 4px; z-index: -1; border-radius: 5px; transform: skewX(-20deg);
+  border: 1.5px solid var(--jx-mute); box-sizing: border-box;
+}
+.jx-tabpick-tick svg { width: 14px; height: 14px; }
+.jx-row.jx-tabpick-row.on > span.jx-tabpick-tick::before { background: var(--jx-fill); border-color: var(--jx-fill); }
 .jx-tabpick .jx-btn:disabled { opacity: .45; }
 
 /* The slanted tile the artist pictures are cut to (see .jx-cover.round). */

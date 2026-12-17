@@ -27,7 +27,7 @@ import { matchAlbums, matchArtistNames, matchTracks } from '../lib/search'
 import type { Album, Track } from '../lib/types'
 import { useLibraryStore } from '../stores/libraryStore'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
-import { ARTIST_COLUMN_CYCLE, COLUMN_CYCLE, DEFAULTS, useSettingsStore, type LibraryColumns, type ListTab } from '../stores/settingsStore'
+import { ARTIST_COLUMN_CYCLE, DEFAULTS, PHONE_ALBUM_COLUMN_CYCLE, useSettingsStore, type LibraryColumns, type ListTab } from '../stores/settingsStore'
 import { ORDER_KINDS } from '../lib/order'
 import { IconBack, IconClose, IconMore, IconPreview, IconSearch, IconShuffle, IconStop } from './icons'
 import CycleDots from '../components/CycleDots'
@@ -37,7 +37,7 @@ import { useWorldFacts } from '../components/WorldFacts'
 import ResumeCard from '../components/ResumeCard'
 import { haptic } from '../lib/haptics'
 import { listSelect, useCollectionHold } from './CollectionHold'
-import { openThenFocus, SelectCheckbox, swallowReleaseClick, useSearchRequests, useSelection, type ListSelection } from '@unisim/sdk'
+import { openThenFocus, SelectCheckbox, swallowReleaseClick, useScrollHint, useSearchRequests, useSelection, type ListSelection } from '@unisim/sdk'
 import RemoveBar from '../components/RemoveBar'
 import { removeManyFromJukebox, removeSongsFromJukebox } from '../lib/selectSeveral'
 import { PullDrawer } from './PullDrawer'
@@ -245,6 +245,9 @@ function Screen({
   // (`listDefaults.ts`). A chip is lit when it differs from those defaults.
   const defaults = useListDefaults()
   const hold = useHold()
+  // The options row scrolls sideways when it runs past the edge, and fades
+  // that edge while there is more (BRANDING.md, "A row that scrolls shows it scrolls").
+  const chipsHint = useScrollHint<HTMLDivElement>()
   const [madeDefault, setMadeDefault] = useState<{ label: string; n: number } | null>(null)
   useEffect(() => {
     if (!madeDefault) return
@@ -271,9 +274,12 @@ function Screen({
   const cols = layoutShown.columns
   /** Changed from what the app opens with: the automatic Artists layout counts as unchanged. */
   const layoutChanged = !layoutShown.auto && cols !== defaults.libraryColumns[tab]
-  const nextCols: LibraryColumns = tab === 'tracks' ? (cols === 'jukebox' ? 2 : 'jukebox') : nextColumns(cols, tab)
   // Where the layout chip's dots stand: Tracks is the list or the shelf.
-  const layoutCycle: LibraryColumns[] = tab === 'tracks' ? [2, 'jukebox'] : tab === 'artists' ? ARTIST_COLUMN_CYCLE : COLUMN_CYCLE
+  const layoutCycle: LibraryColumns[] = tab === 'tracks' ? [2, 'jukebox'] : tab === 'artists' ? ARTIST_COLUMN_CYCLE : PHONE_ALBUM_COLUMN_CYCLE
+  const nextCols: LibraryColumns =
+    tab === 'tracks' ? (cols === 'jukebox' ? 2 : 'jukebox')
+      : tab === 'albums' ? PHONE_ALBUM_COLUMN_CYCLE[(PHONE_ALBUM_COLUMN_CYCLE.indexOf(cols) + 1) % PHONE_ALBUM_COLUMN_CYCLE.length]
+        : nextColumns(cols, tab)
   const layoutOf = layoutCycle.length
   const layoutAt = Math.max(0, layoutCycle.indexOf(tab === 'tracks' && cols !== 'jukebox' ? 2 : cols))
   const layoutLabel = (c: LibraryColumns) => (c === 'jukebox' ? t('native.layout_jukebox') : tab === 'tracks' || c === 1 ? t('native.layout_list') : columnsLabel(c))
@@ -329,7 +335,7 @@ function Screen({
           }}
         />
         {counts && query.trim() !== '' && <FoundIn tab={tab} counts={counts} genre={genre} />}
-        <div className="jx-chips" role="group" aria-label={t('native.options_group')}>
+        <div ref={chipsHint.ref} className={`jx-chips jx-chips-touch ${chipsHint.className}`} style={chipsHint.style} role="group" aria-label={t('native.options_group')}>
           <button
             type="button"
             className={`jx-chip${order.kind !== defaults.libraryOrder[tab] ? ' on' : ''}`}
@@ -541,7 +547,13 @@ export function AlbumsScreen(props: ListProps) {
               {shown.slice(0, limit).map((album) => (
                 <li key={album.id} {...picked(sel, album.id)}>
                   {tick(sel, album.id, shownName(album.title), t)}
-                  <button type="button" className="jx-tile" {...held.bind({ kind: 'album', album })} onClick={() => { if (!held.consumed() && !held.ticked({ kind: 'album', album })) navigate({ view: 'album', albumId: album.id }) }}>
+                  <button
+                    type="button"
+                    className="jx-tile"
+                    // At 5 per row the words under the cover are hidden: the button keeps them for VoiceOver.
+                    aria-label={layout.columns === 5 ? `${shownName(album.title)}, ${shownName(album.artist)}` : undefined}
+                    {...held.bind({ kind: 'album', album })}
+                    onClick={() => { if (!held.consumed() && !held.ticked({ kind: 'album', album })) navigate({ view: 'album', albumId: album.id }) }}>
                     <Cover album={album} className="jx-cover" />
                     <b className="jx-named"><span>{shownName(album.title)}</span>{withLyrics.has(album.id) && <LyricsMark className="jx-lyrics-mark" kind={withLyrics.get(album.id)} />}</b>
                     <small>{shownName(album.artist)}</small>

@@ -80,7 +80,8 @@ export function gridClass(columns: LibraryColumns): string {
 /** The next setting the "per row" button moves to. */
 export function nextColumns(columns: LibraryColumns, tab?: ListTab): LibraryColumns {
   const cycle = tab === 'artists' ? ARTIST_COLUMN_CYCLE : COLUMN_CYCLE
-  // A 5 carried to Albums (it is only offered on Artists) steps on to the shelf.
+  // A 5 carried to the website's Albums (the phone's own Albums cycle,
+  // `PHONE_ALBUM_COLUMN_CYCLE`, has it; this one doesn't) steps on to the shelf.
   const i = cycle.indexOf(columns)
   return i < 0 ? 'jukebox' : cycle[(i + 1) % cycle.length]
 }

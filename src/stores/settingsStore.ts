@@ -195,6 +195,10 @@ export const COLUMN_CYCLE: LibraryColumns[] = [2, 3, 4, 'jukebox', 1]
  *  2026-12-14: "test putting all of the artists touching on one line to see if
  *  we could fit a fifth one on mobile"; "Follow you rec"). */
 export const ARTIST_COLUMN_CYCLE: LibraryColumns[] = [2, 3, 4, 5, 'jukebox', 1]
+/** The phone's Albums add 5 per row too, covers only (James, 2026-12-17: "On
+ *  albums tab add a 5 per row view that doesn't have the details beneath
+ *  it"). Phone only: the website's pill keeps `COLUMN_CYCLE`. */
+export const PHONE_ALBUM_COLUMN_CYCLE: LibraryColumns[] = [2, 3, 4, 5, 'jukebox', 1]
 
 /** The longest name "Whose jukebox is this?" takes — the SDK's App name limit. */
 export const OWNER_NAME_MAX = 40
