@@ -71,7 +71,7 @@ const native: Draft['native'] = {
   'opt_view': 'Vista',
   'opt_genres': 'Generi',
   'default_set': 'Ora l’app si apre con {value}',
-  'hold_hint': 'Tieni premuta un’opzione per renderla predefinita',
+  'hold_hint': 'Tocca due volte un’opzione per renderla predefinita',
   'nothing_matches': 'Niente nella tua libreria corrisponde a «{query}».',
   'options_for': 'Opzioni per {title}',
   'stop_preview': 'Interrompi l’anteprima di {title}',

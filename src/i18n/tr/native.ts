@@ -67,7 +67,7 @@ const native: Draft['native'] = {
   'layout_jukebox': 'Jukebox',
   'layout_list': 'Liste',
   'default_set': 'Uygulama artık şu seçenekle açılıyor: {value}',
-  'hold_hint': 'Uygulamanın bununla açılması için bir seçeneği basılı tutun',
+  'hold_hint': 'Uygulamanın bununla açılması için bir seçeneğe iki kez dokunun',
   'opt_order': 'Sırala',
   'opt_show': 'Göster',
   'opt_view': 'Görünüm',

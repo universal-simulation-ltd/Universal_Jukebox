@@ -71,7 +71,7 @@ const native: Draft['native'] = {
   'opt_view': 'Ansicht',
   'opt_genres': 'Genres',
   'default_set': 'Die App öffnet jetzt mit „{value}“',
-  'hold_hint': 'Option gedrückt halten, damit die App damit öffnet',
+  'hold_hint': 'Option doppelt tippen, damit die App damit öffnet',
   'nothing_matches': 'Nichts in deiner Mediathek passt zu „{query}“.',
   'options_for': 'Optionen für {title}',
   'stop_preview': 'Vorhören von {title} beenden',

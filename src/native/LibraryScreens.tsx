@@ -36,12 +36,12 @@ import { useWorldFacts } from '../components/WorldFacts'
 import ResumeCard from '../components/ResumeCard'
 import { haptic } from '../lib/haptics'
 import { listSelect, useCollectionHold } from './CollectionHold'
-import { ChipToggle, openThenFocus, SelectCheckbox, swallowReleaseClick, revealInRowSoon, useScrollHint, useSearchRequests, useSelection, type ListSelection } from '@unisim/sdk'
+import { ChipToggle, DEFAULT_VIEW_DOUBLE_TAP_MS, openThenFocus, SelectCheckbox, swallowReleaseClick, revealInRowSoon, useScrollHint, useSearchRequests, useSelection, type ListSelection } from '@unisim/sdk'
 import RemoveBar from '../components/RemoveBar'
 import { removeManyFromJukebox, removeSongsFromJukebox } from '../lib/selectSeveral'
 import { PullDrawer } from './PullDrawer'
 import { markTipSeen, useHintTurn } from '../lib/tips'
-import { makeDefault, useHold, useListDefaults } from './listDefaults'
+import { makeDefault, useListDefaults } from './listDefaults'
 import LyricsMark from '../components/LyricsMark'
 import { useAlbumsWithLyrics, useLyricsCheck } from '../lib/lyricMarks'
 
@@ -209,8 +209,8 @@ function Screen({
   count: string
   onShuffle?: () => void
   tab: ListTab
-  /** The tab's own filter pill (Full albums, Min. 3), if it has one: handed the hold, so it can be made a default too. */
-  filter?: (hold: ReturnType<typeof useHold>, setAsDefault: (label: string, patch: Parameters<typeof makeDefault>[0]) => void) => ReactNode
+  /** The tab's own filter option (Full albums, Min. 3), if it has one: handed `setAsDefault`, so a double tap can make it a default too. */
+  filter?: (setAsDefault: (label: string, patch: Parameters<typeof makeDefault>[0]) => void) => ReactNode
   /** What that filter is set to, when it isn't the default — said under the title while the drawer is shut. */
   filterNote?: string | null
   children: ReactNode
@@ -244,10 +244,9 @@ function Screen({
       setPulled(false)
     },
   })
-  // Tap an option for now; hold it to make it what the app opens with
-  // (`listDefaults.ts`). A chip is lit when it differs from those defaults.
+  // Tap a choice for now; double-tap it to make it what the app opens with
+  // (`listDefaults.ts`), which carries a dot.
   const defaults = useListDefaults()
-  const hold = useHold()
   // The options row scrolls sideways when it runs past the edge, and fades
   // that edge while there is more (BRANDING.md, "A row that scrolls shows it scrolls").
   const chipsHint = useScrollHint<HTMLDivElement>()
@@ -269,11 +268,11 @@ function Screen({
     const timer = window.setTimeout(() => setMadeDefault(null), 2400)
     return () => window.clearTimeout(timer)
   }, [madeDefault])
-  const [holdLearnt, setHoldLearnt] = useState(readHoldLearnt)
+  const [defaultLearnt, setDefaultLearnt] = useState(readDefaultLearnt)
   const setAsDefault = (label: string, patch: Parameters<typeof makeDefault>[0]) => {
     makeDefault(patch)
-    learnHold()
-    setHoldLearnt(true)
+    learnDefault()
+    setDefaultLearnt(true)
     setMadeDefault({ label, n: Date.now() })
   }
   const setSetting = useSettingsStore((s) => s.set)
@@ -354,8 +353,7 @@ function Screen({
             value={order.kind}
             choices={ORDER_KINDS.map((k) => ({ key: k, label: orderLabel(orderFrom(k)) }))}
             byDefault={defaults.libraryOrder[tab]}
-            hold={hold}
-            onHold={(k) => setAsDefault(orderLabel(orderFrom(k)), { libraryOrder: { ...defaults.libraryOrder, [tab]: k } })}
+            onDefault={(k) => setAsDefault(orderLabel(orderFrom(k)), { libraryOrder: { ...defaults.libraryOrder, [tab]: k } })}
             onPick={(k) => {
               // A Random picked again is a fresh shuffle, as stepping to it always was.
               const picked = orderFrom(k)
@@ -372,19 +370,17 @@ function Screen({
                 { key: 'all', label: t('native.chip_all_genres') },
               ]}
               byDefault={defaults.genresMin3 ? 'min' : 'all'}
-              hold={hold}
-              onHold={(k) => setAsDefault(k === 'min' ? t('native.chip_min', { n: t.num(GENRE_MIN) }) : t('native.chip_all_genres'), { genresMin3: k === 'min' })}
+              onDefault={(k) => setAsDefault(k === 'min' ? t('native.chip_min', { n: t.num(GENRE_MIN) }) : t('native.chip_all_genres'), { genresMin3: k === 'min' })}
               onPick={(k) => setSetting('genresMin3', k === 'min')}
             />
           )}
-          {filter?.(hold, setAsDefault)}
+          {filter?.(setAsDefault)}
           <OptionChip<string>
             name={t('native.opt_view')}
             value={String(layoutCycle[layoutAt])}
             choices={layoutCycle.map((c) => ({ key: String(c), label: layoutLabel(c) }))}
             byDefault={String(tab === 'tracks' && layoutShown.byDefault !== 'jukebox' ? 2 : layoutShown.byDefault)}
-            hold={hold}
-            onHold={(k) => {
+            onDefault={(k) => {
               const picked = layoutCycle.find((c) => String(c) === k) ?? cols
               setAsDefault(layoutLabel(picked), { libraryColumns: { ...defaults.libraryColumns, [tab]: picked } })
             }}
@@ -398,7 +394,7 @@ function Screen({
         </OptionsOpen.Provider>
         {madeDefault ? (
           <p key={madeDefault.n} className="jx-made-default" role="status">{t('native.default_set', { value: madeDefault.label })}</p>
-        ) : !holdLearnt ? (
+        ) : !defaultLearnt ? (
           <p className="jx-hold-hint">{t('native.hold_hint')}</p>
         ) : null}
       </PullDrawer>
@@ -407,9 +403,9 @@ function Screen({
   )
 }
 
-function FilterChip({ name, on, isDefault, label, offLabel, onToggle, hold, onHold }: {
+function FilterChip({ name, on, isDefault, label, offLabel, onToggle, onDefault }: {
   name: string; on: boolean; isDefault: boolean; label: string; offLabel: string; onToggle(): void
-  hold: ReturnType<typeof useHold>; onHold(on: boolean): void
+  onDefault(on: boolean): void
 }) {
   return (
     <OptionChip<'on' | 'off'>
@@ -417,8 +413,7 @@ function FilterChip({ name, on, isDefault, label, offLabel, onToggle, hold, onHo
       value={on ? 'on' : 'off'}
       choices={[{ key: 'on', label }, { key: 'off', label: offLabel }]}
       byDefault={isDefault === on ? 'on' : 'off'}
-      hold={hold}
-      onHold={(k) => onHold(k === 'on')}
+      onDefault={(k) => onDefault(k === 'on')}
       onPick={(k) => { if ((k === 'on') !== on) onToggle() }}
     />
   )
@@ -430,15 +425,15 @@ const OptionsOpen = createContext<{ open: string | null; setOpen(id: string | nu
 /**
  * One of the list options, as BlackBook's Order by: a chip with the option's
  * name ("Order by", "Show", "View"). A tap opens its choices beside it, joined
- * to it as one set, the one in force lit. A tap on a choice applies it and
- * leaves the set open, so the others can be tried in turn; the set closes back
- * to the name on a tap of the name, or on a hold of a choice, which applies it
- * and makes it what the app opens with (James, 2026-12-17: "when clicking a
- * sibling don't automatically close the group ... close it only if they select
- * a default with tap and hold or they tap the parent chip"). A hold on the name
- * makes the choice in force the default. No position dots: the choices say it.
+ * to it as one set, the one in force lit (no tick: native.css). A tap on a
+ * choice applies it and leaves the set open, so the others can be tried in
+ * turn; a double tap on one makes it what the app opens with, and the set
+ * stays open; only a tap on the name closes it (James, 2026-12-17: "remove
+ * the tap and hold closing the group of chips. And to select the default,
+ * double tap the sibling chip instead of tap and hold"). No position dots:
+ * the choices say it.
  */
-function OptionChip<K extends string>({ name, value, choices, byDefault, hold, onHold, onPick }: {
+function OptionChip<K extends string>({ name, value, choices, byDefault, onDefault, onPick }: {
   name: string
   value: K
   choices: { key: K; label: string }[]
@@ -446,15 +441,17 @@ function OptionChip<K extends string>({ name, value, choices, byDefault, hold, o
    *  order does (James, 2026-12-17: "use a dot to signify the defaults
    *  instead of filling in"). The name is no longer lit for a change. */
   byDefault: K
-  hold: ReturnType<typeof useHold>
   /** Make this choice the default (it has already been applied). */
-  onHold(key: K): void
+  onDefault(key: K): void
   onPick(key: K): void
 }) {
   const id = useId()
   const { open, setOpen } = useContext(OptionsOpen)
   const isOpen = open === id
   const current = choices.find((c) => c.key === value)
+  // The last tap on a choice: the same one again within the SDK's double-tap
+  // window makes it the default, as the tab bar's and BlackBook's orders do.
+  const lastTap = useRef<{ key: K; at: number } | null>(null)
   // The SDK's Orbit toggle, as BlackBook's Order by (James, 2026-12-17: "they
   // should have the Unisim light as well"): the name is lit while its choices
   // are out, and the chosen choice is lit the same way, never filled.
@@ -465,14 +462,7 @@ function OptionChip<K extends string>({ name, value, choices, byDefault, hold, o
       aria-expanded={isOpen}
       // Closed, a screen reader hears the choice in force too ("Order by, A–Z").
       aria-label={isOpen || !current ? name : `${name}, ${current.label}`}
-      {...hold.bind(() => {
-        onHold(value)
-        setOpen(null)
-      })}
-      onClick={() => {
-        if (hold.consumed()) return
-        setOpen(isOpen ? null : id)
-      }}
+      onClick={() => setOpen(isOpen ? null : id)}
     >
       {name}
     </ChipToggle>
@@ -488,13 +478,15 @@ function OptionChip<K extends string>({ name, value, choices, byDefault, hold, o
           key={c.key}
           selected={c.key === value}
           className="jx-optchoice"
-          {...hold.bind(() => {
-            if (c.key !== value) onPick(c.key)
-            onHold(c.key)
-            setOpen(null)
-          })}
           onClick={() => {
-            if (hold.consumed()) return
+            const now = performance.now()
+            const prev = lastTap.current
+            if (prev && prev.key === c.key && now - prev.at < DEFAULT_VIEW_DOUBLE_TAP_MS) {
+              lastTap.current = null
+              onDefault(c.key)
+              return
+            }
+            lastTap.current = { key: c.key, at: now }
             if (c.key !== value) onPick(c.key)
           }}
         >
@@ -506,8 +498,9 @@ function OptionChip<K extends string>({ name, value, choices, byDefault, hold, o
   )
 }
 
-/** Whether the hold has been used once — then the hint under the chips goes. */
-const HOLD_KEY = 'jukebox:hold-default-learnt'
+/** Whether a default has been set once — then the hint under the chips goes. A
+ *  new key for the double tap, so those who learnt the old hold see it once. */
+const DEFAULT_LEARNT_KEY = 'jukebox:double-tap-default-learnt'
 /**
  * The first-run hint that the search box and the list options are
  * folded away above the list (James, 2026-10-13: "New users - have a hint to
@@ -537,11 +530,11 @@ export function PullHint({ drawerShown, onOpen, tip = 'pullDown', text }: { draw
   )
 }
 
-function readHoldLearnt(): boolean {
-  try { return localStorage.getItem(HOLD_KEY) === '1' } catch { return false }
+function readDefaultLearnt(): boolean {
+  try { return localStorage.getItem(DEFAULT_LEARNT_KEY) === '1' } catch { return false }
 }
-function learnHold(): void {
-  try { localStorage.setItem(HOLD_KEY, '1') } catch { /* the hint just stays */ }
+function learnDefault(): void {
+  try { localStorage.setItem(DEFAULT_LEARNT_KEY, '1') } catch { /* the hint just stays */ }
 }
 
 /** A row or tile of a list that selects several: shaded once ticked. Nothing until something is. */
@@ -591,7 +584,7 @@ export function AlbumsScreen(props: ListProps) {
       count={t.plural('common.albums', shown.length)}
       onShuffle={shown.length ? () => shuffleAlbums(shown) : undefined}
       filterNote={fullOnly !== defaults.fullAlbumsOnly ? (fullOnly ? t('native.chip_full_albums') : t('native.chip_all_albums')) : null}
-      filter={(hold, setAsDefault) => (
+      filter={(setAsDefault) => (
         <FilterChip
           name={t('native.opt_show')}
           on={fullOnly}
@@ -599,8 +592,7 @@ export function AlbumsScreen(props: ListProps) {
           label={t('native.chip_full_albums')}
           offLabel={t('native.chip_all_albums')}
           onToggle={() => setSetting('fullAlbumsOnly', !fullOnly)}
-          hold={hold}
-          onHold={(on) => setAsDefault(on ? t('native.chip_full_albums') : t('native.chip_all_albums'), { fullAlbumsOnly: on })}
+          onDefault={(on) => setAsDefault(on ? t('native.chip_full_albums') : t('native.chip_all_albums'), { fullAlbumsOnly: on })}
         />
       )}
     >
@@ -713,7 +705,7 @@ export function ArtistsScreen(props: ListProps) {
       count={t.plural('common.artists', names.length)}
       onShuffle={names.length ? () => shuffleArtists(names.flatMap((n) => byArtist.get(n) ?? [])) : undefined}
       filterNote={min3 !== defaults.artistsMin3 ? (min3 ? t('native.chip_min', { n: t.num(ARTIST_MIN) }) : t('native.chip_all_artists')) : null}
-      filter={(hold, setAsDefault) => (
+      filter={(setAsDefault) => (
         <FilterChip
           name={t('native.opt_show')}
           on={min3}
@@ -721,8 +713,7 @@ export function ArtistsScreen(props: ListProps) {
           label={t('native.chip_min', { n: t.num(ARTIST_MIN) })}
           offLabel={t('native.chip_all_artists')}
           onToggle={() => setSetting('artistsMin3', !min3)}
-          hold={hold}
-          onHold={(on) => setAsDefault(on ? t('native.chip_min', { n: t.num(ARTIST_MIN) }) : t('native.chip_all_artists'), { artistsMin3: on })}
+          onDefault={(on) => setAsDefault(on ? t('native.chip_min', { n: t.num(ARTIST_MIN) }) : t('native.chip_all_artists'), { artistsMin3: on })}
         />
       )}
     >
