@@ -388,7 +388,7 @@ function HitsShelf({ tracks, albumOf, onRemove }: { tracks: readonly Track[]; al
         }}
       />
       {/* Under the records, centred (James, 2026-12-06), not by the name. */}
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+      <div className="u-chips mt-3 justify-center">
             <button type="button" onClick={() => playTracks(songs, 0)} className={pill}>
               ▶ {t('common.play')}
             </button>
@@ -540,7 +540,7 @@ function JukeboxShelfRow({
       />
       {songs.length > 0 && (
         // Under the records, centred (James, 2026-12-06), not by the name.
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+        <div className="u-chips mt-3 justify-center">
           <button type="button" onClick={() => playTracks(songs, 0)} className={pill}>
             ▶ {t('common.play')}
           </button>
@@ -570,7 +570,7 @@ function JukeboxShelfRow({
       )}
       {editing && picked && (
         // Move the picked record along the shelf, or take it off.
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+        <div className="u-chips mt-3 justify-center">
           <button type="button" onClick={() => move(shelfId, picked, -1)} className={pill} disabled={songs[0]?.id === picked}>
             {t('shelves.move_left')}
           </button>
