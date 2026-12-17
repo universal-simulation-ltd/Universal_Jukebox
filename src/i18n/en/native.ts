@@ -74,7 +74,10 @@ export default {
   'chip_all_artists': 'All artists', // chip
   'layout_jukebox': 'Jukebox', // chip: the shelf layout. Stays "Jukebox" in every language (GLOSSARY)
   'layout_list': 'List', // chip: a plain list of rows
-  'chip_tap_for': '{now}. Tap for {next}', // screen reader on a chip: {now} and {next} are chip names ("A–Z. Tap for Random")
+  'opt_order': 'Order by', // chip naming the list's order; a tap shows the choices (A–Z, Random, Genre) beside it
+  'opt_show': 'Show', // chip naming which albums or artists are listed; a tap shows the choices (Full albums, All albums)
+  'opt_view': 'View', // chip naming the layout; a tap shows the choices (3 per row, Jukebox, List)
+  'opt_genres': 'Genres', // chip naming which genres are listed; a tap shows the choices (Min. 3, All genres)
   'default_set': 'The app now opens with {value}', // shown for a moment after holding a chip: {value} is the chip's name ("Random", "3 per row", "Full albums")
   'hold_hint': 'Hold an option to make it what the app opens with', // small line under the chips until someone has held one; keep short
   'nothing_matches': 'Nothing in your library matches “{query}”.', // {query} is what was typed

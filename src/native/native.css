@@ -442,6 +442,12 @@ html.dark .jx-thumb-record > span { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 
 .jx-optgroup > .jx-chip { clip-path: polygon(13.5px 0, calc(100% - .5px) 0, calc(100% - 13.5px) 100%, .5px 100%); }
 .jx-optgroup > .jx-chip + .jx-chip { margin-left: -15px; }
 .jx-optgroup > .jx-chip.on { z-index: 1; }
+/* Open, the name is outlined in the accent; the choice in force is filled,
+   as the suite's pick-one (BRANDING: Radio, a filled slanted box). */
+.jx-optname.open { color: var(--jx-acc); z-index: 1; }
+.jx-optname.open::before { border-color: var(--jx-acc); }
+.jx-optgroup > .jx-optchoice.on { color: #fff; z-index: 2; }
+.jx-optgroup > .jx-optchoice.on::before { background: var(--jx-fill); border-color: var(--jx-fill); }
 .jx-drawer .jx-chips::-webkit-scrollbar { display: none; }
 .jx-drawer .jx-chip { flex: none; }
 

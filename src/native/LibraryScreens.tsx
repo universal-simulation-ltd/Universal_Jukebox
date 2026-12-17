@@ -30,7 +30,6 @@ import { currentTrack, usePlayerStore } from '../stores/playerStore'
 import { ARTIST_COLUMN_CYCLE, DEFAULTS, PHONE_ALBUM_COLUMN_CYCLE, useSettingsStore, type LibraryColumns, type ListTab } from '../stores/settingsStore'
 import { ORDER_KINDS, type OrderKind } from '../lib/order'
 import { IconBack, IconClose, IconMore, IconPreview, IconSearch, IconShuffle, IconStop } from './icons'
-import CycleDots from '../components/CycleDots'
 import { PREVIEW_RUN_SEC, PREVIEW_START_SEC } from '../lib/audio'
 import TrackOptions from '../components/TrackOptions'
 import { useWorldFacts } from '../components/WorldFacts'
@@ -345,8 +344,9 @@ function Screen({
         />
         {counts && query.trim() !== '' && <FoundIn tab={tab} counts={counts} genre={genre} />}
         <OptionsOpen.Provider value={optionsOpen}>
-        <div ref={(el) => { chipsHint.ref(el); chipsRow.current = el }} className={`jx-chips jx-options ${chipsHint.className}`} style={chipsHint.style} role="group" aria-label={t('native.options_group')}>
+        <div ref={(el) => { chipsHint.ref(el); chipsRow.current = el }} className={`jx-chips jx-options ${chipsHint.className}`} style={chipsHint.style} data-swipe-x="row" role="group" aria-label={t('native.options_group')}>
           <OptionChip<OrderKind>
+            name={t('native.opt_order')}
             value={order.kind}
             choices={ORDER_KINDS.map((k) => ({ key: k, label: orderLabel(orderFrom(k)) }))}
             changed={order.kind !== defaults.libraryOrder[tab]}
@@ -361,6 +361,7 @@ function Screen({
           />
           {order.kind === 'genre' && !genre && (
             <OptionChip<'min' | 'all'>
+              name={t('native.opt_genres')}
               value={genresMin3 ? 'min' : 'all'}
               choices={[
                 { key: 'min', label: t('native.chip_min', { n: t.num(GENRE_MIN) }) },
@@ -374,6 +375,7 @@ function Screen({
           )}
           {filter?.(hold, setAsDefault)}
           <OptionChip<string>
+            name={t('native.opt_view')}
             value={String(layoutCycle[layoutAt])}
             choices={layoutCycle.map((c) => ({ key: String(c), label: layoutLabel(c) }))}
             changed={layoutChanged}
@@ -398,12 +400,13 @@ function Screen({
   )
 }
 
-function FilterChip({ on, isDefault, label, offLabel, onToggle, hold, onHold }: {
-  on: boolean; isDefault: boolean; label: string; offLabel: string; onToggle(): void
+function FilterChip({ name, on, isDefault, label, offLabel, onToggle, hold, onHold }: {
+  name: string; on: boolean; isDefault: boolean; label: string; offLabel: string; onToggle(): void
   hold: ReturnType<typeof useHold>; onHold(): void
 }) {
   return (
     <OptionChip<'on' | 'off'>
+      name={name}
       value={on ? 'on' : 'off'}
       choices={[{ key: 'on', label }, { key: 'off', label: offLabel }]}
       changed={!isDefault}
@@ -418,18 +421,21 @@ function FilterChip({ on, isDefault, label, offLabel, onToggle, hold, onHold }: 
 const OptionsOpen = createContext<{ open: string | null; setOpen(id: string | null): void }>({ open: null, setOpen: () => {} })
 
 /**
- * One of the list options (order, Full albums, per row): a chip saying what it
- * is now. A tap puts its choices out beside it, joined as one set with the
- * one in force lit; picking one takes it and puts them away again (James,
- * 2026-12-17: "you click the filter and then the choices appear like they are
- * in Blackbook ... and when you choose one it closes"). It used to step to the
- * next choice on every tap. A hold still makes what it says now the default.
- * The dots say how many choices there are and which this is.
+ * One of the list options, as BlackBook's Order by: a chip with the option's
+ * name ("Order by", "Show", "View"). A tap opens its choices beside it, joined
+ * to it as one set, the one in force filled; choosing one, or tapping the name
+ * again, closes it back to the name (James, 2026-12-17: "have a chip for the
+ * name e.g. order by and then when clicked open up the sibling chips which are
+ * the choices ... when either clicking the parent chip or choosing a sibling
+ * chip close it back to its parent chip"). No position dots: the choices say
+ * it. The name is lit while the option differs from what the app opens with,
+ * and a hold on it makes the choice in force the default.
  */
-function OptionChip<K extends string>({ value, choices, changed, hold, onHold, onPick }: {
+function OptionChip<K extends string>({ name, value, choices, changed, hold, onHold, onPick }: {
+  name: string
   value: K
   choices: { key: K; label: string }[]
-  /** Differs from what the app opens with: the chip is lit. */
+  /** Differs from what the app opens with: the name is lit. */
   changed: boolean
   hold: ReturnType<typeof useHold>
   onHold(): void
@@ -437,42 +443,43 @@ function OptionChip<K extends string>({ value, choices, changed, hold, onHold, o
 }) {
   const id = useId()
   const { open, setOpen } = useContext(OptionsOpen)
-  const at = Math.max(0, choices.findIndex((c) => c.key === value))
-  const current = choices[at]
-  if (open === id) {
-    return (
-      <span className="jx-optgroup" role="group" aria-label={current?.label}>
-        {choices.map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            className={`jx-chip${c.key === value ? ' on' : ''}`}
-            aria-pressed={c.key === value}
-            onClick={() => {
-              if (c.key !== value) onPick(c.key)
-              setOpen(null)
-            }}
-          >
-            {c.label}
-          </button>
-        ))}
-      </span>
-    )
-  }
-  return (
+  const isOpen = open === id
+  const current = choices.find((c) => c.key === value)
+  const parent = (
     <button
       type="button"
-      className={`jx-chip${changed ? ' on' : ''}`}
-      aria-expanded={false}
+      className={`jx-chip jx-optname${changed ? ' on' : ''}${isOpen ? ' open' : ''}`}
+      aria-expanded={isOpen}
+      // Closed, a screen reader hears the choice in force too ("Order by, A–Z").
+      aria-label={isOpen || !current ? name : `${name}, ${current.label}`}
       {...hold.bind(onHold)}
       onClick={() => {
         if (hold.consumed()) return
-        setOpen(id)
+        setOpen(isOpen ? null : id)
       }}
     >
-      {current?.label}
-      <CycleDots at={at} of={choices.length} />
+      {name}
     </button>
+  )
+  if (!isOpen) return parent
+  return (
+    <span className="jx-optgroup" role="group" aria-label={name}>
+      {parent}
+      {choices.map((c) => (
+        <button
+          key={c.key}
+          type="button"
+          className={`jx-chip jx-optchoice${c.key === value ? ' on' : ''}`}
+          aria-pressed={c.key === value}
+          onClick={() => {
+            if (c.key !== value) onPick(c.key)
+            setOpen(null)
+          }}
+        >
+          {c.label}
+        </button>
+      ))}
+    </span>
   )
 }
 
@@ -563,6 +570,7 @@ export function AlbumsScreen(props: ListProps) {
       filterNote={fullOnly !== defaults.fullAlbumsOnly ? (fullOnly ? t('native.chip_full_albums') : t('native.chip_all_albums')) : null}
       filter={(hold, setAsDefault) => (
         <FilterChip
+          name={t('native.opt_show')}
           on={fullOnly}
           isDefault={fullOnly === defaults.fullAlbumsOnly}
           label={t('native.chip_full_albums')}
@@ -684,6 +692,7 @@ export function ArtistsScreen(props: ListProps) {
       filterNote={min3 !== defaults.artistsMin3 ? (min3 ? t('native.chip_min', { n: t.num(ARTIST_MIN) }) : t('native.chip_all_artists')) : null}
       filter={(hold, setAsDefault) => (
         <FilterChip
+          name={t('native.opt_show')}
           on={min3}
           isDefault={min3 === defaults.artistsMin3}
           label={t('native.chip_min', { n: t.num(ARTIST_MIN) })}
