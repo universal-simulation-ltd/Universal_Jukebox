@@ -35,6 +35,7 @@ import {
   loadDeck,
   mixSupported,
   nextOnDeck,
+  readyExampleDecks,
   recordingSec,
   releaseDeck,
   setDeckPlaying,
@@ -68,6 +69,13 @@ export function MixScreen() {
   const t = useT()
   const [picking, setPicking] = useState<Picking | null>(null)
   const fader = useMixStore((s) => s.fader)
+  const tracks = useLibraryStore((s) => s.tracks)
+
+  // The example library opens with a record on each deck and one waiting
+  // behind it, so the tab shows what it is for (`readyExampleDecks`).
+  useEffect(() => {
+    if (mixSupported()) readyExampleDecks(tracks)
+  }, [tracks])
 
   // The main player and the decks are never heard over each other by
   // accident: the player starting stops the decks (a deck starting pauses the

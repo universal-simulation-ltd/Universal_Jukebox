@@ -762,6 +762,51 @@ export function examplePlays(tracks: readonly Track[], now = Date.now()): Record
 }
 
 /**
+ * Songs already loved in the example library (James, 2026-12-17: "the example
+ * library show off features ... some shelves already completed"). With them
+ * the Loved shelf is on Shelves from the start and the ♥ is lit in Now Playing,
+ * which otherwise only somebody who found the reveal menu would ever see. Four
+ * artists, none of them in Most played's top three, so it doesn't repeat it.
+ */
+const EXAMPLE_LOVED: readonly string[] = ['Speak Into the Horn', 'The Blue Hour', 'Locked Groove', 'Mother']
+
+/** The example library's loved songs, as track ids in that order; empty when they aren't in `tracks`. */
+export function exampleLovedIds(tracks: readonly Track[]): string[] {
+  return idsByTitle(tracks, EXAMPLE_LOVED)
+}
+
+/**
+ * Records already on the Mix tab's decks the first time it opens on the
+ * example library, two a deck (James, 2026-12-17: "a pre-ready mix tracks on
+ * the mixing deck"). An empty pair of platters says nothing about what the tab
+ * does; a record on each, with its BPM showing, is one tap from a mix.
+ *
+ * ⚠️ THE TWO ON TOP ARE CHOSEN FOR SYNC: 104 and 112 BPM, inside Sync's ±8%
+ * from either deck (checked with the real `syncPlan` in
+ * `exampleShowcase.test.ts`). The one waiting behind each shows ⏭ and the
+ * three-a-deck stack.
+ */
+const EXAMPLE_DECKS: readonly [readonly string[], readonly string[]] = [
+  ['Counterweight', 'Anti-skate'],
+  ['Locked Groove', 'Crackle'],
+]
+
+/** The example library's records for decks A and B, or null when they aren't all in `tracks`. */
+export function exampleDecks(tracks: readonly Track[]): [Track[], Track[]] | null {
+  const byId = new Map(tracks.map((t) => [t.id, t]))
+  const deck = (titles: readonly string[]) => idsByTitle(tracks, titles).map((id) => byId.get(id) as Track)
+  const a = deck(EXAMPLE_DECKS[0])
+  const b = deck(EXAMPLE_DECKS[1])
+  return a.length === EXAMPLE_DECKS[0].length && b.length === EXAMPLE_DECKS[1].length ? [a, b] : null
+}
+
+/** The example tracks with these titles, in this order; any not found are left out. */
+function idsByTitle(tracks: readonly Track[], titles: readonly string[]): string[] {
+  const byTitle = new Map(tracks.filter(isExampleTrack).map((t) => [t.title ?? '', t.id]))
+  return titles.flatMap((title) => byTitle.get(title) ?? [])
+}
+
+/**
  * The tempo an example track was made at, for the Mix tab's BPM and Sync;
  * undefined for any other track. The detector (`lib/bpm.ts`) hears no steady
  * beat in these synthesised songs (confidence ~0.02, 2026-12-04), which left

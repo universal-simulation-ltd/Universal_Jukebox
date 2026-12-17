@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NativeEntry } from '../lib/nativeFile'
+import { examplePlays } from '../lib/exampleLibrary'
+import { usePlayCounts } from '../lib/playCounts'
 import { readSession, saveSession } from '../lib/session'
 import type { Album, Root, SourceFile, Track } from '../lib/types'
 import { useLibraryStore } from './libraryStore'
@@ -65,6 +67,7 @@ const demoAlbum: Album = { id: 'demo-album', title: 'Made Up', artist: 'The Demo
 vi.mock('../lib/exampleLibrary', async (original) => ({
   ...(await original<typeof import('../lib/exampleLibrary')>()),
   buildExampleLibrary: async () => ({ tracks: [demoTrack], albums: [demoAlbum] }),
+  examplePlays: vi.fn((await original<typeof import('../lib/exampleLibrary')>()).examplePlays),
 }))
 
 /** Somebody's own library: one folder, one song, its file live. */
@@ -189,14 +192,33 @@ describe('what a trial must not touch', () => {
     await store().tryExample()
     // The demo's shelves are its own: none of your songs are in it, and the
     // rule for a shelf like that is "delete it" — which it used to, for good.
-    expect(useShelvesStore.getState().shelves).toEqual([])
+    // Since 2026-12-17 it opens with a shelf of its own songs, as a first
+    // launch of the example does; only the demo's songs, and never saved.
+    const demoShelves = useShelvesStore.getState().shelves
+    expect(demoShelves.length).toBeGreaterThan(0)
+    expect(demoShelves.flatMap((s) => s.trackIds)).toEqual(['demo-1'])
     useShelvesStore.getState().add('new', ['demo-1'])
-    expect(useShelvesStore.getState().shelves).toHaveLength(1)
+    expect(useShelvesStore.getState().shelves).toHaveLength(demoShelves.length + 1)
     expect(JSON.parse(saved.get('jukebox:shelves')!)).toEqual(mine)
 
     store().leaveExample()
     expect(useShelvesStore.getState().shelves).toBe(mine)
     expect(JSON.parse(saved.get('jukebox:shelves')!)).toEqual(mine)
+  })
+
+  it('shows the demo\'s made-up plays on screen only, and your own counts again after', async () => {
+    ownLibrary()
+    const mine = { 'folder-1': { n: 3, last: 1 } }
+    saved.set('jukebox:plays', JSON.stringify(mine))
+    usePlayCounts.setState({ counts: mine })
+    vi.mocked(examplePlays).mockReturnValueOnce({ 'demo-1': { n: 9, last: 2 } })
+
+    await store().tryExample()
+    expect(usePlayCounts.getState().counts).toEqual({ ...mine, 'demo-1': { n: 9, last: 2 } })
+    expect(JSON.parse(saved.get('jukebox:plays')!)).toEqual(mine)
+
+    store().leaveExample()
+    expect(usePlayCounts.getState().counts).toEqual(mine)
   })
 
   it('does not write "Resume listening" while trying, and does again after', async () => {

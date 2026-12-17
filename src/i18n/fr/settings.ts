@@ -56,7 +56,7 @@ const settings: Draft['settings'] = {
   'trying_example_hint': 'Votre propre musique est mise de côté telle quelle.',
   'back_to_my_music': 'Retour à ma musique',
   'try_example': 'Essayer la bibliothèque d’exemple',
-  'try_example_hint': 'Neuf disques imaginaires à explorer. Votre propre bibliothèque est mise de côté, intacte, jusqu’à votre retour.',
+  'try_example_hint': 'Dix disques imaginaires à explorer. Votre propre bibliothèque est mise de côté, intacte, jusqu’à votre retour.',
   'try_it': 'Essayer',
 
   // Backup (section)

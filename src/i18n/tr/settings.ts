@@ -54,7 +54,7 @@ const settings: Draft['settings'] = {
   'trying_example_hint': 'Kendi müziğiniz olduğu gibi kenara ayrıldı.',
   'back_to_my_music': 'Müziğime dön',
   'try_example': 'Örnek kitaplığı dene',
-  'try_example_hint': 'Keşfedilecek dokuz uydurma plak. Kendi kitaplığınız siz dönene kadar dokunulmadan kenarda bekler.',
+  'try_example_hint': 'Keşfedilecek on uydurma plak. Kendi kitaplığınız siz dönene kadar dokunulmadan kenarda bekler.',
   'try_it': 'Dene',
 
   'backup_title': 'Yedekleme',

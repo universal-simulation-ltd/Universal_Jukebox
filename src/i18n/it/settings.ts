@@ -55,7 +55,7 @@ const settings: Draft['settings'] = {
   'trying_example_hint': 'La tua musica è messa da parte esattamente com’era.',
   'back_to_my_music': 'Torna alla mia musica',
   'try_example': 'Prova la libreria di esempio',
-  'try_example_hint': 'Nove dischi inventati da esplorare. La tua libreria è messa da parte, intatta, finché non torni.',
+  'try_example_hint': 'Dieci dischi inventati da esplorare. La tua libreria è messa da parte, intatta, finché non torni.',
   'try_it': 'Provala',
 
   'backup_title': 'Backup',

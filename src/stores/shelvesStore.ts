@@ -3,7 +3,7 @@ import { useLibraryStore, wholeLibrary } from './libraryStore'
 import { haptic } from '../lib/haptics'
 import { addToShelf, moveOnShelf, parseShelves, renameShelf, retireStarter, starterPicks, toggleOnShelf, type JukeboxShelf } from '../lib/shelves'
 import { mostPlayed, usePlayCounts } from '../lib/playCounts'
-import { isExampleTrack } from '../lib/exampleLibrary'
+import { exampleLovedIds, isExampleTrack } from '../lib/exampleLibrary'
 import { useSettingsStore } from './settingsStore'
 import { getT } from '../i18n/runtime.ts'
 import type { Album, Track } from '../lib/types'
@@ -139,13 +139,15 @@ export const useShelvesStore = create<ShelvesState>((set, get) => ({
 // shelves — so to this rule every shelf you had "can never fill again", and
 // the first thing trying the example did was delete them all, for good. The
 // trial gets shelves of its own instead: empty, kept in memory, gone when it
-// ends; yours are set aside and put back untouched.
+// ends; yours are set aside and put back untouched. Since 2026-12-17 they
+// are not empty: the same two a first launch of the example has (a few to
+// start with, and Loved), so the trial shows what shelves are for.
 let realShelves: JukeboxShelf[] | null = null
 useLibraryStore.subscribe((now, before) => {
   if (now.trying !== before.trying) {
     if (now.trying) {
       realShelves = useShelvesStore.getState().shelves
-      useShelvesStore.setState({ shelves: [] })
+      useShelvesStore.setState({ shelves: trialShelves(now.tracks, now.albums) })
     } else {
       // Set aside by the transition above — or, for a store first opened
       // mid-trial, never taken out of storage in the first place.
@@ -175,7 +177,50 @@ useLibraryStore.subscribe((now, before) => {
   // After the sweep, so shelves that just went don't count as yours.
   seedStarterShelf(now.tracks, now.albums)
   retireStarterShelf(now.tracks)
+  // ⚠️ AFTER the starter shelf, never before: `seedStarterShelf` takes any
+  // shelf already there as "you have shelves" and stops for good.
+  seedExampleLoved(now.tracks)
 })
+
+/** The shelves a trial of the example library opens with, in memory only. */
+function trialShelves(tracks: readonly Track[], albums: readonly Album[]): JukeboxShelf[] {
+  const t = getT()
+  const out: JukeboxShelf[] = []
+  const picks = starterPicks(tracks, albums)
+  if (picks.length > 0) out.push({ id: newId(), trackIds: picks, name: t('shelves.starter_name') })
+  const loved = exampleLovedIds(tracks)
+  if (loved.length > 0) out.push({ id: LOVED_SHELF, trackIds: loved, name: t('shelves.loved_name') })
+  return out
+}
+
+// ⚠️ THE EXAMPLE LIBRARY ARRIVES WITH SONGS ALREADY LOVED (James, 2026-12-17:
+// "some shelves already completed"), as it arrives with plays counted, so the
+// Loved shelf and the lit ♥ are there to see. Once per load of the example:
+// remembered, so un-loving them all doesn't bring them back at the next
+// launch, and forgotten once the example has gone, so loading it again does.
+// Your own music never gets any: the ids are the example's songs, and the
+// shelf goes in the sweep above with the example.
+const EXAMPLE_LOVED_KEY = 'jukebox:example-loved'
+function seedExampleLoved(tracks: readonly Track[]): void {
+  const hasExample = tracks.some(isExampleTrack)
+  try {
+    if (!hasExample) {
+      localStorage.removeItem(EXAMPLE_LOVED_KEY)
+      return
+    }
+    if (localStorage.getItem(EXAMPLE_LOVED_KEY)) return
+  } catch {
+    return
+  }
+  const { shelves } = useShelvesStore.getState()
+  const ids = exampleLovedIds(tracks)
+  if (ids.length > 0 && !shelves.some((s) => s.id === LOVED_SHELF)) {
+    const next = [...shelves, { id: LOVED_SHELF, trackIds: ids, name: getT()('shelves.loved_name') }]
+    useShelvesStore.setState({ shelves: next })
+    persist(next)
+  }
+  try { localStorage.setItem(EXAMPLE_LOVED_KEY, '1') } catch { /* ignore */ }
+}
 
 // ⚠️ ONE SHELF ALREADY FILLED (James, 2026-10-11: "I would like one shelf to
 // already have a few tracks on it to show the purpose of the shelves", then

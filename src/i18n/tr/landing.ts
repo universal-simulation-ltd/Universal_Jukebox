@@ -67,7 +67,7 @@ const landing: Draft['landing'] = {
   'try_example': 'Örnek kitaplığı dene',
   'cutting_records': 'Plaklar basılıyor…',
   'example_title': 'Sadece denemek istiyorum',
-  'example_sub': 'Bu cihazda üretilen dokuz uydurma plak — hiçbir şey indirilmez',
+  'example_sub': 'Bu cihazda üretilen on uydurma plak: hiçbir şey indirilmez',
 
   'scan_progress_one': '{added} / {count} parça',
   'scan_progress_other': '{added} / {count} parça',

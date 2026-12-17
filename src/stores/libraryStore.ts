@@ -3,7 +3,7 @@ import { useHiddenStore, visibleLibrary, withFilteredOut, type HiddenSet } from 
 import { releaseAllCovers, releaseCover } from '../lib/art'
 import * as db from '../lib/library'
 import { EXAMPLE_LABEL, EXAMPLE_ROOT_ID, buildExampleLibrary, exampleFile, examplePlays, isExampleTrack } from '../lib/exampleLibrary'
-import { forgetPlays, seedPlays } from '../lib/playCounts'
+import { forgetPlays, seedPlays, showSavedPlays, showTrialPlays } from '../lib/playCounts'
 import {
   MUSIC_LIBRARY_LABEL,
   MUSIC_LIBRARY_ROOT_ID,
@@ -626,6 +626,9 @@ const rawStore = create<LibraryState>((set, get) => ({
     // it was and stop (see the end of `playerStore`). Held before it, that last
     // save would be the one thing refused.
     holdSession(true)
+    // The demo's made-up listening, on screen only (2026-12-17), so a trial
+    // shows Most played the way a first launch of the example does.
+    showTrialPlays(examplePlays(tracks))
   },
 
   leaveExample() {
@@ -639,6 +642,7 @@ const rawStore = create<LibraryState>((set, get) => ({
     // After the `set`, which is what stopped the example's queue: nothing it
     // does as it winds down may reach "Resume listening".
     holdSession(false)
+    showSavedPlays()
   },
 
   async addFiles(files, label, intoRootId) {

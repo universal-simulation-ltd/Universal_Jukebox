@@ -72,7 +72,7 @@ const landing: Draft['landing'] = {
   'try_example': 'Essayer la bibliothèque d’exemple',
   'cutting_records': 'Gravure des disques…',
   'example_title': 'Je veux juste essayer',
-  'example_sub': 'Neuf disques imaginaires, créés sur cet appareil — rien n’est téléchargé',
+  'example_sub': 'Dix disques imaginaires, créés sur cet appareil : rien n’est téléchargé',
 
   // Scanning (ScanBanner)
   'scan_progress_one': '{added} / {count} pistes',

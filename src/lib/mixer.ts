@@ -30,7 +30,7 @@ import { noteEvent } from './bgLog'
 import { crossfadeGains, clampSpeed } from './mixMath'
 import { excerptMono } from './bpm'
 import { cachedBpm, detectBpm, rememberBpm } from './bpmDetect'
-import { exampleBpm } from './exampleLibrary'
+import { exampleBpm, exampleDecks } from './exampleLibrary'
 import { effectiveBpm, syncPlan } from './mixSync'
 import { quickTimeMp3Frames } from './quickTimeMp3'
 import { MAX_RECORD_SEC, MIN_RECORD_SEC, recordedSec, saveRecording } from './mixRecorder'
@@ -296,6 +296,26 @@ export function addToDeck(id: DeckId, track: Track): boolean {
   if (1 + deck.waiting.length >= MAX_DECK_RECORDS) return false
   patch(id, { waiting: [...deck.waiting, track] })
   return true
+}
+
+/**
+ * The example library's records on the decks, the first time the Mix tab opens
+ * on it with both decks empty (`exampleDecks`; James, 2026-12-17). Once a run of
+ * the app: decks emptied by hand stay empty. Records only, cued and stopped: no
+ * sound until somebody presses play.
+ */
+let exampleDecksOffered = false
+export function readyExampleDecks(tracks: readonly Track[]): void {
+  if (exampleDecksOffered) return
+  const { decks } = useMixStore.getState()
+  if (decks[0].track || decks[1].track) {
+    exampleDecksOffered = true
+    return
+  }
+  const pair = exampleDecks(tracks)
+  if (!pair) return
+  exampleDecksOffered = true
+  pair.forEach((records, id) => records.forEach((track) => addToDeck(id as DeckId, track)))
 }
 
 /** Take one of the waiting records off the deck (`index` into `waiting`). */

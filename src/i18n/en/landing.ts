@@ -82,7 +82,7 @@ export default {
   'try_example': 'Try the example library', // button
   'cutting_records': 'Cutting the records…', // while the example library is being made
   'example_title': 'I just want to try it', // the last answer: loads the example library at once
-  'example_sub': 'Nine made-up records, made on this device — nothing is downloaded',
+  'example_sub': 'Ten made-up records, made on this device: nothing is downloaded',
 
   // Scanning (ScanBanner)
   'scan_progress_one': '{added} / {count} tracks', // while a folder is read: tracks taken / files looked at so far. English keeps "tracks" for one too

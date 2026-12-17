@@ -120,7 +120,7 @@ const native: Draft['native'] = {
   'about_detail': 'O que reproduz, o que não consegue reproduzir, e porquê',
 
   'welcome_title': 'A sua música, no gira-discos',
-  'welcome_body': 'O Jukebox reproduz a música que já está no seu telemóvel: um disco a girar e a letra à volta dele. Nada é carregado e não há conta.',
+  'welcome_body': 'O Jukebox reproduz a música que já está no seu telemóvel: um disco a girar e a letra à volta dele. Nada é carregado e não é preciso conta.',
   'copying': 'A copiar {done} de {total}: {name}',
   'where_is_music': 'Onde está a sua música?',
   'way_music_library': 'A minha biblioteca do Apple Music',

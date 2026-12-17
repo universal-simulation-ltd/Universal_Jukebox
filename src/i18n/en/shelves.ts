@@ -16,9 +16,9 @@ export default {
   'genre_shelf_one': '{genre} — {count} on the shelf', // screen-reader name of a genre's shelf: "Blues — 12 on the shelf"
   'genre_shelf_other': '{genre} — {count} on the shelf',
   // The caption under the record in the middle of the shelf
-  'album_caption': '{detail} — tap the record to open it', // {detail} is "artist · year"
-  'artist_caption_one': '{count} album — tap the record to open it',
-  'artist_caption_other': '{count} albums — tap the record to open it',
+  'album_caption': '{detail}: tap the record to open it', // {detail} is "artist · year"
+  'artist_caption_one': '{count} album: tap the record to open it',
+  'artist_caption_other': '{count} albums: tap the record to open it',
   'track_caption_hint': '{artist} — tap to play, hold for options', // shown until the person has held a record once
   // A record's button name for screen readers: {name} is the album, artist or song
   'item_open': 'Open {name}',
@@ -77,7 +77,7 @@ export default {
   'an_empty_shelf': 'An empty shelf', // caption under the + tile of an empty shelf
   'tap_plus_to_add': 'Tap + to put a song on it',
   'record_caption_editing': '{artist} — tap a record to move it or take it off',
-  'record_caption_hint': '{artist} — tap the record to play the shelf from here', // shown until the person has played from a shelf once
+  'record_caption_hint': '{artist}: tap the record to play the shelf from here', // shown until the person has played from a shelf once
   'move_left': '‹ Move left', // keep the arrow on the side it points to
   'move_right': 'Move right ›',
   'take_off': 'Take off', // removes the record from the shelf

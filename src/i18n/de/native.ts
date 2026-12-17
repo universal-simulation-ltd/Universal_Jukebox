@@ -120,7 +120,7 @@ const native: Draft['native'] = {
   'about_detail': 'Was die App abspielt, was nicht und warum',
 
   'welcome_title': 'Deine Musik auf dem Plattenspieler',
-  'welcome_body': 'Jukebox spielt die Musik ab, die schon auf deinem Handy ist: eine Platte, die sich dreht, und der Songtext, der um sie kreist. Nichts wird hochgeladen, und ein Konto gibt es nicht.',
+  'welcome_body': 'Jukebox spielt die Musik ab, die schon auf deinem Handy ist: eine Platte, die sich dreht, und der Songtext, der um sie kreist. Nichts wird hochgeladen, und ein Konto brauchst du nicht.',
   'copying': 'Kopiere {done} von {total}: {name}',
   'where_is_music': 'Wo ist deine Musik?',
   'way_music_library': 'Meine Apple Music-Mediathek',

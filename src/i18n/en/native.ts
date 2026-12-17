@@ -132,7 +132,7 @@ export default {
 
   // First screen, before there is a library (WelcomeScreen)
   'welcome_title': 'Your music, on the turntable',
-  'welcome_body': 'Jukebox plays the music already on your phone: a record turning, the words going round it. Nothing is uploaded and there is no account.',
+  'welcome_body': 'Jukebox plays the music already on your phone: a record turning, the words going round it. Nothing is uploaded and you don’t need an account.',
   'copying': 'Copying {done} of {total}: {name}', // while picked songs are copied in; {name} is the file
   'where_is_music': 'Where is your music?', // small label over the list of places
   'way_music_library': 'My Apple Music library', // the songs synced to the phone, in Apple's Music app (not Apple Music streaming downloads — the second line says so)

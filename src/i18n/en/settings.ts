@@ -67,7 +67,7 @@ export default {
   'trying_example_hint': 'Your own music is set aside exactly as it was.',
   'back_to_my_music': 'Back to my music', // button, leaves the example library
   'try_example': 'Try the example library',
-  'try_example_hint': 'Nine made-up records to explore. Your own library is set aside, untouched, until you come back.',
+  'try_example_hint': 'Ten made-up records to explore. Your own library is set aside, untouched, until you come back.',
   'try_it': 'Try it', // button
 
   // Removed from Jukebox (Your library; lib/hidden.ts)

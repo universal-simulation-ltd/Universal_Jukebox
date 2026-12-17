@@ -54,7 +54,7 @@ const settings: Draft['settings'] = {
   'trying_example_hint': 'Deine eigene Musik bleibt genau so beiseitegelegt, wie sie war.',
   'back_to_my_music': 'Zurück zu meiner Musik',
   'try_example': 'Beispiel-Mediathek ausprobieren',
-  'try_example_hint': 'Neun erfundene Platten zum Entdecken. Deine eigene Mediathek wird unberührt beiseitegelegt, bis du zurückkommst.',
+  'try_example_hint': 'Zehn erfundene Platten zum Entdecken. Deine eigene Mediathek wird unberührt beiseitegelegt, bis du zurückkommst.',
   'try_it': 'Ausprobieren',
 
   'backup_title': 'Sicherung',

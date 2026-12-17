@@ -70,6 +70,21 @@ export function seedPlays(seeds: Record<string, PlayCount>): void {
   if (fresh.length > 0) save({ ...counts, ...Object.fromEntries(fresh) })
 }
 
+/**
+ * The example library's made-up listening shown during a TRIAL of it
+ * (`libraryStore.tryExample`), in memory only, so Most played is on the
+ * shelves there as it is on a first launch. Nothing is saved: the counts on
+ * disk are still the real library's, and `showSavedPlays` puts them back.
+ */
+export function showTrialPlays(seeds: Record<string, PlayCount>): void {
+  usePlayCounts.setState({ counts: { ...read(), ...seeds } })
+}
+
+/** The trial over: the counts as saved, the made-up ones gone. */
+export function showSavedPlays(): void {
+  usePlayCounts.setState({ counts: read() })
+}
+
 /** These songs' counts gone — the example library's, when it steps aside. */
 export function forgetPlays(ids: Iterable<string>): void {
   const counts = usePlayCounts.getState().counts
