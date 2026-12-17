@@ -1291,6 +1291,9 @@ function NotifyToggle() {
 function SavedPlays() {
   const t = useT()
   const count = usePlayCounts((p) => Object.keys(p.counts).length)
+  // Not during a trial of the example: its made-up plays are on screen then
+  // (`showTrialPlays`), and Reset would wipe your saved counts, not those.
+  const trying = useLibraryStore((l) => l.trying)
   const [step, setStep] = useState<'idle' | 'ask' | 'done'>('idle')
   const link =
     'text-[12.5px] text-slate-600 underline-offset-2 hover:text-orange-700 hover:underline dark:text-slate-400 dark:hover:text-orange-400'
@@ -1301,7 +1304,7 @@ function SavedPlays() {
       </p>
     )
   }
-  if (count === 0) return null
+  if (count === 0 || trying) return null
   return (
     <div className="px-5 py-4">
       {step === 'ask' ? (

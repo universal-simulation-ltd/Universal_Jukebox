@@ -578,6 +578,10 @@ html.dark .jx .jb-sleeve-disc { background-color: #232c40; box-shadow: 0 0 0 1px
   transition: transform 240ms cubic-bezier(.3, .7, .2, 1.15), opacity 240ms ease-out;
 }
 .jx-mini.away-drag { z-index: 2; }
+/* iPad and wider: a pill, not a bar (James, 2026-12-17: "keep the now playing
+   pill a reasonable width so it doesn't stretch the whole screen"). Centred
+   over the tabs; the bar's ground behind it still runs edge to edge. */
+@media (min-width: 700px) { .jx-mini { max-width: 520px; margin-inline: auto; } }
 @media (prefers-reduced-motion: reduce) { .jx-mini { transition: none; } }
 .jx-mini-open { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; height: 100%; border: 0; background: none; padding: 0; text-align: left; }
 /* Pill B: a round sleeve with its record peeking out to the right.

@@ -67,7 +67,7 @@ const landing: Draft['landing'] = {
   'try_example': 'Beispiel-Mediathek ausprobieren',
   'cutting_records': 'Die Platten werden gepresst …',
   'example_title': 'Ich will es nur ausprobieren',
-  'example_sub': 'Zehn erfundene Platten, auf diesem Gerät erzeugt – nichts wird heruntergeladen',
+  'example_sub': 'Zehn erfundene Platten, auf diesem Gerät erzeugt: nichts wird heruntergeladen',
 
   'scan_progress_one': '{added} / {count} Titel',
   'scan_progress_other': '{added} / {count} Titel',

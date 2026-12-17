@@ -249,22 +249,16 @@ const CAPTURES = {
   },
   // 02: the Mix tab — two records turning, each deck's BPM, B synced to A and
   // the crossfader a little towards B (James, 2026-12-04: "do it now", after
-  // the review notes led with Mix and no screenshot showed it). Records are
-  // chosen through the deck's own picker and its search, by the example
-  // library's titles (the same in every language).
+  // the review notes led with Mix and no screenshot showed it). Since
+  // 2026-12-17 the example library opens Mix with its records already on the
+  // decks (`readyExampleDecks`: Counterweight on A, Locked Groove on B, one
+  // waiting behind each), so the shot uses those rather than choosing any.
   mix: {
     settings: settings(),
     async run(page) {
       await page.locator('.jx-tab').nth(TAB.mix).click()
       await page.locator('.jx-mix').waitFor()
-      for (const song of ['Crackle', 'Wax and Wane']) {
-        await page.locator('.jx-mix-disc.empty').first().click()
-        await page.locator('.jx-mix-search').fill(song)
-        await page.waitForTimeout(400)
-        await page.locator('.jx-mix-songs .jx-row').first().click()
-        await page.waitForTimeout(600)
-      }
-      // Both tempos worked out, then both decks playing.
+      // Both tempos known, then both decks playing.
       await page.waitForFunction(() => document.querySelectorAll('.jx-mix-bpm b[aria-label]').length === 2, null, { timeout: 60000 })
       for (const button of await page.locator('.jx-mix-play').all()) await button.click()
       await page.locator('.jx-mix-tempo button').nth(1).click()

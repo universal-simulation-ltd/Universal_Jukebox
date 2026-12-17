@@ -30,7 +30,7 @@ import { noteEvent } from './bgLog'
 import { crossfadeGains, clampSpeed } from './mixMath'
 import { excerptMono } from './bpm'
 import { cachedBpm, detectBpm, rememberBpm } from './bpmDetect'
-import { exampleBpm, exampleDecks } from './exampleLibrary'
+import { exampleBpm, exampleDecks, isExampleTrack } from './exampleLibrary'
 import { effectiveBpm, syncPlan } from './mixSync'
 import { quickTimeMp3Frames } from './quickTimeMp3'
 import { MAX_RECORD_SEC, MIN_RECORD_SEC, recordedSec, saveRecording } from './mixRecorder'
@@ -317,6 +317,25 @@ export function readyExampleDecks(tracks: readonly Track[]): void {
   exampleDecksOffered = true
   pair.forEach((records, id) => records.forEach((track) => addToDeck(id as DeckId, track)))
 }
+
+// ⚠️ THE EXAMPLE'S RECORDS GO WITH THE EXAMPLE. Its songs are made from their
+// paths, so one left on a deck after "Back to my music" or "Use your own
+// music" would still play, and Record would put it into your real library.
+// Once the library holds no example song, none stays on a deck or waits behind
+// one; and the next time the example comes back, its records are offered again.
+useLibraryStore.subscribe((now, before) => {
+  if (now.tracks === before.tracks || now.status !== 'ready' || now.tracks.some(isExampleTrack)) return
+  exampleDecksOffered = false
+  for (const id of [0, 1] as const) {
+    const deck = useMixStore.getState().decks[id]
+    const waiting = deck.waiting.filter((t) => !isExampleTrack(t))
+    if (waiting.length !== deck.waiting.length) patch(id, { waiting })
+    if (deck.track && isExampleTrack(deck.track)) {
+      if (deck.playing) setDeckPlaying(id, false)
+      clearDeck(id)
+    }
+  }
+})
 
 /** Take one of the waiting records off the deck (`index` into `waiting`). */
 export function unqueueFromDeck(id: DeckId, index: number): void {
