@@ -39,6 +39,7 @@ export function Welcome() {
       colors={['#7a160e', '#b42318']}
       onLanguage={pick}
       enabled={welcomeEnabled()}
+      signOff
     />
   )
 }
