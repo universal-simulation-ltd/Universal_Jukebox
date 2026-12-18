@@ -27,6 +27,10 @@ export interface BookHit {
   /** The whole reading's length and the year it was put up: what tells two readings of a book apart in a list. */
   durationSec?: number
   year?: number
+  /** "(version 2)": a second reading of the same book, by other volunteers. */
+  version?: number
+  /** A full-cast recording, each part read by its own voice ("(dramatic reading)"). */
+  fullCast?: boolean
 }
 
 export interface Chapter {
@@ -145,11 +149,19 @@ function words(term: string): string {
 export const PAGE_SIZE = 40
 
 /** Most downloaded first, in a genre, a language and matching words, as asked. */
-export function searchUrl(o: { term?: string; genre?: Genre; language?: BookLanguage; page?: number }): string {
+/**
+ * Full-cast recordings (James, 2026-12-18: "a filter for full cast
+ * recordings"): LibriVox calls them dramatic readings, in the title, the
+ * subjects or the description, and some say "full cast". About 350 books.
+ */
+const FULL_CAST = '(title:"dramatic reading" OR subject:"dramatic reading" OR description:"dramatic reading" OR description:"full cast")'
+
+export function searchUrl(o: { term?: string; genre?: Genre; language?: BookLanguage; fullCast?: boolean; page?: number }): string {
   const parts = [`collection:${COLLECTION}`, 'mediatype:audio']
   const term = words(o.term ?? '')
   if (term) parts.push(`(${term})`)
   if (o.genre) parts.push(`subject:(${SUBJECT[o.genre]})`)
+  if (o.fullCast) parts.push(FULL_CAST)
   const codes = o.language && o.language !== 'all' ? CODES.get(o.language) : undefined
   if (codes) parts.push(`language:(${codes.join(' OR ')})`)
   const q = new URLSearchParams()
@@ -169,8 +181,26 @@ function str(v: unknown): string | undefined {
 }
 
 /** "The Adventures of Sherlock Holmes, by Arthur Conan Doyle" reads as its title. */
+/** "(version 2)", "(dramatic reading)", "(Version 2 Dramatic Reading)" at a title's end. */
+const TITLE_TAIL = /\s*\(\s*(?:version\s*(\d+))?\s*(dramatic\s+reading)?\s*\)\s*$/i
+
+/** The title without those, with the version and whether it is a dramatic reading. Two can follow each other: "(version 7) (dramatic reading)". */
+function titleTail(title: string): { rest: string; version: number | null; dramatic: boolean } {
+  let rest = title
+  let version: number | null = null
+  let dramatic = false
+  for (let i = 0; i < 2; i++) {
+    const m = TITLE_TAIL.exec(rest)
+    if (!m || !(m[1] || m[2])) break
+    if (m[1]) version = Number(m[1])
+    if (m[2]) dramatic = true
+    rest = rest.slice(0, m.index)
+  }
+  return { rest: rest.trim(), version, dramatic }
+}
+
 function cleanTitle(title: string, author?: string): string {
-  let t = title.replace(/\s*\(\s*version\s*\d+\s*\)\s*$/i, '').trim()
+  let t = titleTail(title).rest
   if (author) {
     const by = `, by ${author}`
     if (t.toLowerCase().endsWith(by.toLowerCase())) t = t.slice(0, -by.length).trim()
@@ -180,8 +210,12 @@ function cleanTitle(title: string, author?: string): string {
 
 /** The "(version 2)" a second reading of a book carries, if any. */
 export function versionOf(title: string): number | null {
-  const m = /\(\s*version\s*(\d+)\s*\)\s*$/i.exec(title)
-  return m ? Number(m[1]) : null
+  return titleTail(title).version
+}
+
+/** Whether the title says it is a dramatic reading, a full cast. */
+export function isFullCastTitle(title: string): boolean {
+  return titleTail(title).dramatic
 }
 
 export function parseSearch(json: unknown): BookHit[] {
@@ -198,6 +232,9 @@ export function parseSearch(json: unknown): BookHit[] {
     if (/collection/i.test(title) && !/_librivox$/i.test(id)) continue
     const author = str(d.creator)
     const hit: BookHit = { id, title: cleanTitle(title, author), author, language: str(d.language) }
+    const version = versionOf(title)
+    if (version) hit.version = version
+    if (isFullCastTitle(title)) hit.fullCast = true
     const durationSec = parseLength(d.runtime)
     if (durationSec) hit.durationSec = durationSec
     const year = Number.parseInt(str(d.publicdate) ?? '', 10)
@@ -271,7 +308,9 @@ export function parseBook(json: unknown, chapterWord: (n: number) => string = (n
   }))
   const title = str(m.title) ?? id
   const about = str(m.description)
-  return { id, title: cleanTitle(title, author), author, language: str(m.language), about: about ? plainText(about) : undefined, chapters }
+  const book: Book = { id, title: cleanTitle(title, author), author, language: str(m.language), about: about ? plainText(about) : undefined, chapters }
+  if (isFullCastTitle(title)) book.fullCast = true
+  return book
 }
 
 /** A chapter as Up Next and the player keep it: the book is its "show". */

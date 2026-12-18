@@ -57,11 +57,15 @@ describe('audiobooks: the Archive catalogue (2026-12-18)', () => {
           { identifier: 'LibrivoxM4bCollectionAudiobooksMain', title: 'Librivox M4b Collection Audiobooks Main' },
           { identifier: 'alice_librivox', title: "Alice's Adventures in Wonderland, by Lewis Carroll", creator: ['Lewis Carroll'] },
           { identifier: 'pride_v2_librivox', title: 'Pride and Prejudice (version 2)', creator: 'Jane Austen' },
+          { identifier: 'pride_v6_librivox', title: 'Pride and Prejudice (version 6 dramatic reading)', creator: 'Jane Austen' },
+          { identifier: 'alice_dr_librivox', title: "Alice's Adventures in Wonderland (dramatic reading)" },
+          { identifier: 'anne_v7_librivox', title: 'Anne of Green Gables (version 7) (dramatic reading)' },
           { title: 'no id' },
         ],
       },
     })
-    expect(hits.map((h) => h.title)).toEqual(['The Adventures of Sherlock Holmes', "Alice's Adventures in Wonderland", 'Pride and Prejudice'])
+    expect(hits.map((h) => h.title)).toEqual(['The Adventures of Sherlock Holmes', "Alice's Adventures in Wonderland", 'Pride and Prejudice', 'Pride and Prejudice', "Alice's Adventures in Wonderland", 'Anne of Green Gables'])
+    expect(hits.map((h) => [h.version ?? null, !!h.fullCast])).toEqual([[null, false], [null, false], [2, false], [6, true], [null, true], [7, true]])
     expect(hits[1].author).toBe('Lewis Carroll')
     expect(hits[0]).toMatchObject({ durationSec: 10 * 3600 + 17 * 60 + 59, year: 2007 })
     expect(hits[1].year).toBeUndefined()
@@ -79,6 +83,7 @@ describe('audiobooks: the Archive catalogue (2026-12-18)', () => {
     // Any LibriVox language, under every code the Archive files it by (2026-12-18).
     expect(new URL(searchUrl({ language: 'nl' })).searchParams.get('q')).toBe('collection:librivoxaudio AND mediatype:audio AND language:(nld OR dut)')
     expect(new URL(searchUrl({ language: 'xx' })).searchParams.get('q')).toBe('collection:librivoxaudio AND mediatype:audio')
+    expect(new URL(searchUrl({ fullCast: true })).searchParams.get('q')).toContain('AND (title:"dramatic reading" OR')
   })
 
   it('picks the catalogue language from the app language, English where there are too few books', () => {

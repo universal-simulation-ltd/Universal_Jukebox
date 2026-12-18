@@ -13,7 +13,7 @@ import { clock, totalTime } from '../lib/format'
 import { haptic } from '../lib/haptics'
 import { markTipSeen } from '../lib/tips'
 import { fractionPlayed, isPlayed } from '../lib/podcasts/library'
-import { BOOK_LANGUAGES, GENRES, bookLanguageFor, coverUrl, versionOf, type Book, type BookHit, type BookLanguage, type Genre } from '../lib/audiobooks/archive'
+import { BOOK_LANGUAGES, GENRES, bookLanguageFor, coverUrl, type Book, type BookHit, type BookLanguage, type Genre } from '../lib/audiobooks/archive'
 import { chapterProgress, useAudiobookStore, useLibraryBooks, type ShelfBook } from '../stores/audiobookStore'
 import { isLocalBookId, type LocalBook } from '../lib/audiobooks/local'
 import { coverUrl as albumCoverUrl } from '../lib/art'
@@ -82,8 +82,20 @@ function HitCover({ id }: { id: string }) {
 // ── Languages (James, 2026-12-18: "When choosing all languages show a few
 // and then a ... with a search function for your language") ─────────────────
 
-/** How many more languages show as chips once All languages is chosen. */
-const EXTRA_CHIPS = 4
+const ADDED_KEY = 'jukebox:audiobook-languages'
+
+/** The languages added as chips from the search, kept on this phone. */
+function loadAddedLanguages(): BookLanguage[] {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(ADDED_KEY) ?? '[]')
+    return Array.isArray(raw) ? raw.filter((k): k is string => typeof k === 'string' && BOOK_LANGUAGES.some((l) => l.key === k)) : []
+  } catch {
+    return []
+  }
+}
+function saveAddedLanguages(keys: BookLanguage[]): void {
+  try { localStorage.setItem(ADDED_KEY, JSON.stringify(keys)) } catch { /* private mode: for this visit only */ }
+}
 
 function capitalised(name: string, locale: string): string {
   return name ? name.charAt(0).toLocaleUpperCase(locale) + name.slice(1) : name
@@ -108,7 +120,14 @@ function useLanguageNames(): { shown(key: string): string; own(key: string): str
 }
 
 /** Every language, searched by its name in the app's language, its own, or English. */
-function LanguageSheet({ selected, onPick, onClose }: { selected: BookLanguage; onPick(key: BookLanguage): void; onClose(): void }) {
+function LanguageSheet({ selected, added, onPick, onRemove, onClose }: {
+  selected: BookLanguage
+  /** The chips added from here, each with a way to take it away. */
+  added: BookLanguage[]
+  onPick(key: BookLanguage): void
+  onRemove(key: BookLanguage): void
+  onClose(): void
+}) {
   const t = useT()
   const names = useLanguageNames()
   const english = useMemo(() => {
@@ -124,16 +143,31 @@ function LanguageSheet({ selected, onPick, onClose }: { selected: BookLanguage; 
     <BottomSheet label={t('audiobooks.languages_title')} title={t('audiobooks.languages_title')} onClose={onClose}>
       <SearchBox query={query} setQuery={setQuery} label={t('audiobooks.language_search')} />
       <ul className="jx-list jx-book-langs">
-        {shown.map((l) => (
-          <li key={l.key}>
-            <button type="button" className={`jx-row${selected === l.key ? ' on' : ''}`} aria-pressed={selected === l.key} onClick={() => onPick(l.key)}>
-              <span>
-                <b>{l.name}</b>
-                <small>{[l.own && l.own !== l.name ? l.own : '', t.plural('audiobooks.books', l.books)].filter(Boolean).join(' · ')}</small>
-              </span>
+        {!q && (
+          <li>
+            <button type="button" className={`jx-row${selected === 'all' ? ' on' : ''}`} aria-pressed={selected === 'all'} onClick={() => onPick('all')}>
+              <span><b>{t('audiobooks.lang_all')}</b></span>
             </button>
           </li>
-        ))}
+        )}
+        {shown.map((l) => {
+          const chip = added.includes(l.key)
+          return (
+            <li key={l.key} className="jx-book-lang">
+              <button type="button" className={`jx-row${selected === l.key ? ' on' : ''}`} aria-pressed={selected === l.key} onClick={() => onPick(l.key)}>
+                <span>
+                  <b>{l.name}</b>
+                  <small>{[l.own && l.own !== l.name ? l.own : '', t.plural('audiobooks.books', l.books), chip ? t('audiobooks.chip_added') : ''].filter(Boolean).join(' · ')}</small>
+                </span>
+              </button>
+              {added.includes(l.key) && (
+                <button type="button" className="jx-book-lang-x" aria-label={t('audiobooks.remove_chip', { language: l.name })} onClick={() => onRemove(l.key)}>
+                  ✕
+                </button>
+              )}
+            </li>
+          )
+        })}
         {shown.length === 0 && <li><p className="jx-empty">{t('audiobooks.no_language', { query: query.trim() })}</p></li>}
       </ul>
     </BottomSheet>
@@ -177,14 +211,14 @@ function HitRows({ hits }: { hits: BookHit[] }) {
   return (
     <ul className="jx-list">
       {hits.map((h) => {
-        const v = versionOf(h.title)
+        const v = h.version
         return (
           <li key={h.id}>
             <button type="button" className="jx-row" onClick={() => navigate({ view: 'audiobooks', book: h.id })}>
               <HitCover id={h.id} />
               <span>
                 <b>{h.title}</b>
-                <small>{[h.author, h.durationSec ? totalTime([h]) : '', h.year ? String(h.year) : '', v ? t('audiobooks.version', { n: t.num(v) }) : ''].filter(Boolean).join(' · ')}</small>
+                <small>{[h.author, h.durationSec ? totalTime([h]) : '', h.year ? String(h.year) : '', v ? t('audiobooks.version', { n: t.num(v) }) : '', h.fullCast ? t('audiobooks.full_cast') : ''].filter(Boolean).join(' · ')}</small>
               </span>
               <span className="jx-chev" aria-hidden>›</span>
             </button>
@@ -196,7 +230,7 @@ function HitRows({ hits }: { hits: BookHit[] }) {
 }
 
 /** Books from the Archive: most downloaded first, by the words typed or a genre. */
-function useBookSearch(term: string, genre: Genre | null, language: BookLanguage) {
+function useBookSearch(term: string, genre: Genre | null, language: BookLanguage, fullCast: boolean) {
   const search = useAudiobookStore((s) => s.search)
   const [hits, setHits] = useState<BookHit[]>([])
   const [page, setPage] = useState(1)
@@ -210,7 +244,7 @@ function useBookSearch(term: string, genre: Genre | null, language: BookLanguage
     setBusy(true)
     setFailed(false)
     try {
-      const found = await search({ term, genre: genre ?? undefined, language, page: p })
+      const found = await search({ term, genre: genre ?? undefined, language, fullCast, page: p })
       if (n !== asked.current) return
       setHits((was) => {
         const all = p === 1 ? found : [...was, ...found.filter((f) => !was.some((w) => w.id === f.id))]
@@ -230,7 +264,7 @@ function useBookSearch(term: string, genre: Genre | null, language: BookLanguage
     const timer = setTimeout(() => void run(1), term ? 450 : 0)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run reads the current term, genre and language
-  }, [term, genre, language])
+  }, [term, genre, language, fullCast])
 
   return { hits, busy, failed, more: more && !busy, loadMore: () => void run(page + 1) }
 }
@@ -266,16 +300,28 @@ function AudiobooksHome() {
     },
   })
 
-  const found = useBookSearch(q, q ? null : genre, language)
-  // Your language, English and All; once All (or another language) is chosen,
-  // the next most-read languages too, then … for every language, searched.
+  const [fullCast, setFullCast] = useState(false)
+  const found = useBookSearch(q, q ? null : genre, language, !q && fullCast)
+  // Your language and English, then the languages you added from the search,
+  // then All languages, which opens that search (James, 2026-12-18). Picking
+  // a language there adds its chip; the search takes one away again.
   const names = useLanguageNames()
   const [pickingLanguage, setPickingLanguage] = useState(false)
-  const base: BookLanguage[] = ownLanguage === 'en' ? ['en', 'all'] : [ownLanguage, 'en', 'all']
-  const expanded = language === 'all' || !base.includes(language)
-  const extras = expanded ? BOOK_LANGUAGES.map((l) => l.key).filter((k) => !base.includes(k)).slice(0, EXTRA_CHIPS) : []
-  if (expanded && !base.includes(language) && !extras.includes(language)) extras.unshift(language)
-  const languages = [...base, ...extras]
+  const base: BookLanguage[] = ownLanguage === 'en' ? ['en'] : [ownLanguage, 'en']
+  const [added, setAdded] = useState<BookLanguage[]>(() => loadAddedLanguages().filter((k) => !base.includes(k)))
+  const keepAdded = (next: BookLanguage[]) => { setAdded(next); saveAddedLanguages(next) }
+  const pickLanguage = (key: BookLanguage) => {
+    if (key !== 'all' && !base.includes(key) && !added.includes(key)) keepAdded([...added, key])
+    setLanguage(key)
+    setPickingLanguage(false)
+    haptic('tap')
+  }
+  const dropLanguage = (key: BookLanguage) => {
+    keepAdded(added.filter((k) => k !== key))
+    if (language === key) setLanguage(ownLanguage)
+    haptic('tap')
+  }
+  const languages = [...base, ...added]
   const ownBooks = useLibraryBooks()
   const drop = (book: ShelfBook) => undo.deleted({ shelf: remove([book.id]), text: t('audiobooks.removed', { title: book.title }) })
 
@@ -319,29 +365,33 @@ function AudiobooksHome() {
 
       {!q && shelf.length === 0 && <p className="jx-card">{t('audiobooks.empty')}</p>}
 
-      <p className="jx-label">{q ? t('audiobooks.results') : genre ? t(`audiobooks.genre_${genre}`) : t('audiobooks.popular')}</p>
+      <p className="jx-label">{q ? t('audiobooks.results') : [genre ? t(`audiobooks.genre_${genre}`) : fullCast ? '' : t('audiobooks.popular'), fullCast ? t('audiobooks.full_cast') : ''].filter(Boolean).join(' · ')}</p>
       {/* The language, then the genres: tap a lit genre to go back to the most popular. */}
       <ChipGroup className="jx-book-chips" role="group" aria-label={t('audiobooks.language')}>
         {languages.map((l) => (
           <ChipToggle key={l} selected={language === l} onClick={() => { setLanguage(l); haptic('tap') }}>
-            {l === 'all' ? t('audiobooks.lang_all') : names.shown(l)}
+            {names.shown(l)}
           </ChipToggle>
         ))}
-        {expanded && (
-          <ChipToggle selected={false} aria-label={t('audiobooks.more_languages')} onClick={() => { setPickingLanguage(true); haptic('tap') }}>
-            …
-          </ChipToggle>
-        )}
+        <ChipToggle selected={language === 'all'} onClick={() => { setPickingLanguage(true); haptic('tap') }}>
+          {t('audiobooks.lang_all')}
+        </ChipToggle>
       </ChipGroup>
       {pickingLanguage && (
         <LanguageSheet
           selected={language}
-          onPick={(key) => { setLanguage(key); setPickingLanguage(false); haptic('tap') }}
+          added={added}
+          onPick={pickLanguage}
+          onRemove={dropLanguage}
           onClose={() => setPickingLanguage(false)}
         />
       )}
       {!q && (
         <ChipGroup className="jx-book-chips" role="group" aria-label={t('audiobooks.genres')}>
+          {/* Full cast goes with any genre (James, 2026-12-18). */}
+          <ChipToggle selected={fullCast} onClick={() => { setFullCast(!fullCast); haptic('tap') }}>
+            {t('audiobooks.full_cast')}
+          </ChipToggle>
           {GENRES.map((g) => (
             <ChipToggle key={g} selected={genre === g} onClick={() => { setGenre(genre === g ? null : g); haptic('tap') }}>
               {t(`audiobooks.genre_${g}`)}
@@ -376,6 +426,7 @@ function BookScreen({ id }: { id: string }) {
   const fromArchive = useAudiobookStore((s) => s.shelf.find((b) => b.id === id) ?? s.looked[id])
   const book: Book | undefined = local ? ownBooks.find((b) => b.id === id) : fromArchive
   const onShelf = useAudiobookStore((s) => s.shelf.some((b) => b.id === id))
+  const removeFromShelf = useAudiobookStore((s) => s.remove)
   const loading = useAudiobookStore((s) => !!s.loading[id])
   const problem = useAudiobookStore((s) => s.problems[id])
   const add = useAudiobookStore((s) => s.add)
@@ -425,7 +476,7 @@ function BookScreen({ id }: { id: string }) {
         </>
       )}
 
-      <div className="jx-actions">
+      <div className="jx-actions jx-book-actions">
         {playingHere ? (
           <button type="button" className="jx-btn primary" onClick={toggle}>
             <IconPause /> {t('audiobooks.pause')}
@@ -435,9 +486,10 @@ function BookScreen({ id }: { id: string }) {
             <IconPlay /> {!next ? t('audiobooks.listen_again') : started ? t('audiobooks.continue') : t('audiobooks.start')}
           </button>
         )}
-        {!onShelf && !local && (
-          <button type="button" className="jx-btn" onClick={() => { add(book); haptic('tap') }}>
-            {t('audiobooks.add')}
+        {/* Add to shelf, then Remove from shelf (James, 2026-12-18). */}
+        {!local && (
+          <button type="button" className="jx-btn" aria-pressed={onShelf} onClick={() => { if (onShelf) removeFromShelf([book.id]); else add(book); haptic('tap') }}>
+            {t(onShelf ? 'audiobooks.unshelve' : 'audiobooks.add')}
           </button>
         )}
       </div>

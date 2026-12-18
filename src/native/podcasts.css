@@ -249,3 +249,28 @@ button.jx-pod-suggest-follow:disabled { opacity: 1; }
 .jx-book-played svg { width: 13px; height: 13px; }
 .jx-book-bar { display: block; height: 3px; margin-top: 5px; border-radius: 2px; background: rgba(100, 116, 139, 0.2); overflow: hidden; }
 .jx-book-bar > span { display: block; height: 100%; background: var(--jx-acc); }
+
+/* The language list: a ✕ beside a language added as a chip, to take it away. */
+.jx-book-lang {
+  display: flex;
+  align-items: center;
+}
+.jx-book-lang > .jx-row {
+  flex: 1;
+  min-width: 0;
+}
+.jx-book-lang-x {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--muted, #6b6b6b);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+/* Play and the shelf button share the row; neither wraps ("Remove from shelf"). */
+.jx-book-actions .jx-btn {
+  white-space: nowrap;
+}

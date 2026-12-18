@@ -56,7 +56,7 @@ interface AudiobookState {
   book(id: string): Book | undefined
   /** Read a book's chapters (once a session unless `force`). */
   load(id: string, force?: boolean): Promise<Book | null>
-  search(o: { term?: string; genre?: Genre; language?: BookLanguage; page?: number }): Promise<BookHit[]>
+  search(o: { term?: string; genre?: Genre; language?: BookLanguage; fullCast?: boolean; page?: number }): Promise<BookHit[]>
   add(book: Book): void
   /** Take books off the shelf; the shelf as it was, for Undo. */
   remove(ids: string[]): ShelfBook[]

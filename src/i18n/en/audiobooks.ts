@@ -15,7 +15,6 @@ export default {
   'lang_grc': 'Ancient Greek', // a language the phone may have no name for
   'lang_cu': 'Church Slavonic', // a language the phone may have no name for
   'lang_enm': 'Middle English', // a language the phone may have no name for
-  'more_languages': 'More languages', // the … chip after the language chips (screen readers)
   'languages_title': 'Choose a language', // title of the sheet listing every language
   'language_search': 'Search languages', // search box in that sheet
   'no_language': 'No books in a language called “{query}”.', // the language search matched nothing
@@ -54,6 +53,10 @@ export default {
   'continue': 'Continue', // button: carry on where you got to (the chapter is shown above it)
   'start': 'Play', // button: play the first chapter
   'add': 'Add to shelf', // button: put the book on your shelf without playing it
+  'unshelve': 'Remove from shelf', // button on a book on your shelf: take it off
+  'full_cast': 'Full cast', // filter chip and tag: recordings with a voice for each part (LibriVox dramatic readings)
+  'chip_added': 'Chip added', // in the language list: this language has a chip in the row
+  'remove_chip': 'Remove the {language} chip', // the ✕ beside such a language (screen readers)
   'chapters_heading': 'Chapters', // section label above the chapter list
   'played': 'Played', // under a chapter that was listened to
   'left': '{time} left', // under a chapter part-listened, {time} like 12:05
