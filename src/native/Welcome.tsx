@@ -1,10 +1,11 @@
-// The one-time welcome on the phone app's first ever launch (James,
+// The one-time welcome on the phone app (James,
 // 2026-12-18: "the same welcome card" as Workplace Assess's): the SDK's
 // <WelcomeCard>, in Jukebox's words and record-label red. It comes first; the
 // tab chooser (TabChooser.tsx) waits until it closes.
 //
-// Fresh installs only: `fresh` is `firstRun`'s HAD_JUKEBOX_BEFORE, read before
-// any store writes its keys. Someone updating never sees it. Phone app only:
+// Everyone sees it once, people updating included (SDK 0.312.0, James
+// 2026-12-18: a reminder of what the app is, and a chance to pick a
+// language). The tab chooser still only follows it on a fresh install. Phone app only:
 // never the website or the Windows/Mac app (both run `isNativeShell()` false);
 // in `npm run dev`, `?app` shows it too. Not in the store captures, which run
 // the built bundle in a browser. Reset to defaults in Tune brings it back once
@@ -16,7 +17,6 @@
 
 import { WelcomeCard, useGlobalPreferences, useUniversal, type Language } from '@unisim/sdk'
 import { useT } from '../i18n'
-import { HAD_JUKEBOX_BEFORE } from './firstRun'
 import { welcomeEnabled } from './welcomeGate'
 
 export function Welcome() {
@@ -39,7 +39,6 @@ export function Welcome() {
       colors={['#7a160e', '#b42318']}
       onLanguage={pick}
       enabled={welcomeEnabled()}
-      fresh={!HAD_JUKEBOX_BEFORE}
     />
   )
 }

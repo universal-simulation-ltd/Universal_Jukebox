@@ -35,9 +35,9 @@ function markAsked() {
 
 export function TabChooser({ tabs }: { tabs: readonly { view: string; label: MessageKey; Icon: () => JSX.Element }[] }) {
   const t = useT()
-  // A fresh install, or a welcome still waiting from a launch that was closed
-  // before it was put away: the chooser follows the welcome either way.
-  const [open, setOpen] = useState(() => (!HAD_JUKEBOX_BEFORE || welcomeStillToCome()) && !alreadyAsked())
+  // Fresh installs only (the welcome shows to everyone since SDK 0.312.0, but
+  // people updating keep the tabs they have).
+  const [open, setOpen] = useState(() => !HAD_JUKEBOX_BEFORE && !alreadyAsked())
   const [picked, setPicked] = useState<HomeTab[]>([])
   const [waiting, setWaiting] = useState(() => open && welcomeStillToCome())
   useEffect(() => {
