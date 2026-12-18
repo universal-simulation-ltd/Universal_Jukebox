@@ -1839,26 +1839,30 @@ function LanguageRow({ split }: { split: boolean }) {
 }
 
 function Choice<T extends string>({
-  label, value, options, onChange,
-}: { label: string; value: T; options: Option<T>[]; onChange(value: T): void }) {
+  label, value, options, onChange, stacked = false,
+}: { label: string; value: T; options: Option<T>[]; onChange(value: T): void; stacked?: boolean }) {
   // ⚠️ Not built from `label`, which is translated: two labels could fold to
   // the same name in another language and join their radios into one group.
   const name = useId()
+  // Side by side, wrapping onto the next line when they run out of room (James,
+  // 2026-12-18: "allow multiple on one line if they fit"), unless asked for
+  // one a line or an option carries a picture or a hint.
+  const inline = !stacked && options.every((o) => !o.picture && !o.hint)
   return (
     <Row>
       <fieldset>
         <legend className="text-[14px] font-medium text-slate-900 dark:text-slate-100">{label}</legend>
-        <div className="mt-2.5 space-y-2">
+        <div className={inline ? 'mt-1.5 flex flex-wrap gap-x-5' : 'mt-2.5 space-y-2'}>
           {options.map((option) => (
             <label
               key={option.value}
-              className={`flex min-h-[44px] cursor-pointer gap-3 ${option.picture ? 'items-center' : 'items-start'}`}
+              className={`flex min-h-[44px] cursor-pointer gap-3 ${option.picture || inline ? 'items-center' : 'items-start'}`}
             >
               <Radio
                 name={name}
                 checked={value === option.value}
                 onChange={() => onChange(option.value)}
-                className={option.picture ? '' : 'mt-px'}
+                className={option.picture || inline ? '' : 'mt-px'}
               />
               {option.picture && (
                 // A fixed box, so five machines of five different shapes line
