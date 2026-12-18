@@ -245,7 +245,10 @@ export function parseBook(json: unknown, chapterWord: (n: number) => string = (n
 
 /** A chapter as Up Next and the player keep it: the book is its "show". */
 export function chapterRef(book: Pick<Book, 'id' | 'title'>, ch: Chapter): EpisodeRef {
-  const ref: EpisodeRef = { id: ch.id, feedUrl: bookFeedUrl(book.id), showTitle: book.title, title: ch.title, url: ch.url, artwork: coverUrl(book.id) }
+  const ref: EpisodeRef = { id: ch.id, feedUrl: bookFeedUrl(book.id), showTitle: book.title, title: ch.title, url: ch.url }
+  // ⚠️ A book from the person's own files (`local:`, `audiobooks/local.ts`)
+  // is never asked of the Archive, its cover included.
+  if (!book.id.startsWith('local:')) ref.artwork = coverUrl(book.id)
   if (ch.durationSec) ref.durationSec = ch.durationSec
   return ref
 }

@@ -188,6 +188,17 @@ let continuation: Continuation | null = null
 export function setContinuation(fn: Continuation | null): void {
   continuation = fn
 }
+/**
+ * Where an episode's sound is, when its ref keeps no address: an audiobook
+ * from the person's own files (`audiobookStore`), whose file is found as it
+ * plays, never stored. Null for every other episode.
+ */
+export type UrlResolver = (ref: EpisodeRef, wantsFileUri: boolean) => Promise<string | null> | null
+let resolveUrl: UrlResolver | null = null
+export function setUrlResolver(fn: UrlResolver | null): void {
+  resolveUrl = fn
+}
+
 /** A book's chapters sent to the engine ahead at most: it asks again after each. */
 const BOOK_AHEAD = 20
 
@@ -300,6 +311,8 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
   const trackFor = async (ref: EpisodeRef, startAt: number): Promise<PodcastTrack> => {
     const b = ensureBackend()
     let url = ref.url
+    const own = resolveUrl?.(ref, b.wantsFileUri)
+    if (own) url = (await own) ?? url
     const d = get().downloads[ref.id]
     if (d) {
       const uri = await fileUri(d.path)

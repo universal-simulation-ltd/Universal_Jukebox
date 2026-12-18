@@ -56,6 +56,9 @@ const audiobooks: Draft['audiobooks'] = {
   'played': 'Dinlendi',
   'left': '{time} kaldı',
   'offline_saved': 'Bu telefondaki kopya gösteriliyor: kataloğa ulaşılamıyor.',
+  'in_library': 'Kitaplığında',
+  'from_library': 'Kendi müzik dosyalarından, Sesli kitap türünden ya da .m4b dosyası olmalarından tanındı. Onlarla ilgili hiçbir şey bu telefondan çıkmaz.',
+  'missing_local': 'Bu kitap artık kitaplığında değil.',
   'whats_new_title': 'Sesli kitaplar',
   'whats_new_body': 'Ücretsiz sesli kitaplar için yeni bir sekme: LibriVox gönüllülerinin okuduğu binlerce klasik. Ara ya da türe göre göz at, kitapları rafında tut ve kaldığın yerden bölüm bölüm devam et.',
 }

@@ -43,8 +43,11 @@
 //
 // Privacy: feed addresses, show and episode titles, episode addresses and
 // where you are in them. No downloads, no device, nothing about the music.
+// ⚠️ Nor an audiobook from the person's own files (`lb:` chapters,
+// `audiobooks/local.ts`, 2026-12-18): its names stay on the phone.
 
 import { showId } from './rss'
+import { isLocalChapterId } from '../audiobooks/local'
 import type { EpisodeRef, FollowedShow, PodcastLibrary, Progress } from './library'
 
 export const SYNC_VERSION = 1
@@ -215,6 +218,7 @@ function placeOf(t: PlaceTuple): Progress {
 /** The most recently changed places, as many as fit (at most `PLACES_MAX`). */
 export function encodePlaces(progress: Record<string, Progress>, at: number): PlacesRow {
   const recent = Object.entries(progress)
+    .filter(([id]) => !isLocalChapterId(id))
     .sort(([, a], [, b]) => b.at - a.at)
     .slice(0, PLACES_MAX)
   const row: PlacesRow = { v: SYNC_VERSION, at, p: {} }
@@ -298,8 +302,9 @@ export function upNextKey(lib: PodcastLibrary): string {
 
 /** The episode on and Up Next, as many as fit (at most `UP_NEXT_MAX` queued). */
 export function encodeUpNext(lib: PodcastLibrary, at: number): UpNextRow {
-  const row: UpNextRow = { v: SYNC_VERSION, at, current: lib.current ? refTuple(lib.current) : null, queue: [] }
-  for (const q of lib.queue.slice(0, UP_NEXT_MAX)) {
+  const current = lib.current && !isLocalChapterId(lib.current.id) ? lib.current : null
+  const row: UpNextRow = { v: SYNC_VERSION, at, current: current ? refTuple(current) : null, queue: [] }
+  for (const q of lib.queue.filter((x) => !isLocalChapterId(x.id)).slice(0, UP_NEXT_MAX)) {
     row.queue.push(refTuple(q))
     if (bytes(row) > ROW_BUDGET) {
       row.queue.pop()

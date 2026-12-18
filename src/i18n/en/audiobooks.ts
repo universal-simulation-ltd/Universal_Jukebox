@@ -55,6 +55,9 @@ export default {
   'played': 'Played', // under a chapter that was listened to
   'left': '{time} left', // under a chapter part-listened, {time} like 12:05
   'offline_saved': 'Showing the copy on this phone: the catalogue can’t be reached.', // the book showed from the phone’s copy as the catalogue could not be reached
+  'in_library': 'In your library', // section label: audiobooks found among your own music files
+  'from_library': 'From your own music files, found by their Audiobook genre or as .m4b files. Nothing about them leaves this phone.', // small print at the bottom of such a book’s page
+  'missing_local': 'This book is no longer in your library.', // such a book was removed from the library
   'whats_new_title': 'Audiobooks', // the new features sheet: the tab’s name
   'whats_new_body': 'A new tab of free audiobooks: thousands of classics read by LibriVox volunteers. Search or browse by genre, keep books on your shelf and carry on chapter by chapter where you left off.', // the new features sheet: what it does
 }

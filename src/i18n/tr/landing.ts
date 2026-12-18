@@ -109,7 +109,7 @@ const landing: Draft['landing'] = {
   'skipped_line': '{label} ({count}) — {why}',
   'refused_wma': 'Windows Media ses dosyası — hiçbir tarayıcı bunu çözemez. Universal Converter onu MP3’e dönüştürebilir.',
   'refused_m4p': 'Bu parça DRM ile korunuyor ve hiçbir tarayıcı onu çalamaz.',
-  'refused_m4b': 'Bir sesli kitap kapsayıcısı — hiçbir tarayıcı bunu çözemez.',
+  'refused_m4b': 'Bir sesli kitap dosyası (.m4b): bunları yalnızca iPhone uygulaması, Sesli kitaplar sekmesinde çalar.',
   'refused_ape': 'Monkey’s Audio — hiçbir tarayıcı bunu çözemez. Universal Converter onu FLAC’a dönüştürebilir.',
   'refused_wv': 'WavPack — hiçbir tarayıcı bunu çözemez.',
   'refused_midi': 'MIDI bir kayıt değil, bir nota dosyasıdır — dosyada çalınacak ses yoktur.',

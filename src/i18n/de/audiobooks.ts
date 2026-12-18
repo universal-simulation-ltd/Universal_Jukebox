@@ -56,6 +56,9 @@ const audiobooks: Draft['audiobooks'] = {
   'played': 'Gehört',
   'left': 'Noch {time}',
   'offline_saved': 'Die Kopie auf diesem Handy: Der Katalog ist nicht erreichbar.',
+  'in_library': 'In deiner Mediathek',
+  'from_library': 'Aus deinen eigenen Musikdateien, erkannt am Genre Hörbuch oder als .m4b-Dateien. Nichts davon verlässt dieses Handy.',
+  'missing_local': 'Dieses Buch ist nicht mehr in deiner Mediathek.',
   'whats_new_title': 'Hörbücher',
   'whats_new_body': 'Ein neuer Tab mit kostenlosen Hörbüchern: Tausende Klassiker, gelesen von LibriVox-Freiwilligen. Suche oder stöbere nach Genre, stell Bücher in dein Regal und hör Kapitel für Kapitel dort weiter, wo du aufgehört hast.',
 }

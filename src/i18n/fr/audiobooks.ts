@@ -56,6 +56,9 @@ const audiobooks: Draft['audiobooks'] = {
   'played': 'Écouté',
   'left': 'Encore {time}',
   'offline_saved': 'Copie enregistrée sur ce téléphone : le catalogue est inaccessible.',
+  'in_library': 'Dans votre bibliothèque',
+  'from_library': 'Tirés de vos propres fichiers musicaux, repérés par leur genre Livre audio ou en fichiers .m4b. Rien à leur sujet ne quitte ce téléphone.',
+  'missing_local': 'Ce livre n’est plus dans votre bibliothèque.',
   'whats_new_title': 'Livres audio',
   'whats_new_body': 'Un nouvel onglet de livres audio gratuits : des milliers de classiques lus par les bénévoles de LibriVox. Cherchez ou parcourez par genre, gardez des livres sur votre étagère et reprenez chapitre par chapitre là où vous vous étiez arrêté.',
 }

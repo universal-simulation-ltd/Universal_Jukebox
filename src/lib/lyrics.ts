@@ -15,7 +15,7 @@
 // network unplugged, and the app's promise ("nothing is uploaded") is only
 // qualified in the one file that has to qualify it.
 
-import { extensionOf, readSlice, HEAD_BYTES, TAIL_BYTES } from './scan'
+import { extensionOf, isMp4Ext, readSlice, HEAD_BYTES, TAIL_BYTES } from './scan'
 import { readLyrics } from './tags'
 import type { SourceFile } from './types'
 
@@ -204,7 +204,7 @@ export async function lyricsFromFile(file: SourceFile): Promise<LyricSheet | nul
   if (found) return parseLyrics(found, 'file')
 
   const ext = extensionOf(file.name)
-  const isMp4 = ext === 'm4a' || ext === 'mp4' || ext === 'aac'
+  const isMp4 = isMp4Ext(ext)
   if (isMp4 && file.size > HEAD_BYTES) {
     const tail = await readSlice(file, file.size - TAIL_BYTES, file.size)
     const fromTail = readLyrics(tail)

@@ -295,3 +295,16 @@ describe('the sync, two devices against one account', () => {
     expect(parseFollows(account.rows.get(ROWS.follows))!.shows).toHaveLength(3)
   })
 })
+
+describe('audiobooks from your own files stay on the phone (2026-12-18)', () => {
+  it('sends neither their places nor one playing', () => {
+    const mine: EpisodeRef = { id: 'lb:track-1', feedUrl: 'audiobook:local:album', showTitle: 'My book', title: 'Chapter 1', url: '' }
+    const public1: EpisodeRef = { id: 'ab:book/ch1.mp3', feedUrl: 'audiobook:book', showTitle: 'A classic', title: 'Chapter 1', url: 'https://archive.org/x.mp3' }
+    let lib = savePosition(emptyLibrary(), mine.id, 30, 600, T0)
+    lib = savePosition(lib, public1.id, 40, 600, T0)
+    lib = setCurrent(lib, mine, T0)
+    expect(Object.keys(encodePlaces(lib.progress, T0).p)).toEqual([public1.id])
+    expect(encodeUpNext(lib, T0).current).toBeNull()
+    expect(encodeUpNext(setCurrent(lib, public1, T0), T0).current?.[0]).toBe(public1.id)
+  })
+})

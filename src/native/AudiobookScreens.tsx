@@ -14,13 +14,16 @@ import { haptic } from '../lib/haptics'
 import { markTipSeen } from '../lib/tips'
 import { fractionPlayed, isPlayed } from '../lib/podcasts/library'
 import { GENRES, bookLanguageFor, coverUrl, versionOf, type Book, type BookHit, type BookLanguage, type Genre } from '../lib/audiobooks/archive'
-import { chapterProgress, useAudiobookStore, type ShelfBook } from '../stores/audiobookStore'
+import { chapterProgress, useAudiobookStore, useLibraryBooks, type ShelfBook } from '../stores/audiobookStore'
+import { isLocalBookId, type LocalBook } from '../lib/audiobooks/local'
+import { coverUrl as albumCoverUrl } from '../lib/art'
+import { useLibraryStore } from '../stores/libraryStore'
 import { usePodcastStore } from '../stores/podcastStore'
 import { PullDrawer } from './PullDrawer'
 import { PullHint, SearchBox } from './LibraryScreens'
 import { Art, UndoToast } from './PodcastScreens'
 import { PlayedGlyph } from '../components/PodcastModeGlyphs'
-import { IconPause, IconPlay } from './icons'
+import { IconBook, IconPause, IconPlay } from './icons'
 import './podcasts.css'
 
 export function AudiobooksTab({ route }: { route: Route }) {
@@ -73,6 +76,38 @@ function HitCover({ id }: { id: string }) {
     <span className="jx-pod-art jx-thumb" aria-hidden>
       {!broken && <img src={coverUrl(id)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} />}
     </span>
+  )
+}
+
+/** A book from the library: its album's own cover, never the Archive's. */
+function LibraryCover({ albumId, className }: { albumId: string; className: string }) {
+  const album = useLibraryStore((s) => s.albums.find((a) => a.id === albumId))
+  const url = album ? albumCoverUrl(album.id, album.cover) : null
+  return (
+    <span className={`jx-pod-art ${className}`} aria-hidden>
+      {url ? <img src={url} alt="" decoding="async" /> : <IconBook />}
+    </span>
+  )
+}
+
+/** The cover for any book: the library's for one of the person's own, else the Archive's. */
+function BookCover({ book, className }: { book: Book; className: string }) {
+  if (isLocalBookId(book.id)) return <LibraryCover albumId={(book as LocalBook).albumId} className={className} />
+  return <Art src={coverUrl(book.id)} className={className} />
+}
+
+/** The library's own audiobooks (2026-12-18), found by their genre or as .m4b files. */
+function LibraryRow({ book }: { book: LocalBook }) {
+  const status = useBookStatus(book)
+  return (
+    <button type="button" className="jx-row" onClick={() => navigate({ view: 'audiobooks', book: book.id })}>
+      <LibraryCover albumId={book.albumId} className="jx-thumb" />
+      <span>
+        <b>{book.title}</b>
+        <small>{[book.author, status].filter(Boolean).join(' · ')}</small>
+      </span>
+      <span className="jx-chev" aria-hidden>›</span>
+    </button>
   )
 }
 
@@ -172,6 +207,7 @@ function AudiobooksHome() {
 
   const found = useBookSearch(q, q ? null : genre, language)
   const languages: BookLanguage[] = ownLanguage === 'en' ? ['en', 'all'] : [ownLanguage, 'en', 'all']
+  const ownBooks = useLibraryBooks()
   const drop = (book: ShelfBook) => undo.deleted({ shelf: remove([book.id]), text: t('audiobooks.removed', { title: book.title }) })
 
   return (
@@ -200,6 +236,15 @@ function AudiobooksHome() {
               ))}
             </ul>
           </SwipeGroup>
+        </>
+      )}
+
+      {!q && ownBooks.length > 0 && (
+        <>
+          <p className="jx-label">{t('audiobooks.in_library')}</p>
+          <ul className="jx-list">
+            {ownBooks.map((book) => <li key={book.id}><LibraryRow book={book} /></li>)}
+          </ul>
         </>
       )}
 
@@ -245,7 +290,10 @@ function AudiobooksHome() {
 function BookScreen({ id }: { id: string }) {
   const t = useT()
   const load = useAudiobookStore((s) => s.load)
-  const book = useAudiobookStore((s) => s.shelf.find((b) => b.id === id) ?? s.looked[id])
+  const local = isLocalBookId(id)
+  const ownBooks = useLibraryBooks()
+  const fromArchive = useAudiobookStore((s) => s.shelf.find((b) => b.id === id) ?? s.looked[id])
+  const book: Book | undefined = local ? ownBooks.find((b) => b.id === id) : fromArchive
   const onShelf = useAudiobookStore((s) => s.shelf.some((b) => b.id === id))
   const loading = useAudiobookStore((s) => !!s.loading[id])
   const problem = useAudiobookStore((s) => s.problems[id])
@@ -258,12 +306,12 @@ function BookScreen({ id }: { id: string }) {
   const [aboutOpen, setAboutOpen] = useState(false)
   const status = useBookStatus(book ?? { chapters: [] })
 
-  useEffect(() => { void load(id) }, [id, load])
+  useEffect(() => { if (!local) void load(id) }, [id, load, local])
 
   if (!book) {
     return (
       <div className="jx-page">
-        {loading ? <p className="jx-empty">{t('common.loading')}</p> : <p className="jx-card">{t(problem === 'missing' ? 'audiobooks.missing' : 'audiobooks.offline')}</p>}
+        {loading ? <p className="jx-empty">{t('common.loading')}</p> : <p className="jx-card">{t(local ? 'audiobooks.missing_local' : problem === 'missing' ? 'audiobooks.missing' : 'audiobooks.offline')}</p>}
       </div>
     )
   }
@@ -277,7 +325,7 @@ function BookScreen({ id }: { id: string }) {
   return (
     <div className="jx-page">
       <div className="jx-hero jx-pod-hero">
-        <Art src={coverUrl(book.id)} className="jx-hero-cover jx-pod-hero-cover" />
+        <BookCover book={book} className="jx-hero-cover jx-pod-hero-cover" />
         <h1 className="jx-h1">{book.title}</h1>
         {book.author && <p className="jx-sub">{book.author}</p>}
         <p className="jx-sub">{[t.plural('audiobooks.chapters', book.chapters.length), length].filter(Boolean).join(' · ')}</p>
@@ -306,7 +354,7 @@ function BookScreen({ id }: { id: string }) {
             <IconPlay /> {!next ? t('audiobooks.listen_again') : started ? t('audiobooks.continue') : t('audiobooks.start')}
           </button>
         )}
-        {!onShelf && (
+        {!onShelf && !local && (
           <button type="button" className="jx-btn" onClick={() => { add(book); haptic('tap') }}>
             {t('audiobooks.add')}
           </button>
@@ -347,7 +395,7 @@ function BookScreen({ id }: { id: string }) {
         })}
       </ul>
       {problem === 'offline' && <p className="jx-fine" role="status">{t('audiobooks.offline_saved')}</p>}
-      <p className="jx-fine jx-book-credit">{t('audiobooks.credit')}</p>
+      {local ? <p className="jx-fine jx-book-credit">{t('audiobooks.from_library')}</p> : <p className="jx-fine jx-book-credit">{t('audiobooks.credit')}</p>}
     </div>
   )
 }

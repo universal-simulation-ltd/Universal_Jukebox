@@ -56,6 +56,9 @@ const audiobooks: Draft['audiobooks'] = {
   'played': 'Ouvido',
   'left': 'Faltam {time}',
   'offline_saved': 'A mostrar a cópia neste telemóvel: não é possível aceder ao catálogo.',
+  'in_library': 'Na sua biblioteca',
+  'from_library': 'Dos seus próprios ficheiros de música, reconhecidos pelo género Audiolivro ou como ficheiros .m4b. Nada sobre eles sai deste telemóvel.',
+  'missing_local': 'Este livro já não está na sua biblioteca.',
   'whats_new_title': 'Audiolivros',
   'whats_new_body': 'Um novo separador de audiolivros gratuitos: milhares de clássicos lidos por voluntários do LibriVox. Pesquise ou explore por género, guarde livros na sua estante e continue capítulo a capítulo onde parou.',
 }

@@ -20,7 +20,7 @@ import { albumKey, trackKey } from './keys'
 import { makeCoverBlob } from './art'
 import { getT } from '../i18n/runtime.ts'
 import type { Album, ScanProgress, SourceFile, Track } from './types'
-import { NativeFile, type NativeEntry } from './nativeFile'
+import { NativeFile, nativePlatform, type NativeEntry } from './nativeFile'
 
 /**
  * What we ask for off the front of a file.
@@ -86,8 +86,22 @@ export function extensionOf(name: string): string {
   return dot < 0 ? '' : name.slice(dot + 1).toLowerCase()
 }
 
+/**
+ * `.m4b`, the audiobook container (AAC in MP4), plays in the iPhone app, whose
+ * own player opens it, and its books go to the Audiobooks tab (2026-12-18,
+ * `lib/audiobooks/local.ts`). Everywhere else it is still refused, by name.
+ */
+function playableExt(ext: string): boolean {
+  return PLAYABLE.has(ext) || (ext === 'm4b' && nativePlatform() === 'ios')
+}
+
+/** An MP4 file, whose tags may be at its end (`TAIL_BYTES`). */
+export function isMp4Ext(ext: string): boolean {
+  return ext === 'm4a' || ext === 'mp4' || ext === 'aac' || ext === 'm4b'
+}
+
 export function isPlayable(name: string): boolean {
-  return PLAYABLE.has(extensionOf(name))
+  return playableExt(extensionOf(name))
 }
 
 /** One file found on the way round, before anything has been read from it. */
@@ -289,7 +303,7 @@ async function readOne(file: SourceFile, wantArt: boolean) {
 
   // The MP4 tail read — see TAIL_BYTES. Only when the head yielded nothing
   // useful, so a faststart file costs one read like everything else.
-  const isMp4 = ext === 'm4a' || ext === 'mp4' || ext === 'aac'
+  const isMp4 = isMp4Ext(ext)
   if (isMp4 && !tags.title && !tags.album && file.size > HEAD_BYTES) {
     const tail = await readSlice(file, file.size - TAIL_BYTES, file.size)
     const fromTail = readTags(tail, wantArt, true)
@@ -384,7 +398,7 @@ export async function scan(
     seen++
     const ext = extensionOf(found.file.name)
 
-    if (!PLAYABLE.has(ext)) {
+    if (!playableExt(ext)) {
       if (IMAGE_EXTS.has(ext)) {
         const dir = directoryOf(found.path)
         const list = images.get(dir)

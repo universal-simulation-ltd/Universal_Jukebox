@@ -111,7 +111,7 @@ const landing: Draft['landing'] = {
   'skipped_line': '{label} ({count}): {why}',
   'refused_wma': 'Audio Windows Media: nessun browser lo decodifica. Universal Converter può convertirlo in MP3.',
   'refused_m4p': 'Questa traccia è protetta da DRM e nessun browser può riprodurla.',
-  'refused_m4b': 'Un contenitore per audiolibri: nessun browser lo decodifica.',
+  'refused_m4b': 'Un file di audiolibro (.m4b): solo l’app per iPhone li riproduce, nella scheda Audiolibri.',
   'refused_ape': 'Monkey’s Audio: nessun browser lo decodifica. Universal Converter può convertirlo in FLAC.',
   'refused_wv': 'WavPack: nessun browser lo decodifica.',
   'refused_midi': 'Il MIDI è una partitura, non una registrazione: nel file non c’è audio da riprodurre.',

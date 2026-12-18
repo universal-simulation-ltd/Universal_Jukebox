@@ -32,7 +32,11 @@ import {
   type Chapter,
   type Genre,
 } from '../lib/audiobooks/archive'
-import { setContinuation, usePodcastStore } from './podcastStore'
+import { isLocalBookId, localBooks, trackIdOfChapter, type LocalBook } from '../lib/audiobooks/local'
+import { NativeFile } from '../lib/nativeFile'
+import type { Track } from '../lib/types'
+import { setContinuation, setUrlResolver, usePodcastStore } from './podcastStore'
+import { useLibraryStore } from './libraryStore'
 
 const SHELF_KEY = 'jukebox:audiobooks'
 
@@ -48,7 +52,7 @@ interface AudiobookState {
   looked: Record<string, Book>
   loading: Record<string, boolean>
   problems: Record<string, Problem>
-  /** The book, from the shelf or as looked at, if it has been read. */
+  /** The book, from the shelf, as looked at, or in the library, if known. */
   book(id: string): Book | undefined
   /** Read a book's chapters (once a session unless `force`). */
   load(id: string, force?: boolean): Promise<Book | null>
@@ -101,10 +105,13 @@ export const useAudiobookStore = create<AudiobookState>((set, get) => ({
   problems: {},
 
   book(id) {
+    if (isLocalBookId(id)) return libraryBooks().find((b) => b.id === id)
     return get().shelf.find((b) => b.id === id) ?? get().looked[id]
   },
 
   async load(id, force = false) {
+    // A book from the person's own files is never asked of the Archive.
+    if (isLocalBookId(id)) return get().book(id) ?? null
     // Read from the Archive once a session (a shelf book too, quietly, in
     // case it changed); the shelf's copy shows meanwhile.
     const have = get().book(id)
@@ -163,7 +170,8 @@ export const useAudiobookStore = create<AudiobookState>((set, get) => ({
   },
 
   async play(book, chapter) {
-    get().add(book)
+    // The library's own books are always there: not put on the shelf.
+    if (!isLocalBookId(book.id)) get().add(book)
     await usePodcastStore.getState().play(chapterRef(book, chapter))
   },
 
@@ -173,6 +181,43 @@ export const useAudiobookStore = create<AudiobookState>((set, get) => ({
     if (chapter) await get().play(book, chapter)
   },
 }))
+
+// ── Books in the library (2026-12-18: "check the library on import for
+// audiobooks too") ─────────────────────────────────────────────────────────
+// Worked out from the library's tracks whenever they change, never stored.
+
+let booksFor: readonly Track[] | null = null
+let booksMade: LocalBook[] = []
+export function libraryBooks(): LocalBook[] {
+  const tracks = useLibraryStore.getState().tracks
+  if (tracks !== booksFor) {
+    booksFor = tracks
+    booksMade = localBooks(tracks)
+  }
+  return booksMade
+}
+
+/** The library's audiobooks, for a screen: re-read as the library changes. */
+export function useLibraryBooks(): LocalBook[] {
+  useLibraryStore((s) => s.tracks)
+  return libraryBooks()
+}
+
+// A chapter of the person's own book plays from its file, found as it plays:
+// the file's own address for the iPhone's engine, one the page can play
+// otherwise. A Music-library song not yet copied out cannot.
+setUrlResolver((ref, wantsFileUri) => {
+  const trackId = trackIdOfChapter(ref.id)
+  if (!trackId) return null
+  const library = useLibraryStore.getState()
+  const track = library.tracks.find((t) => t.id === trackId)
+  if (!track || library.needsPreparing(track)) return Promise.resolve(null)
+  const file = library.fileFor(track)
+  if (!file) return Promise.resolve(null)
+  if (file instanceof NativeFile) return Promise.resolve(wantsFileUri ? file.uri : file.playbackUrl)
+  if (typeof Blob !== 'undefined' && file instanceof Blob) return Promise.resolve(URL.createObjectURL(file))
+  return Promise.resolve(null)
+})
 
 // The player asks what follows a chapter: the book's next unplayed ones. Set
 // when this module loads, which NativeApp makes sure of at start, so a book

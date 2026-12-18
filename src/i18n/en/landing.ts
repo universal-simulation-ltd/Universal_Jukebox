@@ -128,7 +128,7 @@ export default {
   'skipped_line': '{label} ({count}) — {why}', // {label} is a file type (".WMA") or a kind of song, in bold; {why} is one of the reasons below
   'refused_wma': 'Windows Media audio — no browser decodes it. Universal Converter can turn it into MP3.', // why .WMA files were skipped
   'refused_m4p': 'This track is protected by DRM and no browser can play it.',
-  'refused_m4b': 'An audiobook container — no browser decodes it.',
+  'refused_m4b': 'An audiobook file (.m4b): only the iPhone app plays these, in its Audiobooks tab.',
   'refused_ape': "Monkey's Audio — no browser decodes it. Universal Converter can turn it into FLAC.",
   'refused_wv': 'WavPack — no browser decodes it.',
   'refused_midi': 'MIDI is a score, not a recording — there is no audio in the file to play.',
