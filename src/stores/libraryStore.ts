@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
 import { useHiddenStore, visibleLibrary, withFilteredOut, type HiddenSet } from '../lib/hidden'
 import { releaseAllCovers, releaseCover } from '../lib/art'
@@ -55,6 +56,8 @@ import { mergeDiscSets } from '../lib/discs'
 import type { Album, Root, ScanProgress, SourceFile, Track } from '../lib/types'
 import { isDesktopApp } from '../lib/host'
 import { getT } from '../i18n/runtime.ts'
+import { phoneScreens } from '../native/shell'
+import { isAudiobookTrack } from '../lib/audiobooks/local'
 
 // The library: what was found, and everything about getting it.
 //
@@ -1183,13 +1186,31 @@ const rawStore = create<LibraryState>((set, get) => ({
 // a learnt song length or a tidy-up starts from the view's list, and without
 // that a removed song would fall out of the catalogue the first time anybody
 // else wrote to it.
+// ⚠️ AUDIOBOOKS ARE LEFT OUT TOO, in the phone app (James, 2026-12-18:
+// "Hidden"). A track tagged Audiobook, or an .m4b, belongs to the Audiobooks
+// tab (`lib/audiobooks/local.ts`), which reads them through `libraryBooks()`
+// in `audiobookStore`; Albums, Songs, search and shuffle never see them. The
+// website and the computer apps have no Audiobooks tab, so they keep them.
+
+/** The library without its audiobooks, in the phone app; as it is elsewhere. */
+function withoutBooks(shown: { tracks: Track[]; albums: Album[] }): { tracks: Track[]; albums: Album[] } {
+  if (!phoneScreens() || !shown.tracks.some(isAudiobookTrack)) return shown
+  const tracks = shown.tracks.filter((t) => !isAudiobookTrack(t))
+  const counts = new Map<string, number>()
+  for (const t of tracks) counts.set(t.albumId, (counts.get(t.albumId) ?? 0) + 1)
+  const albums = shown.albums
+    .filter((a) => (counts.get(a.id) ?? 0) > 0)
+    .map((a) => (a.trackCount === counts.get(a.id) ? a : { ...a, trackCount: counts.get(a.id)! }))
+  return { tracks, albums }
+}
+
 /** The last projection, so an unchanged library and hidden set re-use the same arrays. */
 let memo: { tracks: Track[]; albums: Album[]; hidden: HiddenSet; shown: { tracks: Track[]; albums: Album[] } } | null = null
 
 function project(state: LibraryState): LibraryState {
   const { hidden } = useHiddenStore.getState()
   if (!memo || memo.hidden !== hidden || memo.tracks !== state.tracks || memo.albums !== state.albums) {
-    memo = { tracks: state.tracks, albums: state.albums, hidden, shown: visibleLibrary(state.tracks, state.albums, hidden) }
+    memo = { tracks: state.tracks, albums: state.albums, hidden, shown: withoutBooks(visibleLibrary(state.tracks, state.albums, hidden)) }
   }
   const { shown } = memo
   return shown.tracks === state.tracks && shown.albums === state.albums ? state : { ...state, tracks: shown.tracks, albums: shown.albums }
@@ -1225,15 +1246,41 @@ export function wholeLibrary(): { tracks: Track[]; albums: Album[] } {
   return { tracks, albums }
 }
 
+/**
+ * The library as the Audiobooks tab needs it: what has not been removed,
+ * audiobooks INCLUDED (the screens' view leaves them out in the phone app).
+ */
+let booksMemo: { tracks: Track[]; albums: Album[]; hidden: HiddenSet; out: { tracks: Track[]; albums: Album[] } } | null = null
+export function libraryWithBooks(): { tracks: Track[]; albums: Album[] } {
+  const { tracks, albums } = rawStore.getState()
+  const { hidden } = useHiddenStore.getState()
+  if (!booksMemo || booksMemo.tracks !== tracks || booksMemo.albums !== albums || booksMemo.hidden !== hidden) {
+    booksMemo = { tracks, albums, hidden, out: visibleLibrary(tracks, albums, hidden) }
+  }
+  return booksMemo.out
+}
+
+/** `libraryWithBooks` for a screen, re-read as the library or removals change. */
+export function useLibraryWithBooks(): { tracks: Track[]; albums: Album[] } {
+  useSyncExternalStore(subscribeWhole, libraryWithBooks)
+  return libraryWithBooks()
+}
+function subscribeWhole(fn: () => void): () => void {
+  const a = rawStore.subscribe(fn)
+  const b = useHiddenStore.subscribe(fn)
+  return () => { a(); b() }
+}
+
 // Lengths for every track with a file, in the background — `lib/lengths.ts`.
 // Started whenever the live files change: after a folder is allowed back,
 // chosen, or scanned, and as a scan hands its files over batch by batch.
 const lengthsHost = {
-  tracks: () => useLibraryStore.getState().tracks,
+  // Audiobooks included: their chapters want a length too (2026-12-18).
+  tracks: () => libraryWithBooks().tracks,
   fileFor: (track: Track) => useLibraryStore.getState().filesByPath.get(track.path) ?? null,
   publish: (learnt: Map<string, number>) =>
-    useLibraryStore.setState({
-      tracks: useLibraryStore.getState().tracks.map((t) => {
+    rawStore.setState({
+      tracks: rawStore.getState().tracks.map((t) => {
         const sec = learnt.get(t.id)
         return sec !== undefined && !t.durationSec ? { ...t, durationSec: sec } : t
       }),

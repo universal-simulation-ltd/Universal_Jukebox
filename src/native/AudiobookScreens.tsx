@@ -17,7 +17,7 @@ import { GENRES, bookLanguageFor, coverUrl, versionOf, type Book, type BookHit, 
 import { chapterProgress, useAudiobookStore, useLibraryBooks, type ShelfBook } from '../stores/audiobookStore'
 import { isLocalBookId, type LocalBook } from '../lib/audiobooks/local'
 import { coverUrl as albumCoverUrl } from '../lib/art'
-import { useLibraryStore } from '../stores/libraryStore'
+import { useLibraryWithBooks } from '../stores/libraryStore'
 import { usePodcastStore } from '../stores/podcastStore'
 import { PullDrawer } from './PullDrawer'
 import { PullHint, SearchBox } from './LibraryScreens'
@@ -81,7 +81,7 @@ function HitCover({ id }: { id: string }) {
 
 /** A book from the library: its album's own cover, never the Archive's. */
 function LibraryCover({ albumId, className }: { albumId: string; className: string }) {
-  const album = useLibraryStore((s) => s.albums.find((a) => a.id === albumId))
+  const album = useLibraryWithBooks().albums.find((a) => a.id === albumId)
   const url = album ? albumCoverUrl(album.id, album.cover) : null
   return (
     <span className={`jx-pod-art ${className}`} aria-hidden>

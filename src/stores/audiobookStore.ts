@@ -36,7 +36,7 @@ import { isLocalBookId, localBooks, trackIdOfChapter, type LocalBook } from '../
 import { NativeFile } from '../lib/nativeFile'
 import type { Track } from '../lib/types'
 import { setContinuation, setUrlResolver, usePodcastStore } from './podcastStore'
-import { useLibraryStore } from './libraryStore'
+import { libraryWithBooks, useLibraryStore, useLibraryWithBooks } from './libraryStore'
 
 const SHELF_KEY = 'jukebox:audiobooks'
 
@@ -189,7 +189,7 @@ export const useAudiobookStore = create<AudiobookState>((set, get) => ({
 let booksFor: readonly Track[] | null = null
 let booksMade: LocalBook[] = []
 export function libraryBooks(): LocalBook[] {
-  const tracks = useLibraryStore.getState().tracks
+  const { tracks } = libraryWithBooks()
   if (tracks !== booksFor) {
     booksFor = tracks
     booksMade = localBooks(tracks)
@@ -199,7 +199,7 @@ export function libraryBooks(): LocalBook[] {
 
 /** The library's audiobooks, for a screen: re-read as the library changes. */
 export function useLibraryBooks(): LocalBook[] {
-  useLibraryStore((s) => s.tracks)
+  useLibraryWithBooks()
   return libraryBooks()
 }
 
@@ -210,7 +210,7 @@ setUrlResolver((ref, wantsFileUri) => {
   const trackId = trackIdOfChapter(ref.id)
   if (!trackId) return null
   const library = useLibraryStore.getState()
-  const track = library.tracks.find((t) => t.id === trackId)
+  const track = libraryWithBooks().tracks.find((t) => t.id === trackId)
   if (!track || library.needsPreparing(track)) return Promise.resolve(null)
   const file = library.fileFor(track)
   if (!file) return Promise.resolve(null)
