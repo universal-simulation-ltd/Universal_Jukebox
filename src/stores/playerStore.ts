@@ -195,6 +195,8 @@ interface PlayerState {
   setRepeat(repeat: Repeat): void
   /** Any click, key, or second press of play cuts straight to the audio. */
   skipCeremony(): void
+  /** Stop the countdown and do NOT start the song: pressed by mistake (James, 2026-12-18). */
+  cancelCeremony(): void
   /**
    * Ten seconds of a track from ten seconds in — the ONE way to hear something
    * without putting the record on. Pressing it again stops it.
@@ -450,6 +452,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     // one state the animation must never be able to stick in.
     set({ ceremony: false, ceremonyDone: true, ceremonyCount: null, armDown: true, deckPhase: 'idle' })
     void audio.play()
+  },
+
+  cancelCeremony() {
+    if (!get().ceremony) return
+    clearCeremony()
+    // The song stays cued, needle up and silent: play starts it as usual.
+    set({ ceremony: false, ceremonyDone: true, ceremonyCount: null, armDown: false, deckPhase: 'idle' })
+    audio.pause('button')
   },
 
   /**

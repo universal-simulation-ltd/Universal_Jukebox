@@ -85,6 +85,7 @@ export default function NowPlaying() {
   const ceremony = usePlayerStore((s) => s.ceremony)
   const blendCount = usePlayerStore((s) => s.blendCount)
   const skipCeremony = usePlayerStore((s) => s.skipCeremony)
+  const cancelCeremony = usePlayerStore((s) => s.cancelCeremony)
   const setSetting = useSettingsStore((s) => s.set)
   const queue = usePlayerStore((s) => s.queue)
   const cursor = usePlayerStore((s) => s.cursor)
@@ -156,6 +157,19 @@ export default function NowPlaying() {
                 the animation immediately rather than only from next time —
                 being told "we'll stop doing that later" while it carries on is
                 the worst version of this control. */}
+            {/* Cancel: tapped by mistake, so nothing starts (James, 2026-12-18:
+                "During the countdown for something to go on, have a button to
+                cancel it"). Any other tap still skips to the music. */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                cancelCeremony()
+              }}
+              className="u-chip mt-3"
+            >
+              {t('common.cancel')}
+            </button>
             <button
               type="button"
               onClick={(e) => {
@@ -163,7 +177,7 @@ export default function NowPlaying() {
                 setSetting('ceremonyMode', 'off')
                 skipCeremony()
               }}
-              className="mt-4 text-[12px] text-slate-500 underline-offset-2 hover:text-orange-700 hover:underline dark:text-slate-400 dark:hover:text-orange-400"
+              className="mt-3 text-[12px] text-slate-500 underline-offset-2 hover:text-orange-700 hover:underline dark:text-slate-400 dark:hover:text-orange-400"
             >
               {t('player.dont_show_again')}
             </button>
