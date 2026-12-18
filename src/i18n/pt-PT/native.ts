@@ -11,6 +11,8 @@ const native: Draft['native'] = {
   'choose_tabs_title': 'Escolha os seus separadores', // first open: the sheet asking which tabs go on the bottom bar
   'choose_tabs_note': 'O Tune está sempre lá e pode alterá-los nele a qualquer momento.', // first open: under the list of tabs; Tune is the settings tab
   'choose_tabs_go': 'Começar', // first open: the button that keeps the ticked tabs
+  'welcome_card_title': 'Boas-vindas ao Universal Jukebox',
+  'welcome_card_body': 'Reproduza a música que já tem no telemóvel num gira-discos, cassete, leitor de CD ou jukebox, com a letra a girar à volta do disco. Siga os seus podcasts e ouça audiolivros. A sua música nunca é carregada e não precisa de conta.',
   'tab_count_found_one': '{count} encontrada',
   'tab_count_found_other': '{count} encontradas',
   'found_in': 'Resultados por separador',

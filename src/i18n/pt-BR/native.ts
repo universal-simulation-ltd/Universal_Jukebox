@@ -12,6 +12,8 @@ const native: Draft['native'] = {
   'choose_tabs_title': 'Escolha suas abas', // first open: the sheet asking which tabs go on the bottom bar
   'choose_tabs_note': 'O Tune está sempre lá, e nele você pode mudá-las quando quiser.', // first open: under the list of tabs; Tune is the settings tab
   'choose_tabs_go': 'Começar', // first open: the button that keeps the ticked tabs
+  'welcome_card_title': 'Boas-vindas ao Universal Jukebox',
+  'welcome_card_body': 'Toque as músicas que já estão no seu celular num toca-discos, toca-fitas, CD player ou jukebox, com a letra girando em volta do disco. Acompanhe seus podcasts e ouça audiolivros. Suas músicas nunca são enviadas e não precisa de conta.',
   'tab_count_found_one': '{count} encontrado',
   'tab_count_found_other': '{count} encontrados',
   'found_in': 'Resultados por aba',

@@ -9,12 +9,13 @@
 // Closed without choosing, the bar stays as it comes. Tune is not offered: it
 // is always on the bar, where the tabs can be changed again.
 
-import { useState } from 'react'
-import { BottomSheet } from '@unisim/sdk'
+import { useEffect, useState } from 'react'
+import { BottomSheet, WELCOME_CLOSED_EVENT } from '@unisim/sdk'
 import { useT, type MessageKey } from '../i18n'
 import { PHONE_TABS, hiddenLast } from '../lib/tabs'
 import { useSettingsStore, type HomeTab } from '../stores/settingsStore'
 import { HAD_JUKEBOX_BEFORE } from './firstRun'
+import { welcomeStillToCome } from './welcomeGate'
 
 const CHOSEN_KEY = 'jukebox:tabs-chosen'
 
@@ -36,7 +37,14 @@ export function TabChooser({ tabs }: { tabs: readonly { view: string; label: Mes
   const t = useT()
   const [open, setOpen] = useState(() => !HAD_JUKEBOX_BEFORE && !alreadyAsked())
   const [picked, setPicked] = useState<HomeTab[]>([])
-  if (!open) return null
+  const [waiting, setWaiting] = useState(() => open && welcomeStillToCome())
+  useEffect(() => {
+    if (!waiting) return
+    const go = () => setWaiting(false)
+    window.addEventListener(WELCOME_CLOSED_EVENT, go)
+    return () => window.removeEventListener(WELCOME_CLOSED_EVENT, go)
+  }, [waiting])
+  if (!open || waiting) return null
   const offered = tabs.filter((tab): tab is typeof tab & { view: HomeTab } => PHONE_TABS.includes(tab.view as HomeTab))
 
   const close = () => {

@@ -3,7 +3,7 @@ import { importLyricsFolder } from '../lib/importLyrics'
 import { hasMusicLibrary, musicLibraryOnMac } from '../lib/appleMusic'
 import HelpArticleLink from './HelpArticleLink'
 import { KNOWLEDGE_BASE } from '../knowledge'
-import { KnowledgeBaseDialog, LANGUAGE_LABELS, SUPPORTED_LANGUAGES, translateNav, useGlobalPreferences, useResetAppDefaults, signOut, useAppTitleChoice, useCallMe, CALL_ME_MAX, useUniversal, DeleteAccountDialog, SignInDialog, type Language, Radio, Switch } from '@unisim/sdk'
+import { KnowledgeBaseDialog, LANGUAGE_LABELS, offeredLanguages, translateNav, useGlobalPreferences, useResetAppDefaults, signOut, useAppTitleChoice, useCallMe, CALL_ME_MAX, useUniversal, DeleteAccountDialog, SignInDialog, type Language, Radio, Switch, resetWelcome } from '@unisim/sdk'
 import { engineActive } from '../lib/audio'
 import { graphAllowed, graphUnavailable, quietUnavailable } from '../lib/audioGraph'
 import { playTransportCue } from '../lib/crackle'
@@ -772,7 +772,8 @@ function AboutAndKnowledge() {
  * (Requests' double tap), and — through `useResetAppDefaults` — this app's
  * language and colour scheme overrides and any SDK default views. NOT the
  * library, the requests, the volume or shuffle/repeat: those are what is
- * playing, not how the app is tuned.
+ * playing, not how the app is tuned. It also brings the phone app's welcome
+ * card (native/Welcome.tsx) back once, at the next launch.
  */
 function ResetDefaults() {
   const t = useT()
@@ -780,7 +781,7 @@ function ResetDefaults() {
   const reset = useSettingsStore((s) => s.reset)
   const resetKind = useRequestsStore((r) => r.resetDefaultKind)
   const resetAll = useResetAppDefaults(
-    useCallback(() => { reset(); resetKind() }, [reset, resetKind]),
+    useCallback(() => { reset(); resetKind(); resetWelcome() }, [reset, resetKind]),
     useThemeStore,
   )
   const [step, setStep] = useState<'idle' | 'ask' | 'done'>('idle')
@@ -1801,6 +1802,8 @@ interface Option<T> {
  * this page, so the language the SDK's own Tune this app dialog offers has to
  * be here. The same rules as that dialog: with one app there is nothing to
  * follow and it sets the global value; with more, it is this app's override.
+ * The languages are the SDK's offeredLanguages() (no opt-in Indonesian), the
+ * same list the phone app's welcome card (native/Welcome.tsx) offers.
  */
 function LanguageRow({ split }: { split: boolean }) {
   const t = useT()
@@ -1827,7 +1830,7 @@ function LanguageRow({ split }: { split: boolean }) {
           className="mt-2.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-[16px] text-slate-900 focus:border-orange-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         >
           {split && <option value="">{follow}</option>}
-          {SUPPORTED_LANGUAGES.map((code) => (
+          {offeredLanguages().map((code) => (
             <option key={code} value={code}>
               {LANGUAGE_LABELS[code] ?? code}
             </option>

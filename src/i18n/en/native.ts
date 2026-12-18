@@ -17,6 +17,8 @@ export default {
   'choose_tabs_title': 'Choose your tabs', // first open: the sheet asking which tabs go on the bottom bar
   'choose_tabs_note': 'Tune is always there, and you can change these in it any time.', // first open: under the list of tabs; Tune is the settings tab
   'choose_tabs_go': 'Start', // first open: the button that keeps the ticked tabs
+  'welcome_card_title': 'Welcome to Universal Jukebox', // first launch on a phone: the one-time welcome card's heading
+  'welcome_card_body': 'Play the music already on your phone on a turntable, cassette, CD player or jukebox, with the words turning round the record. Follow your podcasts and listen to audiobooks too. Your music is never uploaded and no account is needed.', // the welcome card's one paragraph, at most ~40 words, no price words
   'tab_count_found_one': '{count} found', // screen reader: the small number on a tab while searching
   'tab_count_found_other': '{count} found',
   'found_in': 'Results on each tab', // screen reader: the row under the search box with how many artists, albums and songs match

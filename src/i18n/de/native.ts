@@ -11,6 +11,8 @@ const native: Draft['native'] = {
   'choose_tabs_title': 'Wähle deine Tabs', // first open: the sheet asking which tabs go on the bottom bar
   'choose_tabs_note': 'Tune ist immer da, und dort kannst du sie jederzeit ändern.', // first open: under the list of tabs; Tune is the settings tab
   'choose_tabs_go': 'Los geht’s', // first open: the button that keeps the ticked tabs
+  'welcome_card_title': 'Willkommen bei Universal Jukebox',
+  'welcome_card_body': 'Spiel die Musik, die schon auf deinem Handy ist, auf einem Plattenspieler, Kassettenspieler, CD-Player oder einer Jukebox, und der Text kreist um die Platte. Hör auch deine Podcasts und Hörbücher. Deine Musik wird nie hochgeladen, kein Konto nötig.',
   'tab_count_found_one': '{count} gefunden',
   'tab_count_found_other': '{count} gefunden',
   'found_in': 'Treffer je Reiter',
