@@ -76,6 +76,9 @@ describe('audiobooks: the Archive catalogue (2026-12-18)', () => {
     expect(url.searchParams.getAll('sort[]')).toEqual(['downloads desc'])
     expect(url.searchParams.get('page')).toBe('2')
     expect(new URL(searchUrl({ language: 'all' })).searchParams.get('q')).toBe('collection:librivoxaudio AND mediatype:audio')
+    // Any LibriVox language, under every code the Archive files it by (2026-12-18).
+    expect(new URL(searchUrl({ language: 'nl' })).searchParams.get('q')).toBe('collection:librivoxaudio AND mediatype:audio AND language:(nld OR dut)')
+    expect(new URL(searchUrl({ language: 'xx' })).searchParams.get('q')).toBe('collection:librivoxaudio AND mediatype:audio')
   })
 
   it('picks the catalogue language from the app language, English where there are too few books', () => {

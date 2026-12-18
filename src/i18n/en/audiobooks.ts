@@ -11,13 +11,16 @@ export default {
   'popular': 'Most popular', // section label above the most downloaded books
   'language': 'Language', // the row of language chips (screen readers)
   'genres': 'Genres', // the row of genre chips (screen readers)
-  'lang_en': 'English', // chip: books read in English
-  'lang_de': 'German', // chip: books read in German
-  'lang_es': 'Spanish', // chip: books read in Spanish
-  'lang_fr': 'French', // chip: books read in French
-  'lang_it': 'Italian', // chip: books read in Italian
-  'lang_pt': 'Portuguese', // chip: books read in Portuguese
   'lang_all': 'All languages', // chip: books in every language
+  'lang_grc': 'Ancient Greek', // a language the phone may have no name for
+  'lang_cu': 'Church Slavonic', // a language the phone may have no name for
+  'lang_enm': 'Middle English', // a language the phone may have no name for
+  'more_languages': 'More languages', // the … chip after the language chips (screen readers)
+  'languages_title': 'Choose a language', // title of the sheet listing every language
+  'language_search': 'Search languages', // search box in that sheet
+  'no_language': 'No books in a language called “{query}”.', // the language search matched nothing
+  'books_one': '{count} book', // how many books a language has
+  'books_other': '{count} books',
   'genre_mystery': 'Mystery',
   'genre_adventure': 'Adventure',
   'genre_romance': 'Romance',

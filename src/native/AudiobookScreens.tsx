@@ -5,15 +5,15 @@
 // in reading order. The chapters play in the podcast player
 // (`stores/audiobookStore.ts`), one after another.
 
-import { useEffect, useRef, useState } from 'react'
-import { ChipGroup, ChipToggle, SwipeGroup, SwipeRow, openThenFocus, useSearchRequests, useUndo } from '@unisim/sdk'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { BottomSheet, ChipGroup, ChipToggle, SwipeGroup, SwipeRow, openThenFocus, useSearchRequests, useUndo } from '@unisim/sdk'
 import { useT } from '../i18n'
 import { navigate, type Route } from '../lib/route'
 import { clock, totalTime } from '../lib/format'
 import { haptic } from '../lib/haptics'
 import { markTipSeen } from '../lib/tips'
 import { fractionPlayed, isPlayed } from '../lib/podcasts/library'
-import { GENRES, bookLanguageFor, coverUrl, versionOf, type Book, type BookHit, type BookLanguage, type Genre } from '../lib/audiobooks/archive'
+import { BOOK_LANGUAGES, GENRES, bookLanguageFor, coverUrl, versionOf, type Book, type BookHit, type BookLanguage, type Genre } from '../lib/audiobooks/archive'
 import { chapterProgress, useAudiobookStore, useLibraryBooks, type ShelfBook } from '../stores/audiobookStore'
 import { isLocalBookId, type LocalBook } from '../lib/audiobooks/local'
 import { coverUrl as albumCoverUrl } from '../lib/art'
@@ -76,6 +76,67 @@ function HitCover({ id }: { id: string }) {
     <span className="jx-pod-art jx-thumb" aria-hidden>
       {!broken && <img src={coverUrl(id)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} />}
     </span>
+  )
+}
+
+// ── Languages (James, 2026-12-18: "When choosing all languages show a few
+// and then a ... with a search function for your language") ─────────────────
+
+/** How many more languages show as chips once All languages is chosen. */
+const EXTRA_CHIPS = 4
+
+function capitalised(name: string, locale: string): string {
+  return name ? name.charAt(0).toLocaleUpperCase(locale) + name.slice(1) : name
+}
+
+/** A language's name in the app's language, and in its own (so "Deutsch" finds German). */
+function useLanguageNames(): { shown(key: string): string; own(key: string): string } {
+  const t = useT()
+  return useMemo(() => {
+    let inApp: Intl.DisplayNames | null = null
+    try { inApp = new Intl.DisplayNames([t.lang, 'en'], { type: 'language' }) } catch { inApp = null }
+    // Three LibriVox languages phones have no name for: named here instead.
+    const named: Record<string, string> = { grc: t('audiobooks.lang_grc'), cu: t('audiobooks.lang_cu'), enm: t('audiobooks.lang_enm') }
+    const known = (name: string | undefined, key: string) => (name && name !== key ? name : '')
+    const shown = (key: string) => named[key] ?? capitalised(known(inApp?.of(key), key) || key, t.lang)
+    const own = (key: string) => {
+      if (named[key]) return ''
+      try { return capitalised(known(new Intl.DisplayNames([key], { type: 'language' }).of(key), key), key) } catch { return '' }
+    }
+    return { shown, own }
+  }, [t.lang])
+}
+
+/** Every language, searched by its name in the app's language, its own, or English. */
+function LanguageSheet({ selected, onPick, onClose }: { selected: BookLanguage; onPick(key: BookLanguage): void; onClose(): void }) {
+  const t = useT()
+  const names = useLanguageNames()
+  const english = useMemo(() => {
+    try { return new Intl.DisplayNames(['en'], { type: 'language' }) } catch { return null }
+  }, [])
+  const [query, setQuery] = useState('')
+  const q = query.trim().toLocaleLowerCase(t.lang)
+  const rows = BOOK_LANGUAGES.map((l) => ({ ...l, name: names.shown(l.key), own: names.own(l.key) }))
+  const shown = q
+    ? rows.filter((l) => [l.name, l.own, english?.of(l.key) ?? ''].some((n) => n.toLocaleLowerCase(t.lang).includes(q)))
+    : rows
+  return (
+    <BottomSheet label={t('audiobooks.languages_title')} title={t('audiobooks.languages_title')} onClose={onClose}>
+      <SearchBox query={query} setQuery={setQuery} label={t('audiobooks.language_search')} />
+      <ul className="jx-list jx-book-langs">
+        {shown.map((l) => (
+          <li key={l.key}>
+            <button type="button" className={`jx-row${selected === l.key ? ' on' : ''}`} aria-pressed={selected === l.key} onClick={() => onPick(l.key)}>
+              <span>
+                <b>{l.name}</b>
+                <small>{[l.own && l.own !== l.name ? l.own : '', t.plural('audiobooks.books', l.books)].filter(Boolean).join(' · ')}</small>
+              </span>
+            </button>
+          </li>
+        ))}
+        {shown.length === 0 && <li><p className="jx-empty">{t('audiobooks.no_language', { query: query.trim() })}</p></li>}
+      </ul>
+    </BottomSheet>
   )
 }
 
@@ -206,7 +267,15 @@ function AudiobooksHome() {
   })
 
   const found = useBookSearch(q, q ? null : genre, language)
-  const languages: BookLanguage[] = ownLanguage === 'en' ? ['en', 'all'] : [ownLanguage, 'en', 'all']
+  // Your language, English and All; once All (or another language) is chosen,
+  // the next most-read languages too, then … for every language, searched.
+  const names = useLanguageNames()
+  const [pickingLanguage, setPickingLanguage] = useState(false)
+  const base: BookLanguage[] = ownLanguage === 'en' ? ['en', 'all'] : [ownLanguage, 'en', 'all']
+  const expanded = language === 'all' || !base.includes(language)
+  const extras = expanded ? BOOK_LANGUAGES.map((l) => l.key).filter((k) => !base.includes(k)).slice(0, EXTRA_CHIPS) : []
+  if (expanded && !base.includes(language) && !extras.includes(language)) extras.unshift(language)
+  const languages = [...base, ...extras]
   const ownBooks = useLibraryBooks()
   const drop = (book: ShelfBook) => undo.deleted({ shelf: remove([book.id]), text: t('audiobooks.removed', { title: book.title }) })
 
@@ -255,10 +324,22 @@ function AudiobooksHome() {
       <ChipGroup className="jx-book-chips" role="group" aria-label={t('audiobooks.language')}>
         {languages.map((l) => (
           <ChipToggle key={l} selected={language === l} onClick={() => { setLanguage(l); haptic('tap') }}>
-            {t(`audiobooks.lang_${l}`)}
+            {l === 'all' ? t('audiobooks.lang_all') : names.shown(l)}
           </ChipToggle>
         ))}
+        {expanded && (
+          <ChipToggle selected={false} aria-label={t('audiobooks.more_languages')} onClick={() => { setPickingLanguage(true); haptic('tap') }}>
+            …
+          </ChipToggle>
+        )}
       </ChipGroup>
+      {pickingLanguage && (
+        <LanguageSheet
+          selected={language}
+          onPick={(key) => { setLanguage(key); setPickingLanguage(false); haptic('tap') }}
+          onClose={() => setPickingLanguage(false)}
+        />
+      )}
       {!q && (
         <ChipGroup className="jx-book-chips" role="group" aria-label={t('audiobooks.genres')}>
           {GENRES.map((g) => (

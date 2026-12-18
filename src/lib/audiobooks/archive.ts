@@ -86,25 +86,55 @@ const SUBJECT: Record<Genre, string> = {
 }
 
 /**
- * The languages with books enough to offer, by the app's language. Turkish
- * has none (2026-12-18), so it is not here and English is offered instead.
- * German is filed under two codes.
+ * Every language LibriVox has books in, with how many, most first (counted
+ * on the Archive, 2026-12-18), keyed by the BCP 47 code the app shows the
+ * name for (`Intl.DisplayNames`) and listing the Archive's codes for it:
+ * German, French, Dutch and Chinese are filed under two. Turkish has none,
+ * so a Turkish phone is offered English first. A language with one book is
+ * left out; "several languages" (`mul`) too, being mostly bundles.
  */
-type CatalogueLanguage = 'en' | 'de' | 'es' | 'fr' | 'it' | 'pt'
-const LANGUAGE_CODES: Record<CatalogueLanguage, string[]> = {
-  en: ['eng'],
-  de: ['deu', 'ger'],
-  es: ['spa'],
-  fr: ['fre', 'fra'],
-  it: ['ita'],
-  pt: ['por'],
-}
-export type BookLanguage = CatalogueLanguage | 'all'
+export const BOOK_LANGUAGES: readonly { key: string; codes: string[]; books: number }[] = [
+  { key: 'en', codes: ['eng'], books: 19247 },
+  { key: 'de', codes: ['deu', 'ger'], books: 854 },
+  { key: 'es', codes: ['spa'], books: 570 },
+  { key: 'fr', codes: ['fre', 'fra'], books: 315 },
+  { key: 'nl', codes: ['nld', 'dut'], books: 211 },
+  { key: 'pt', codes: ['por'], books: 107 },
+  { key: 'it', codes: ['ita'], books: 89 },
+  { key: 'ru', codes: ['rus'], books: 77 },
+  { key: 'grc', codes: ['grc'], books: 46 },
+  { key: 'ja', codes: ['jpn'], books: 37 },
+  { key: 'el', codes: ['ell'], books: 34 },
+  { key: 'pl', codes: ['pol'], books: 31 },
+  { key: 'zh', codes: ['zho', 'chi'], books: 26 },
+  { key: 'he', codes: ['heb'], books: 24 },
+  { key: 'la', codes: ['lat'], books: 16 },
+  { key: 'fi', codes: ['fin'], books: 16 },
+  { key: 'sv', codes: ['swe'], books: 13 },
+  { key: 'ca', codes: ['cat'], books: 11 },
+  { key: 'da', codes: ['dan'], books: 10 },
+  { key: 'eo', codes: ['epo'], books: 10 },
+  { key: 'cu', codes: ['chu'], books: 8 },
+  { key: 'tl', codes: ['tgl'], books: 4 },
+  { key: 'ar', codes: ['ara'], books: 4 },
+  { key: 'bg', codes: ['bul'], books: 4 },
+  { key: 'uk', codes: ['ukr'], books: 4 },
+  { key: 'ro', codes: ['ron'], books: 3 },
+  { key: 'enm', codes: ['enm'], books: 3 },
+  { key: 'ko', codes: ['kor'], books: 3 },
+  { key: 'hi', codes: ['hin'], books: 2 },
+  { key: 'hu', codes: ['hun'], books: 2 },
+  { key: 'ta', codes: ['tam'], books: 2 },
+]
+const CODES = new Map(BOOK_LANGUAGES.map((l) => [l.key, l.codes]))
 
-/** The catalogue language for the app's (`pt-BR` → `pt`), or English when it has too few books. */
+/** A language's key from `BOOK_LANGUAGES`, or every language. */
+export type BookLanguage = string
+
+/** The catalogue language for the app's (`pt-BR` → `pt`), or English when it has none. */
 export function bookLanguageFor(appLanguage: string): BookLanguage {
   const base = appLanguage.toLowerCase().split('-')[0]
-  return base in LANGUAGE_CODES ? (base as BookLanguage) : 'en'
+  return CODES.has(base) ? base : 'en'
 }
 
 /** Takes out what would end the Archive's query early, so typed words are only words. */
@@ -120,7 +150,8 @@ export function searchUrl(o: { term?: string; genre?: Genre; language?: BookLang
   const term = words(o.term ?? '')
   if (term) parts.push(`(${term})`)
   if (o.genre) parts.push(`subject:(${SUBJECT[o.genre]})`)
-  if (o.language && o.language !== 'all') parts.push(`language:(${LANGUAGE_CODES[o.language].join(' OR ')})`)
+  const codes = o.language && o.language !== 'all' ? CODES.get(o.language) : undefined
+  if (codes) parts.push(`language:(${codes.join(' OR ')})`)
   const q = new URLSearchParams()
   q.set('q', parts.join(' AND '))
   for (const f of ['identifier', 'title', 'creator', 'language', 'runtime', 'publicdate']) q.append('fl[]', f)
