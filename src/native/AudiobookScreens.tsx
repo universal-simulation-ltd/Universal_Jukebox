@@ -13,7 +13,7 @@ import { clock, totalTime } from '../lib/format'
 import { haptic } from '../lib/haptics'
 import { markTipSeen } from '../lib/tips'
 import { fractionPlayed, isPlayed } from '../lib/podcasts/library'
-import { BOOK_LANGUAGES, GENRES, bookLanguageFor, coverUrl, type Book, type BookHit, type BookLanguage, type Genre } from '../lib/audiobooks/archive'
+import { BOOK_LANGUAGES, GENRES, PAGE_SIZE, bookLanguageFor, coverUrl, type Book, type BookHit, type BookLanguage, type Genre } from '../lib/audiobooks/archive'
 import { chapterProgress, useAudiobookStore, useLibraryBooks, type ShelfBook } from '../stores/audiobookStore'
 import { isLocalBookId, type LocalBook } from '../lib/audiobooks/local'
 import { coverUrl as albumCoverUrl } from '../lib/art'
@@ -250,13 +250,29 @@ function useBookSearch(term: string, genre: Genre | null, language: BookLanguage
         const all = p === 1 ? found : [...was, ...found.filter((f) => !was.some((w) => w.id === f.id))]
         return all
       })
-      setMore(found.length > 0)
+      // A short page is the last (2026-12-18: More books showed under two French full-cast books).
+      setMore(found.length >= PAGE_SIZE)
       setPage(p)
     } catch {
       if (n === asked.current) setFailed(true)
     } finally {
       if (n === asked.current) setBusy(false)
     }
+  }
+
+  // ⚠️ A new filter empties the list at once (James, 2026-12-18: "many full
+  // cast in French"). The Archive can take seconds to answer on a phone, and
+  // until it did, the last list stayed under the new heading: ordinary French
+  // books shown as Full cast. Typing keeps the list while the words change.
+  const filters = `${genre ?? ''}|${language}|${fullCast}`
+  const shownFor = useRef(filters)
+  if (shownFor.current !== filters) {
+    shownFor.current = filters
+    asked.current++
+    setHits([])
+    setMore(false)
+    setFailed(false)
+    setBusy(true)
   }
 
   useEffect(() => {
