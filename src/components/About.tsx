@@ -152,6 +152,13 @@ export default function About() {
         </a>
       </p>
 
+      {/* The suite's sign-off, as the SDK About dialog has it (James, 2026-12-18). */}
+      <p className="mt-8 text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">
+        {t('about.app_free')}
+        <br />
+        {t('about.app_love')}
+      </p>
+
       <div className="mt-8 border-t border-slate-200 pt-6 dark:border-slate-800">
         <button
           type="button"

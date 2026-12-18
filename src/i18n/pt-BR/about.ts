@@ -59,6 +59,8 @@ const about: Draft['about'] = {
   'app_all_packages': 'Todos os {count} pacotes e suas licenças',
   'app_footer': 'Gratuito e de código aberto, como todo Universal App. Feito por {james} e {team} · {source}.',
   'app_footer_source': 'o código-fonte no GitHub',
+  'app_free': 'Tudo grátis. Tudo sem anúncios.',
+  'app_love': 'Com carinho, UNI·SIM',
   'app_footer_team': 'a equipe da UNI·SIM',
   'app_made_by': 'Feito por {james} e {team}',
 }

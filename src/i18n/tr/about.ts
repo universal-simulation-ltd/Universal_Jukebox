@@ -56,6 +56,8 @@ const about: Draft['about'] = {
   'app_all_packages': 'Tüm {count} paket ve lisansları',
   'app_footer': 'Her Universal App gibi ücretsiz ve açık kaynak. Yapan: {james} ve {team} · {source}.',
   'app_footer_source': 'GitHub’daki kaynak kodu',
+  'app_free': 'Tamamen ücretsiz. Tamamen reklamsız.',
+  'app_love': 'Sevgiyle, UNI·SIM',
   'app_footer_team': 'UNI·SIM ekibi',
   'app_made_by': '{james} ve {team} tarafından yapıldı',
 }
