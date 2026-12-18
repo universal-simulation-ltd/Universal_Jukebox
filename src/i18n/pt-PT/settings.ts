@@ -26,9 +26,7 @@ const settings: Draft['settings'] = {
   'hide_resume_hint': 'Marque para retirar o cartão por cima dos álbuns, artistas e faixas que mostra a última música que estava a ouvir, na sua aparelhagem, para lhe tocar e continuar onde parou.',
   'account_title': 'O seu Universal ID',
   'account_manage': 'Gerir no Hub',
-  'account_note': 'Terminar sessão aqui termina-a em todas as apps UNI·SIM deste dispositivo.',
   'jukebox_reads': 'Como quer que o seu jukebox se chame?',
-  'jukebox_reads_hint': 'É o nome no topo da app, em todos os dispositivos onde iniciou sessão.',
   'whose_jukebox': 'De quem é este jukebox?',
   'whose_jukebox_hint': 'O seu nome aparece no topo da app. Deixe vazio para Universal Jukebox. Fica neste dispositivo.',
   'whose_jukebox_placeholder': 'O seu nome',
@@ -168,8 +166,7 @@ const settings: Draft['settings'] = {
   'mode_bedside': 'Cabeceira',
   'mode_speed': 'Velocidade', // podcast playback speed, in the drawer under the player
   'mode_love': 'Adoro',
-  'your_name': 'O seu nome',
-  'your_name_hint': 'O mesmo nome que “Tratar-me por” no Hub UNI·SIM. Mude-o aqui ou lá e mudam os dois.',
+  'your_name': 'Tratar-me por',
 
   'lyrics_title': 'Letras',
   'lyrics_note': 'O Jukebox lê as letras incluídas nas etiquetas dos seus ficheiros e um ficheiro .lrc guardado ao lado de uma música com o mesmo nome (analise novamente depois de os adicionar). A maioria dos ficheiros não tem nenhum dos dois.',

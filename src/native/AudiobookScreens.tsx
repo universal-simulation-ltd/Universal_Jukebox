@@ -186,7 +186,7 @@ function LibraryCover({ albumId, className }: { albumId: string; className: stri
 }
 
 /** The cover for any book: the library's for one of the person's own, else the Archive's. */
-function BookCover({ book, className }: { book: Book; className: string }) {
+export function BookCover({ book, className }: { book: Book; className: string }) {
   if (isLocalBookId(book.id)) return <LibraryCover albumId={(book as LocalBook).albumId} className={className} />
   return <Art src={coverUrl(book.id)} className={className} />
 }

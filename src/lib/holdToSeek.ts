@@ -68,14 +68,30 @@ function seekPlayer(sec: number): void {
 }
 
 /**
+ * The podcast and audiobook player's −15 / +30 hold the same way (James,
+ * 2026-12-18: "If holding down the forward, the plus 30 seconds, or holding
+ * down the backwards, then start seeking along the track until they let go").
+ */
+export function seekPodcastBy(skip: (by: number) => void): (sec: number) => void {
+  return (sec) => {
+    skip(sec)
+    haptic('tick')
+  }
+}
+
+/**
  * Props for a ⏭ (`direction` 1) or ⏮ (-1) button: `tap` on a tap, a run
  * through the song while held. Spread them on the `<button>` in place of its
  * `onClick`.
  */
-export function useHoldToSeek(direction: 1 | -1, tap: () => void) {
+export function useHoldToSeek(direction: 1 | -1, tap: () => void, seekBy: (sec: number) => void = seekPlayer) {
   const tapRef = useRef(tap)
-  useEffect(() => { tapRef.current = tap })
-  const control = useMemo(() => holdToSeek(direction, seekPlayer, () => tapRef.current()), [direction])
+  const seekRef = useRef(seekBy)
+  useEffect(() => {
+    tapRef.current = tap
+    seekRef.current = seekBy
+  })
+  const control = useMemo(() => holdToSeek(direction, (sec) => seekRef.current(sec), () => tapRef.current()), [direction])
   useEffect(() => control.dispose, [control])
   return {
     onPointerDown: (e: React.PointerEvent) => {

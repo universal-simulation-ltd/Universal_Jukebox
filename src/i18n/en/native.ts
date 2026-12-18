@@ -113,6 +113,8 @@ export default {
   'resume_playing': 'Playing now',
   'resume_music_aria': 'Resume the music: {title}',
   'resume_podcast_aria': 'Resume the podcast: {title}',
+  'resume_book': 'Resume audiobook', // the audiobook row in that sheet
+  'resume_book_aria': 'Resume the audiobook: {title}',
   'resume_nothing': 'Nothing to resume yet.',
 
   // Top of the Tune tab (TuneExtras)

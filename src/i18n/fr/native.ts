@@ -108,6 +108,8 @@ const native: Draft['native'] = {
   'resume_playing': 'En cours',
   'resume_music_aria': 'Reprendre la musique : {title}',
   'resume_podcast_aria': 'Reprendre le podcast : {title}',
+  'resume_book': 'Reprendre le livre audio',
+  'resume_book_aria': 'Reprendre le livre audio : {title}',
   'resume_nothing': 'Rien à reprendre pour l’instant.',
 
   // Top of the Tune tab (TuneExtras)

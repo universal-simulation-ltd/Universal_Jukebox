@@ -229,3 +229,21 @@ setContinuation((current, played) => {
   if (!book) return []
   return chaptersAfter(book.chapters, current.id, played).map((c) => chapterRef(book, c))
 })
+
+// ── The book to resume (James, 2026-12-18: the mini player's hold lists the
+// audiobook too) ─────────────────────────────────────────────────────────────
+
+/** The book the player has on, else the one listened to last: on the shelf or in the library. */
+export function lastBook(): Book | undefined {
+  const lib = usePodcastStore.getState().lib
+  const onNow = bookIdOf(lib.current?.feedUrl)
+  if (onNow) return useAudiobookStore.getState().book(onNow)
+  let best: { book: Book; at: number } | undefined
+  for (const book of [...useAudiobookStore.getState().shelf, ...libraryBooks()]) {
+    for (const c of book.chapters) {
+      const at = lib.progress[c.id]?.at
+      if (at && (!best || at > best.at)) best = { book, at }
+    }
+  }
+  return best?.book
+}

@@ -103,6 +103,8 @@ const native: Draft['native'] = {
   'resume_playing': 'In riproduzione',
   'resume_music_aria': 'Riprendi la musica: {title}',
   'resume_podcast_aria': 'Riprendi il podcast: {title}',
+  'resume_book': 'Riprendi l’audiolibro',
+  'resume_book_aria': 'Riprendi l’audiolibro: {title}',
   'resume_nothing': 'Ancora niente da riprendere.',
 
   'your_music': 'La tua musica',

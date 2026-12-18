@@ -26,9 +26,7 @@ const settings: Draft['settings'] = {
   'hide_resume_hint': 'Márcalo para quitar la tarjeta que aparece encima de tus álbumes, artistas y pistas con la última canción que estabas escuchando, en su aparato, para que la toques y sigas donde lo dejaste.',
   'account_title': 'Tu Universal ID',
   'account_manage': 'Gestionar en el Hub',
-  'account_note': 'Cerrar sesión aquí la cierra en todas las apps de UNI·SIM de este dispositivo.',
   'jukebox_reads': '¿Cómo quieres que se llame tu jukebox?',
-  'jukebox_reads_hint': 'Es el nombre de arriba de la app, en cada dispositivo donde hayas iniciado sesión.',
   'whose_jukebox': '¿De quién es este jukebox?',
   'whose_jukebox_hint': 'Tu nombre aparece arriba en la app. Déjalo vacío para Universal Jukebox. Se queda en este dispositivo.',
   'whose_jukebox_placeholder': 'Tu nombre',
@@ -168,8 +166,7 @@ const settings: Draft['settings'] = {
   'mode_bedside': 'Mesilla',
   'mode_speed': 'Velocidad', // podcast playback speed, in the drawer under the player
   'mode_love': 'Me encanta',
-  'your_name': 'Tu nombre',
-  'your_name_hint': 'El mismo nombre que «Llámame» en el Hub de UNI·SIM. Cámbialo aquí o allí y cambian los dos.',
+  'your_name': 'Llámame',
 
   'lyrics_title': 'Letras',
   'lyrics_note': 'Jukebox lee las letras con las que se etiquetaron tus archivos y los archivos .lrc guardados junto a una canción con el mismo nombre (vuelve a escanear después de añadirlos). La mayoría de los archivos no tienen ni lo uno ni lo otro.',

@@ -26,9 +26,7 @@ const settings: Draft['settings'] = {
   'hide_resume_hint': 'Albümlerinizin, sanatçılarınızın ve parçalarınızın üstünde en son çaldığınız şarkıyı kendi çalarında gösteren kartı kaldırmak için işaretleyin; bu kart, kaldığınız yerden devam etmek için dokunmanıza yarar.',
   'account_title': 'Universal ID’niz',
   'account_manage': 'Hub’da yönet',
-  'account_note': 'Buradan çıkış yapmak bu cihazdaki tüm UNI·SIM uygulamalarından çıkış yapar.',
   'jukebox_reads': 'Jukebox’ınızın adı nasıl görünsün?',
-  'jukebox_reads_hint': 'Uygulamanın üstündeki ad; oturum açtığınız her cihazda.',
   'whose_jukebox': 'Bu jukebox kimin?',
   'whose_jukebox_hint': 'Adınız uygulamanın üstünde görünür. Universal Jukebox için boş bırakın. Bu cihazda kalır.',
   'whose_jukebox_placeholder': 'Adınız',
@@ -168,8 +166,7 @@ const settings: Draft['settings'] = {
   'mode_bedside': 'Başucu',
   'mode_speed': 'Hız', // podcast playback speed, in the drawer under the player
   'mode_love': 'Sevdim',
-  'your_name': 'Adınız',
-  'your_name_hint': 'UNI·SIM Hub’daki “Hitap adı” ile aynı ad. Burada ya da orada değiştirin, ikisi de değişir.',
+  'your_name': 'Hitap adı',
 
   'lyrics_title': 'Şarkı sözleri',
   'lyrics_note': 'Jukebox, dosyalarınızın etiketlerindeki şarkı sözlerini ve bir şarkının yanına aynı adla kaydedilmiş .lrc dosyasını okur (ekledikten sonra yeniden tarayın). Çoğu dosyada ikisi de yoktur.',

@@ -1407,7 +1407,6 @@ function CallMeField({ placeholder }: { placeholder: string }) {
           }}
         />
       </span>
-      <span className="mt-2 block text-[12.5px] leading-relaxed text-slate-500 dark:text-slate-400">{t('settings.your_name_hint')}</span>
     </label>
   )
 }
@@ -1465,9 +1464,11 @@ export function YourJukebox() {
   type Pick = 'personal' | 'yours' | 'typed' | 'product'
   const value: Pick =
     choice.mode === 'product' ? 'product' : !typedName ? 'personal' : typedName === yours ? 'yours' : 'typed'
+  // Your name's and Universal Jukebox (James, 2026-12-18: "Your Jukebox"
+  // taken out). A name already chosen otherwise stays shown until changed.
   const options: Option<Pick>[] = [
     { value: 'personal', label: personal },
-    { value: 'yours', label: yours },
+    ...(value === 'yours' ? [{ value: 'yours' as const, label: yours }] : []),
     // A name typed on the website, kept as one of the choices.
     ...(value === 'typed' ? [{ value: 'typed' as const, label: typedName }] : []),
     { value: 'product', label: PRODUCT_TITLE },
@@ -1500,13 +1501,11 @@ export function YourJukebox() {
           } else choice.setMode('custom')
         }}
       />
-      <p className="-mt-2 px-5 text-[12.5px] text-slate-500 dark:text-slate-400">{t('settings.jukebox_reads_hint')}</p>
       <div className="px-5 py-4">
-        <p className="text-[12.5px] text-slate-500 dark:text-slate-400">{t('settings.account_note')}</p>
         <button
           type="button"
           onClick={() => void signOut(supabase)}
-          className="mt-2.5 text-[13px] font-semibold text-slate-700 hover:text-orange-700 dark:text-slate-200 dark:hover:text-orange-400"
+          className="text-[13px] font-semibold text-slate-700 hover:text-orange-700 dark:text-slate-200 dark:hover:text-orange-400"
         >
           {t('settings.sign_out')}
         </button>

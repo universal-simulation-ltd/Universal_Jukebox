@@ -26,9 +26,7 @@ const settings: Draft['settings'] = {
   'hide_resume_hint': 'Ankreuzen, um die Karte über deinen Alben, Interpreten und Titeln auszublenden, die den zuletzt gespielten Song auf seinem Abspielgerät zeigt, damit du per Tippen dort weitermachen kannst, wo du aufgehört hast.',
   'account_title': 'Deine Universal ID',
   'account_manage': 'Im Hub verwalten',
-  'account_note': 'Wenn du dich hier abmeldest, wirst du in allen UNI·SIM-Apps auf diesem Gerät abgemeldet.',
   'jukebox_reads': 'Wie soll deine Jukebox heißen?',
-  'jukebox_reads_hint': 'Der Name oben in der App, auf jedem Gerät, auf dem du angemeldet bist.',
   'whose_jukebox': 'Wessen Jukebox ist das?',
   'whose_jukebox_hint': 'Dein Name steht dann oben in der App. Leer lassen für Universal Jukebox. Er bleibt auf diesem Gerät.',
   'whose_jukebox_placeholder': 'Dein Name',
@@ -168,8 +166,7 @@ const settings: Draft['settings'] = {
   'mode_bedside': 'Nacht­tisch',
   'mode_speed': 'Tempo', // podcast playback speed, in the drawer under the player
   'mode_love': 'Favorit',
-  'your_name': 'Dein Name',
-  'your_name_hint': 'Derselbe Name wie „Nenn mich“ im UNI·SIM Hub. Änderst du ihn hier oder dort, ändert er sich an beiden Stellen.',
+  'your_name': 'Nenn mich',
 
   'lyrics_title': 'Songtexte',
   'lyrics_note': 'Jukebox liest die Songtexte aus den Tags deiner Dateien und aus einer .lrc-Datei, die mit demselben Namen neben einem Song gespeichert ist (lies nach dem Hinzufügen neu ein). Die meisten Dateien haben weder das eine noch das andere.',

@@ -103,6 +103,8 @@ const native: Draft['native'] = {
   'resume_playing': 'Şimdi çalıyor',
   'resume_music_aria': 'Müziğe devam et: {title}',
   'resume_podcast_aria': 'Podcast’e devam et: {title}',
+  'resume_book': 'Sesli kitaba devam et',
+  'resume_book_aria': 'Sesli kitaba devam et: {title}',
   'resume_nothing': 'Henüz devam edecek bir şey yok.',
 
   'your_music': 'Müziğiniz',

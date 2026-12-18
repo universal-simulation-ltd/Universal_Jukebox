@@ -50,6 +50,7 @@ import { VinylRecordFace } from '../components/decks/VinylRecord'
 import { ShelfRow } from '../components/Shelf'
 import { fallbackHue } from '../lib/art'
 import { IconBell, IconShuffle, IconBack15, IconDownload, IconDownloaded, IconForward30, IconGrip, IconMore, IconPause, IconPlay, IconPlus, IconPodcast, IconQueue, IconSearch } from './icons'
+import { seekPodcastBy, useHoldToSeek } from '../lib/holdToSeek'
 import './podcasts.css'
 
 type T = ReturnType<typeof useT>
@@ -1784,6 +1785,24 @@ export function PodcastPlayer() {
   const toggle = usePodcastStore((s) => s.toggle)
   const skip = usePodcastStore((s) => s.skip)
   const seek = usePodcastStore((s) => s.seek)
+  // A tap jumps 15 / 30; a hold runs on until let go (`lib/holdToSeek.ts`).
+  const isLoaded = () => {
+    const st = usePodcastStore.getState()
+    return !!st.lib.current && st.player.id === st.lib.current.id
+  }
+  const backHold = useHoldToSeek(
+    -1,
+    () => {
+      if (isLoaded()) return skip(-15)
+      const st = usePodcastStore.getState()
+      const was = st.lib.current ? st.lib.progress[st.lib.current.id]?.sec ?? 0 : 0
+      seek(Math.max(0, was - 15))
+    },
+    (sec) => {
+      if (isLoaded()) seekPodcastBy(skip)(sec)
+    },
+  )
+  const forwardHold = useHoldToSeek(1, () => { if (isLoaded()) skip(30) }, seekPodcastBy(skip))
   const setSpeed = usePodcastStore((s) => s.setSpeed)
   const markPlayed = usePodcastStore((s) => s.markPlayed)
   const finish = usePodcastStore((s) => s.finish)
@@ -1925,7 +1944,7 @@ export function PodcastPlayer() {
           <span aria-hidden>{duration ? `−${clock(Math.max(0, duration - at))}` : ''}</span>
         </div>
         <div className="jx-pod-controls">
-          <button type="button" className="jx-pod-skip" onClick={() => (loaded ? skip(-15) : seek(Math.max(0, at - 15)))} aria-label={t('podcasts.back15')}>
+          <button type="button" className="jx-pod-skip jx-holdable" {...backHold} aria-label={t('podcasts.back15')}>
             <IconBack15 />
           </button>
           <button type="button" className="jx-pod-big" onClick={toggle} aria-label={playing ? t('common.pause') : t('common.play')} aria-busy={busy || undefined}>
@@ -1933,7 +1952,7 @@ export function PodcastPlayer() {
               <svg viewBox="0 0 20 20" className="jx-pod-spin" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M10 3a7 7 0 1 0 7 7" /></svg>
             ) : playing ? <IconPause /> : <IconPlay />}
           </button>
-          <button type="button" className="jx-pod-skip" onClick={() => (loaded ? skip(30) : undefined)} aria-label={t('podcasts.forward30')} disabled={!loaded}>
+          <button type="button" className="jx-pod-skip jx-holdable" {...forwardHold} aria-label={t('podcasts.forward30')} disabled={!loaded}>
             <IconForward30 />
           </button>
         </div>
@@ -2170,6 +2189,7 @@ export function PodcastMini() {
   // A hold: resume the music or this podcast (`ResumeChooser`), as on the music's.
   const [choosing, setChoosing] = useState(false)
   const hold = useMiniHold(() => setChoosing(true))
+  const miniForwardHold = useHoldToSeek(1, () => skip(30), seekPodcastBy(skip))
   // Swiped down, deliberately, it goes away, as the music's does (`pillAway.ts`).
   const away = usePillSwipeAway()
   if (!current) return null
@@ -2201,7 +2221,7 @@ export function PodcastMini() {
       <button type="button" className="jx-mini-btn" onClick={toggle} aria-label={playing ? t('common.pause') : t('common.play')} aria-busy={(loaded && player.loading) || undefined}>
         {playing ? <IconPause /> : <IconPlay />}
       </button>
-      <button type="button" className="jx-mini-btn" onClick={() => skip(30)} disabled={!loaded} aria-label={t('podcasts.forward30')}>
+      <button type="button" className="jx-mini-btn jx-holdable" {...miniForwardHold} disabled={!loaded} aria-label={t('podcasts.forward30')}>
         <IconForward30 />
       </button>
     </div>
