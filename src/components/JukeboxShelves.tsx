@@ -58,6 +58,7 @@ export default function JukeboxShelves() {
   // at display time, so the picker's heading follows a language switch.
   const [picking, setPicking] = useState<{ shelfId: string; index: number } | null>(null)
   const showMostPlayed = useSettingsStore((s) => s.mostPlayedShelf)
+  const showRequests = useSettingsStore((s) => s.requestsShelf)
   const setSetting = useSettingsStore((s) => s.set)
   const [removed, setRemoved] = useState(false)
   useEffect(() => {
@@ -168,8 +169,9 @@ export default function JukeboxShelves() {
           </div>
         )
       })}
-      {/* Music to get, ticked off when the library has it (James, 2026-09-26). */}
-      <Requests />
+      {/* Music to get, ticked off when the library has it (James, 2026-09-26).
+          Hidden until turned on in Tune (James, 2026-12-18). */}
+      {showRequests && <Requests />}
       {picking && (
         <SongPicker
           shelfId={picking.shelfId}

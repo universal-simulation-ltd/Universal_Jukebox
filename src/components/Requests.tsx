@@ -67,6 +67,7 @@ export default function Requests() {
   const albums = useLibraryStore((s) => s.albums)
   const playTracks = usePlayerStore((s) => s.playTracks)
   const [adding, setAdding] = useState(false)
+  const [about, setAbout] = useState(false)
 
   const ordered = useMemo(() => requestsInOrder(requests), [requests])
   const index = useMemo(() => indexLibrary(tracks, albums), [tracks, albums])
@@ -98,6 +99,16 @@ export default function Requests() {
             {toGet > 0 ? t.plural('shelves.n_to_add_to_library', toGet) : requests.length === 0 ? t('shelves.to_add_to_library') : t('shelves.all_added')}
           </span>
         </p>
+        {/* ⓘ: what the shelf is for (James, 2026-12-18). */}
+        <button
+          type="button"
+          onClick={() => setAbout(!about)}
+          aria-expanded={about}
+          aria-label={t('shelves.requests_about_label')}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold text-sky-700 ring-1 ring-sky-300 dark:text-sky-300 dark:ring-sky-800"
+        >
+          i
+        </button>
         <div className="flex shrink-0 items-center gap-1.5">
           {got > 0 && (
             <button
@@ -110,6 +121,12 @@ export default function Requests() {
           )}
         </div>
       </div>
+      {about && (
+        <p className="mx-4 mb-2 flex items-start gap-2 rounded-2xl bg-white/70 px-3 py-2 text-[13px] text-slate-700 dark:bg-slate-900/50 dark:text-slate-300">
+          <span className="min-w-0 flex-1">{t('shelves.requests_about')}</span>
+          <button type="button" onClick={() => setAbout(false)} aria-label={t('common.close')} className="shrink-0 px-1 text-slate-500">✕</button>
+        </p>
+      )}
       <ShelfRow<Slot>
         items={slots}
         label={t('shelves.requests')}

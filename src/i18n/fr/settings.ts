@@ -38,6 +38,8 @@ const settings: Draft['settings'] = {
   'delete_account': 'Supprimer le compte',
   'hide_most_played': 'Masquer l’étagère Les plus écoutés',
   'hide_most_played_hint': 'Cochez pour retirer l’étagère en haut d’Étagères qui se remplit toute seule avec les morceaux que vous écoutez le plus. Les écoutes ne sont comptées que sur cet appareil.',
+  'show_requests': 'Afficher l’étagère Demandes',
+  'show_requests_hint': 'Un pense-bête pour vous : la musique à acheter ou à ajouter plus tard à votre bibliothèque, en bas d’Étagères. Jukebox n’achète rien.',
   'plays_counted_one': 'Écoutes comptées pour {count} morceau',
   'plays_counted_other': 'Écoutes comptées pour {count} morceaux',
   'reset_plays': 'Remettre les écoutes à zéro',

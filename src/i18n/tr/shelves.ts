@@ -94,6 +94,8 @@ const shelves: Draft['shelves'] = {
   'n_to_add_to_library_one': '{count} tanesi kitaplığa eklenecek',
   'n_to_add_to_library_other': '{count} tanesi kitaplığa eklenecek',
   'all_added': 'tümü eklendi',
+  'requests_about_label': 'Bu raf ne için?',
+  'requests_about': 'Kendine bir hatırlatma: sonra satın almayı ya da kitaplığına eklemeyi düşündüğün müziği buraya koy. Jukebox hiçbir şey satın almaz ya da indirmez. Kitaplığına girince isteği işaretle.',
   'clear_added_one': 'Eklenen {count} isteği temizle',
   'clear_added_other': 'Eklenen {count} isteği temizle',
   'request_plus_label': 'Bir şarkı, albüm ya da sanatçı iste',

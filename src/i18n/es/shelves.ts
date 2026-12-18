@@ -94,6 +94,8 @@ const shelves: Draft['shelves'] = {
   'n_to_add_to_library_one': '{count} para añadir a la biblioteca',
   'n_to_add_to_library_other': '{count} para añadir a la biblioteca',
   'all_added': 'todas añadidas',
+  'requests_about_label': '¿Para qué sirve este estante?',
+  'requests_about': 'Un recordatorio para ti: pon aquí la música que piensas comprar o añadir a tu biblioteca más tarde. Jukebox no compra ni descarga nada. Marca una petición cuando ya esté en tu biblioteca.',
   'clear_added_one': 'Quitar {count} añadida',
   'clear_added_other': 'Quitar {count} añadidas',
   'request_plus_label': 'Pedir una canción, un álbum o un artista',

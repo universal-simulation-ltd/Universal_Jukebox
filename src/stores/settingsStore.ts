@@ -363,6 +363,12 @@ export interface Settings {
   /** The Hits shelf at the very top of Shelves (`lib/hits.ts`); removed from there, back from Tune. */
   hitsShelf: boolean
   /**
+   * The Requests shelf at the foot of Shelves: a reminder to yourself of music
+   * to buy or add. Hidden unless turned on in Tune (James, 2026-12-18), except
+   * for someone who already has requests saved, who keeps seeing them.
+   */
+  requestsShelf: boolean
+  /**
    * Whether the Hits shelf may look the library's songs up on ListenBrainz,
    * MusicBrainz and Wikidata (James, 2026-10-28) — `lib/hits.ts`.
    *
@@ -584,6 +590,7 @@ export const DEFAULTS: Settings = {
   listDefaults: null,
   resumeCard: true,
   mostPlayedShelf: true,
+  requestsShelf: false,
   hitsShelf: true,
   hitsOnline: false,
   hitsDeep: false,
@@ -985,6 +992,7 @@ function readStored(given?: Record<string, unknown>): Settings {
     listDefaults: readListDefaults(stored.listDefaults),
     resumeCard: stored.resumeCard !== false,
     mostPlayedShelf: stored.mostPlayedShelf !== false,
+    requestsShelf: typeof stored.requestsShelf === 'boolean' ? stored.requestsShelf : hasSavedRequests(),
     hitsShelf: stored.hitsShelf !== false,
     // `=== true`, for the reason `lyricsOnline` gives above.
     hitsOnline: stored.hitsOnline === true,
@@ -1235,6 +1243,7 @@ export function settingsBlob(state: Settings): Settings {
     listDefaults: state.listDefaults,
     resumeCard: state.resumeCard,
     mostPlayedShelf: state.mostPlayedShelf,
+    requestsShelf: state.requestsShelf,
     hitsShelf: state.hitsShelf,
     hitsOnline: state.hitsOnline,
     hitsDeep: state.hitsDeep,
@@ -1265,4 +1274,14 @@ export function settingsBlob(state: Settings): Settings {
 /** The current settings, for non-React callers (the stores and the audio layer). */
 export function settings(): Settings {
   return useSettingsStore.getState()
+}
+
+/** Whether requests were saved before the Requests shelf could be hidden (`requestsStore`'s key). */
+function hasSavedRequests(): boolean {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem('jukebox:requests') ?? '[]')
+    return Array.isArray(raw) && raw.length > 0
+  } catch {
+    return false
+  }
 }

@@ -252,6 +252,13 @@ export default function Settings() {
             checked={!s.mostPlayedShelf}
             onChange={(v) => s.set('mostPlayedShelf', !v)}
           />
+          {/* James, 2026-12-18: hidden by default, with what it is for. */}
+          <Toggle
+            label={t('settings.show_requests')}
+            hint={t('settings.show_requests_hint')}
+            checked={s.requestsShelf}
+            onChange={(v) => s.set('requestsShelf', v)}
+          />
           <SavedPlays />
           {/* James, 2026-10-28: Hits ranks your songs by the world's plays,
               ratings and awards — online, so off until turned on. See `lib/hits.ts`.

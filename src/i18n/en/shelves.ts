@@ -105,6 +105,8 @@ export default {
   'n_to_add_to_library_one': '{count} to add to library', // lower case, after the heading "Requests"
   'n_to_add_to_library_other': '{count} to add to library',
   'all_added': 'all added', // lower case, after the heading "Requests"
+  'requests_about_label': 'What is this shelf for?', // the ⓘ button by the Requests heading (screen readers)
+  'requests_about': 'A reminder to yourself: put music here that you mean to buy or add to your library later. Jukebox doesn’t buy or download anything. Tick a request once it’s in your library.', // shown by that button
   'clear_added_one': 'Clear {count} added', // button: removes the ticked requests
   'clear_added_other': 'Clear {count} added',
   'request_plus_label': 'Request a song, album or artist', // screen-reader name of the + tile

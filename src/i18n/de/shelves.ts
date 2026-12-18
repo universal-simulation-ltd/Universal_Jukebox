@@ -94,6 +94,8 @@ const shelves: Draft['shelves'] = {
   'n_to_add_to_library_one': '{count} für die Mediathek',
   'n_to_add_to_library_other': '{count} für die Mediathek',
   'all_added': 'alle hinzugefügt',
+  'requests_about_label': 'Wofür ist dieses Regal?',
+  'requests_about': 'Eine Erinnerung für dich: Leg hier Musik ab, die du später kaufen oder deiner Mediathek hinzufügen willst. Jukebox kauft und lädt nichts. Hak einen Wunsch ab, sobald er in deiner Mediathek ist.',
   'clear_added_one': '{count} erledigten entfernen',
   'clear_added_other': '{count} erledigte entfernen',
   'request_plus_label': 'Song, Album oder Interpreten wünschen',

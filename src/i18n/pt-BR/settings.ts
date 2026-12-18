@@ -38,6 +38,8 @@ const settings: Draft['settings'] = {
   'delete_account': 'Excluir conta',
   'hide_most_played': 'Ocultar a estante Mais tocadas',
   'hide_most_played_hint': 'Marque para tirar a estante do topo de Estantes que se enche sozinha com as músicas que você mais ouve. As reproduções são contadas só neste aparelho.',
+  'show_requests': 'Mostrar a estante Pedidos',
+  'show_requests_hint': 'Um lembrete para você da música que quer comprar ou adicionar à biblioteca depois, no fim de Estantes. O Jukebox não compra nada.',
   'plays_counted_one': 'Reproduções contadas de {count} música',
   'plays_counted_other': 'Reproduções contadas de {count} músicas',
   'reset_plays': 'Zerar as reproduções',

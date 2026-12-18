@@ -36,6 +36,8 @@ const settings: Draft['settings'] = {
   'delete_account': 'Hesabı sil',
   'hide_most_played': 'En çok çalınanlar rafını gizle',
   'hide_most_played_hint': 'Raflar’ın en üstünde, en çok dinlediğiniz şarkılarla kendiliğinden dolan rafı kaldırmak için işaretleyin. Dinlemeler yalnızca bu cihazda sayılır.',
+  'show_requests': 'İstekler rafını göster',
+  'show_requests_hint': 'Sonra satın almak ya da kitaplığına eklemek istediğin müzik için kendine bir hatırlatma, Raflar’ın en altında. Jukebox hiçbir şey satın almaz.',
   'plays_counted_one': '{count} şarkının dinlenmeleri sayıldı',
   'plays_counted_other': '{count} şarkının dinlenmeleri sayıldı',
   'reset_plays': 'Dinleme sayılarını sıfırla',

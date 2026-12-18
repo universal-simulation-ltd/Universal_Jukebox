@@ -36,6 +36,8 @@ const settings: Draft['settings'] = {
   'delete_account': 'Konto löschen',
   'hide_most_played': 'Regal „Meistgespielt“ ausblenden',
   'hide_most_played_hint': 'Anhaken, um das Regal oben unter „Regale“ auszublenden, das sich selbst mit deinen meistgespielten Songs füllt. Gezählt wird nur auf diesem Gerät.',
+  'show_requests': 'Regal „Wünsche“ zeigen',
+  'show_requests_hint': 'Eine Erinnerung für dich an Musik, die du später kaufen oder deiner Mediathek hinzufügen willst, ganz unten in Regale. Jukebox kauft nichts.',
   'plays_counted_one': 'Wiedergaben für {count} Song gezählt',
   'plays_counted_other': 'Wiedergaben für {count} Songs gezählt',
   'reset_plays': 'Wiedergaben zurücksetzen',

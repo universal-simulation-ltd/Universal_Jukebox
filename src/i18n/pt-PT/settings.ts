@@ -36,6 +36,8 @@ const settings: Draft['settings'] = {
   'delete_account': 'Eliminar conta',
   'hide_most_played': 'Ocultar a prateleira Mais tocadas',
   'hide_most_played_hint': 'Assinale para tirar a prateleira no topo de Prateleiras que se enche sozinha com as músicas que mais ouve. As reproduções são contadas só neste dispositivo.',
+  'show_requests': 'Mostrar a prateleira Pedidos',
+  'show_requests_hint': 'Um lembrete para si da música que quer comprar ou adicionar à biblioteca mais tarde, no fundo de Prateleiras. O Jukebox não compra nada.',
   'plays_counted_one': 'Reproduções contadas de {count} música',
   'plays_counted_other': 'Reproduções contadas de {count} músicas',
   'reset_plays': 'Repor as reproduções a zero',

@@ -49,6 +49,8 @@ export default {
   'delete_account': 'Delete account', // button, phone app only: deletes the Universal ID (App Review 5.1.1(v))
   'hide_most_played': 'Hide the Most played shelf', // tick box; “Most played” is the shelf's name
   'hide_most_played_hint': 'Tick to take away the shelf at the top of Shelves that fills itself with the songs you play most. Plays are counted on this device only.',
+  'show_requests': 'Show the Requests shelf', // switch; “Requests” is the shelf’s name
+  'show_requests_hint': 'A reminder to yourself of music to buy or add to your library later, at the foot of Shelves. Jukebox doesn’t buy anything.', // under it: what the shelf is for
   'plays_counted_one': 'Plays counted for {count} song', // above “Reset play counts”; plays of your own songs on this device
   'plays_counted_other': 'Plays counted for {count} songs',
   'reset_plays': 'Reset play counts', // link: empties Most played
