@@ -34,7 +34,6 @@ export default {
   'start_another_shelf': 'Start another shelf',
   'starter_name': 'A few to start with', // the name of the shelf the app fills with five songs the first time, to show what a shelf is
   'loved_name': 'Loved', // the name the ♥ button gives the shelf it makes
-  'starter_hint': 'A shelf is your own playlist. Tap + to add a song, Fine-tune to take these off, or tap the name to rename it.', // under that shelf; “Fine-tune” is the shelf's button
   'most_played': 'Most played', // the shelf that fills itself with the songs played most
   'most_played_remove': 'Remove', // small button on that shelf; short
   'most_played_remove_label': 'Remove the Most played shelf', // screen reader for that button
@@ -69,17 +68,12 @@ export default {
   'hits_plays_short_other': '{count} plays',
   'hits_biggest': 'Biggest hits', // on an artist's page: their songs the world plays most
   'name_for_shelf': 'Name for {name}', // screen-reader name of the box for renaming a shelf
-  'tap_to_rename': 'Tap to rename', // tooltip on a shelf's name
   'shelf_empty': 'empty', // lower case, after the shelf's name where its song count would be
-  'fine_tune': 'Fine-tune', // button: rearrange or take records off the shelf; short
   'add_song_to_shelf': 'Add a song to {name}', // screen-reader name of the + tile
   'add_another_song': 'Add another song', // caption under the + tile
   'an_empty_shelf': 'An empty shelf', // caption under the + tile of an empty shelf
   'tap_plus_to_add': 'Tap + to put a song on it',
-  'record_caption_editing': '{artist} — tap a record to move it or take it off',
   'record_caption_hint': '{artist}: tap the record to play the shelf from here', // shown until the person has played from a shelf once
-  'move_left': '‹ Move left', // keep the arrow on the side it points to
-  'move_right': 'Move right ›',
   'take_off': 'Take off', // removes the record from the shelf
   'add_songs_to': 'Add songs to {name}', // heading of the song picker
   'search_your_songs': 'Search your songs',
@@ -153,9 +147,16 @@ export default {
   'noun_shelves': 'shelves',
   'delete_shelves_one': 'Delete {count} shelf? The songs on it stay in your library.', // asked before Delete selected on the web Jukebox tab: deletes the shelves, never the songs
   'delete_shelves_other': 'Delete {count} shelves? The songs on them stay in your library.',
-  'take_off_songs_one': 'Take {count} song off {name}? It stays in your library.', // asked before Remove selected in Fine-tune (web); {name} is the shelf’s name
-  'take_off_songs_other': 'Take {count} songs off {name}? They stay in your library.',
   'songs_on_named': 'The songs on {name}', // screen reader: the list of a shelf’s songs in Fine-tune (web)
   'remove_shelf_ask': 'Remove the {name} shelf?', // asked before Remove takes Most played or Hits away; {name} is the shelf
   'remove_shelf_back': 'You can bring it back in Tune this app, under Your library.', // under that question
+  'edit': 'Edit',
+  'shelf_name': 'Name',
+  'move_up_named': 'Move {title} up',
+  'move_down_named': 'Move {title} down',
+  'take_off_named': 'Take {title} off the shelf',
+  'taken_off': 'Took {title} off',
+  'add_songs': 'Add songs',
+  'remove_shelf': 'Remove shelf',
+  'remove_shelf_songs_stay': 'The songs stay in your library.',
 } as const

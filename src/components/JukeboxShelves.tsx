@@ -10,7 +10,8 @@ import { matchTracks } from '../lib/search'
 import { NAME_MAX, NEW_SHELF, shelfName, shelvesToShow } from '../lib/shelves'
 import { useLibraryStore } from '../stores/libraryStore'
 import { usePlayerStore } from '../stores/playerStore'
-import { starterShelfId, useShelvesStore } from '../stores/shelvesStore'
+import { useShelvesStore } from '../stores/shelvesStore'
+import type { JukeboxShelf } from '../lib/shelves'
 import { mostPlayed, usePlayCounts } from '../lib/playCounts'
 import { RATING_MIN_VOTES, rankHits } from '../lib/hits'
 import { activeProgress, deepProgress, hitsProgress, useHitsStore } from '../stores/hitsStore'
@@ -66,7 +67,6 @@ export default function JukeboxShelves() {
     const timer = window.setTimeout(() => setRemoved(false), 5000)
     return () => window.clearTimeout(timer)
   }, [removed])
-  const starterId = starterShelfId()
   // Hits, above everything (James, 2026-10-28) — not for the example's
   // made-up songs, whether tried or loaded.
   const showHits = useSettingsStore((s) => s.hitsShelf) && !barsHits()
@@ -160,12 +160,7 @@ export default function JukeboxShelves() {
               albumOf={albumOf}
               onAdd={() => setPicking({ shelfId: shelf.id, index: i })}
               ticked={ticking && shelf.id !== NEW_SHELF ? { on: sel.has(shelf.id), toggle: () => sel.toggle(shelf.id) } : undefined}
-              tickSongs={ticking}
             />
-            {/* The shelf the app filled to show what a shelf is says so. */}
-            {shelf.id === starterId && (
-              <p className="mt-2 text-center text-[13px] text-slate-500 dark:text-slate-400">{t('shelves.starter_hint')}</p>
-            )}
           </div>
         )
       })}
@@ -412,7 +407,7 @@ function HitsShelf({ tracks, albumOf, onRemove }: { tracks: readonly Track[]; al
 }
 
 function JukeboxShelfRow({
-  shelfId, name, named, songs, albumOf, onAdd, ticked, tickSongs = false,
+  shelfId, name, named, songs, albumOf, onAdd, ticked,
 }: {
   shelfId: string
   name: string
@@ -422,82 +417,32 @@ function JukeboxShelfRow({
   onAdd(): void
   /** The shelf's own tick box, for deleting several shelves (`lib/selectSeveral.ts`). */
   ticked?: { on: boolean; toggle(): void }
-  /** Fine-tune lists the songs with tick boxes, to take several off at once — the website only. */
-  tickSongs?: boolean
 }) {
   const t = useT()
-  const toggle = useShelvesStore((s) => s.toggle)
-  const rename = useShelvesStore((s) => s.rename)
-  const move = useShelvesStore((s) => s.move)
-  /** Editing: the record picked to move or take off. */
-  const [picked, setPicked] = useState<string | null>(null)
-  /** Renaming: the name being typed. */
-  const [draft, setDraft] = useState<string | null>(null)
   const playTracks = usePlayerStore((s) => s.playTracks)
   const shuffle = usePlayerStore((s) => s.shuffle)
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle)
   const [editing, setEditing] = useState(false)
   const shelfPlayLearnt = useSettingsStore((s) => s.tipsSeen.includes('shelfPlay'))
   const slots: Slot[] = [...songs, PLUS]
-  // Fine-tune on the website: tick several of the shelf's songs, then take them
-  // off together, each the way Take off does (`toggle`). They stay in the
-  // library. Only songs still on the shelf are toggled: toggling one that is
-  // not on it would put it back, and on a shelf that has gone would start a
-  // new one.
-  const songSel = useSelection(editing && tickSongs ? songs.map((s) => s.id) : [])
-  const takeOffTicked = (ids: string[]) => {
-    for (const id of ids) {
-      if (useShelvesStore.getState().shelves.find((s) => s.id === shelfId)?.trackIds.includes(id)) toggle(shelfId, id)
-    }
-    if (picked && ids.includes(picked)) setPicked(null)
-  }
   const pill = CHIP
 
   return (
     <div>
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-        {/* The name: tap it to call the shelf something (James, 2026-09-11). */}
-        {draft !== null ? (
-          <input
-            autoFocus
-            value={draft}
-            maxLength={NAME_MAX}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={() => {
-              rename(shelfId, draft)
-              setDraft(null)
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') e.currentTarget.blur()
-              if (e.key === 'Escape') setDraft(null)
-            }}
-            aria-label={t('shelves.name_for_shelf', { name })}
-            className="min-w-0 flex-1 rounded-lg border border-orange-400 bg-white px-2.5 py-1 text-[14px] font-semibold text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-slate-100"
-          />
-        ) : (
-          <p className="flex min-w-0 items-center gap-2 text-[14px] font-semibold text-slate-900 dark:text-slate-100">
-            {ticked && <SelectCheckbox checked={ticked.on} onChange={ticked.toggle} label={t('library.select_item', { name })} />}
-            <span className="min-w-0">
-            {named ? (
-              <button type="button" onClick={() => setDraft(name)} title={t('shelves.tap_to_rename')} className="inline-flex items-center gap-1.5 hover:text-orange-700 dark:hover:text-orange-400">
-                {name}
-                <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M12.5 4.5l3 3L7 16H4v-3z" />
-                </svg>
-              </button>
-            ) : (
-              name
-            )}
+        <p className="flex min-w-0 items-center gap-2 text-[14px] font-semibold text-slate-900 dark:text-slate-100">
+          {ticked && <SelectCheckbox checked={ticked.on} onChange={ticked.toggle} label={t('library.select_item', { name })} />}
+          <span className="min-w-0">
+            {name}
             <span className="ml-1.5 font-normal text-slate-500 dark:text-slate-400">{songs.length > 0 ? t.plural('common.songs', songs.length) : t('shelves.shelf_empty')}</span>
-            </span>
-          </p>
-        )}
+          </span>
+        </p>
       </div>
       <ShelfRow<Slot>
         items={slots}
         label={name}
         size="record"
-        verb={editing ? 'pick' : 'play_from'}
+        verb="play_from"
         keyOf={(s) => (isPlus(s) ? 'plus' : s.id)}
         nameOf={(s) => (isPlus(s) ? name : s.title)}
         labelOf={(s) => (isPlus(s) ? t('shelves.add_song_to_shelf', { name }) : undefined)}
@@ -510,16 +455,13 @@ function JukeboxShelfRow({
               </svg>
             </span>
           ) : (
-            <span className={`relative block rounded-md ${editing && picked === s.id ? 'ring-4 ring-orange-500 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950' : ''}`}>
-              <SleeveRecord album={albumOf(s)} grooves={grooveRings(s.durationSec)} />
-            </span>
+            <SleeveRecord album={albumOf(s)} grooves={grooveRings(s.durationSec)} />
           )
         }
-        // The + tile, and every record while taking them off, act on the first tap.
-        direct={(s) => isPlus(s) || editing}
+        // The + tile acts on the first tap.
+        direct={(s) => isPlus(s)}
         open={(s, i) => {
           if (isPlus(s)) onAdd()
-          else if (editing) setPicked((p) => (p === s.id ? null : s.id))
           else {
             markTipSeen('shelfPlay')
             playTracks(songs, i)
@@ -529,15 +471,9 @@ function JukeboxShelfRow({
           if (isPlus(s)) {
             return { title: songs.length > 0 ? t('shelves.add_another_song') : t('shelves.an_empty_shelf'), detail: t('shelves.tap_plus_to_add') }
           }
-          // The how-to goes once a shelf has been played from (`TipId`);
-          // Edit's stays, since it is a different mode's instructions.
+          // The how-to goes once a shelf has been played from (`TipId`).
           const artist = s.artist ?? s.albumArtist ?? t('common.unknown_artist')
-          return {
-            title: s.title,
-            detail: editing
-              ? t('shelves.record_caption_editing', { artist })
-              : shelfPlayLearnt ? artist : t('shelves.record_caption_hint', { artist }),
-          }
+          return { title: s.title, detail: shelfPlayLearnt ? artist : t('shelves.record_caption_hint', { artist }) }
         }}
       />
       {songs.length > 0 && (
@@ -557,70 +493,115 @@ function JukeboxShelfRow({
             <ShuffleGlyph />
             {t('common.shuffle')}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEditing((e) => !e)
-              setPicked(null)
-            }}
-            aria-pressed={editing}
-            className={pill}
-          >
-            {editing ? t('common.done') : t('shelves.fine_tune')}
-          </button>
+          {named && (
+            <button type="button" onClick={() => setEditing((e) => !e)} aria-pressed={editing} aria-expanded={editing} className={pill}>
+              {t('shelves.edit')}
+            </button>
+          )}
         </div>
       )}
-      {editing && picked && (
-        // Move the picked record along the shelf, or take it off.
-        <div className="u-chips mt-3 justify-center">
-          <button type="button" onClick={() => move(shelfId, picked, -1)} className={pill} disabled={songs[0]?.id === picked}>
-            {t('shelves.move_left')}
-          </button>
-          <button type="button" onClick={() => move(shelfId, picked, 1)} className={pill} disabled={songs[songs.length - 1]?.id === picked}>
-            {t('shelves.move_right')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              toggle(shelfId, picked)
-              setPicked(null)
+      {editing && named && <ShelfEditor shelfId={shelfId} name={name} songs={songs} onAdd={onAdd} onGone={() => setEditing(false)} />}
+    </div>
+  )
+}
+
+/**
+ * A shelf's Edit (James, 2026-12-18: "review the UI on that page. It's quite
+ * complicated. When creating or editing shelves"): everything about one shelf
+ * in one list under it, in place of Fine-tune's pick-a-record-then-a-chip, the
+ * pencil on the name and the paragraph under the starter shelf. The name to
+ * type over, each song with up, down and take off (Undo for a slip), Add
+ * songs, and Remove shelf, which takes the starter shelf away too (James, the
+ * same day). Saves as it goes; Edit again closes it.
+ */
+function ShelfEditor({ shelfId, name, songs, onAdd, onGone }: { shelfId: string; name: string; songs: Track[]; onAdd(): void; onGone(): void }) {
+  const t = useT()
+  const toggle = useShelvesStore((s) => s.toggle)
+  const rename = useShelvesStore((s) => s.rename)
+  const move = useShelvesStore((s) => s.move)
+  const removeShelves = useShelvesStore((s) => s.removeShelves)
+  const replaceAll = useShelvesStore((s) => s.replaceAll)
+  const [draft, setDraft] = useState(name)
+  useEffect(() => setDraft(name), [name])
+  // The shelves as they were before the last song came off, for Undo.
+  const [undo, setUndo] = useState<{ before: JukeboxShelf[]; title: string } | null>(null)
+  useEffect(() => {
+    if (!undo) return
+    const timer = window.setTimeout(() => setUndo(null), 6000)
+    return () => window.clearTimeout(timer)
+  }, [undo])
+  const takeOff = (song: Track) => {
+    const before = useShelvesStore.getState().shelves
+    toggle(shelfId, song.id)
+    setUndo({ before, title: song.title })
+  }
+  const removeShelf = async () => {
+    if (!(await askFirst(t('shelves.remove_shelf_ask', { name }), t('shelves.remove_shelf_songs_stay'), t('shelves.remove_shelf'), false))) return
+    onGone()
+    removeShelves([shelfId])
+  }
+  const row = 'flex items-center gap-1 py-1.5'
+  const iconBtn = 'grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+  return (
+    <div className="mx-auto mt-4 max-w-xl rounded-2xl border border-slate-200 px-4 py-3 dark:border-slate-800">
+      <label className="block">
+        <span className="text-[12px] font-medium text-slate-500 dark:text-slate-400">{t('shelves.shelf_name')}</span>
+        <span className="u-field u-field--sm mt-1">
+          <input
+            value={draft}
+            maxLength={NAME_MAX}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => rename(shelfId, draft)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur()
             }}
-            className={CHIP}
-          >
-            {t('shelves.take_off')}
-          </button>
-        </div>
-      )}
-      {editing && tickSongs && songs.length > 0 && (
-        // The shelf's songs as a list, each with its tick box, so several come
-        // off at once — a row of records is no place for tick boxes.
-        <div className="mx-auto mt-4 max-w-xl">
-          <SelectionBar
-            sel={songSel}
-            // Remove selected: the songs leave the shelf, not the library (SDK 0.228.0).
-            action="remove"
-            noun={{ one: t('library.noun_song'), other: t('library.noun_songs') }}
-            onDelete={takeOffTicked}
-            confirm={(_, n) => askFirst(t.plural('shelves.take_off_songs', n, { name }), undefined, t('shelves.take_off'), false)}
-            className="mb-1"
+            enterKeyHint="done"
+            className="min-w-0"
           />
-          <ul aria-label={t('shelves.songs_on_named', { name })} className="divide-y divide-slate-200 dark:divide-slate-800">
-            {songs.map((song) => (
-              <li key={song.id}>
-                <label className="flex cursor-pointer items-center gap-3 py-2">
-                  <SelectCheckbox checked={songSel.has(song.id)} onChange={() => songSel.toggle(song.id)} label={t('library.select_item', { name: song.title })} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] text-slate-900 dark:text-slate-100">{song.title}</span>
-                    <span className="block truncate text-[12px] text-slate-500 dark:text-slate-400">
-                      {song.artist ?? song.albumArtist ?? t('common.unknown_artist')}
-                    </span>
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        </div>
+        </span>
+      </label>
+      <ul aria-label={t('shelves.songs_on_named', { name })} className="mt-2 divide-y divide-slate-200 dark:divide-slate-800">
+        {songs.map((song, i) => (
+          <li key={song.id} className={row}>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] text-slate-900 dark:text-slate-100">{song.title}</span>
+              <span className="block truncate text-[12px] text-slate-500 dark:text-slate-400">{song.artist ?? song.albumArtist ?? t('common.unknown_artist')}</span>
+            </span>
+            <button type="button" className={iconBtn} disabled={i === 0} onClick={() => move(shelfId, song.id, -1)} aria-label={t('shelves.move_up_named', { title: song.title })}>
+              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M10 15V5M5.5 9.5 10 5l4.5 4.5" /></svg>
+            </button>
+            <button type="button" className={iconBtn} disabled={i === songs.length - 1} onClick={() => move(shelfId, song.id, 1)} aria-label={t('shelves.move_down_named', { title: song.title })}>
+              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M10 5v10M5.5 10.5 10 15l4.5-4.5" /></svg>
+            </button>
+            <button type="button" className={iconBtn} onClick={() => takeOff(song)} aria-label={t('shelves.take_off_named', { title: song.title })}>
+              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" /></svg>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {undo && (
+        <p role="status" className="mt-1 flex items-center justify-between gap-2 text-[12.5px] text-slate-500 dark:text-slate-400">
+          <span className="min-w-0 truncate">{t('shelves.taken_off', { title: undo.title })}</span>
+          <button
+            type="button"
+            onClick={() => {
+              replaceAll(undo.before)
+              setUndo(null)
+            }}
+            className="shrink-0 font-semibold text-orange-700 dark:text-orange-400"
+          >
+            {t('common.undo')}
+          </button>
+        </p>
       )}
+      <div className="u-chips mt-3 justify-between">
+        <button type="button" onClick={onAdd} className={CHIP}>
+          + {t('shelves.add_songs')}
+        </button>
+        <button type="button" onClick={() => void removeShelf()} className={CHIP}>
+          {t('shelves.remove_shelf')}
+        </button>
+      </div>
     </div>
   )
 }
