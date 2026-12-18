@@ -296,6 +296,10 @@ Nur drei Funktionen senden überhaupt etwas über Ihre Musik, und keine davon tu
 
 Die Antworten der ersten beiden werden auf Ihrem Gerät gespeichert, sodass ein Song nur einmal abgefragt wird. „Diese App anpassen“ zeigt, wie viele es sind, und lässt Sie sie vergessen. Audio verlässt Ihr Gerät nie.
 
+## Podcasts und Hörbücher
+
+Auf dem Handy liest der Tab Podcasts den Feed jeder Sendung von ihrem eigenen Server und sucht die eingegebenen Wörter in Apples Podcast-Verzeichnis. Der Tab Hörbücher durchsucht die Bücher von LibriVox im Internet Archive (archive.org) und spielt die Kapitel von dort ab. Keiner der beiden sendet etwas über Ihre Musik. Die Sendungen, denen Sie folgen, Ihr Bücherregal und Ihre Stelle bleiben auf Ihrem Gerät; angemeldet folgen die Sendungen und Ihre Stelle darin auch Ihrem Konto.
+
 ## Kein Konto
 
 Nichts in Jukebox erfordert eine Anmeldung, auf keinem Gerät. Sind Sie auf der Website oder auf Ihrem Smartphone bereits bei einer UNI·SIM-App angemeldet, erkennt Jukebox Sie und setzt Ihren Namen in den Titel, und speichert Ihre Einstellungen aus „Diese App anpassen“ in Ihrem Konto, damit Ihre anderen Geräte ihnen folgen (die neueste Änderung gilt). Lautstärke und Pegel, Wachhalten, Song-Benachrichtigungen, die Ansicht der Mediathek und die Tipps bleiben auf jedem Gerät. Abgemeldet speichert Jukebox nichts in einem Konto. Jukebox selbst fordert Sie nie zur Anmeldung auf, und die Windows-App hat überhaupt keine Anmeldung. Jukebox zählt nicht, wie oft es geöffnet wird. Die Smartphone- und Windows-Apps senden beim Start nichts (angemeldet holen die Smartphone-Apps Ihre Einstellungen aus „Diese App anpassen“); die Website vermerkt nur bei angemeldeten Personen einmal, dass sie geöffnet wurde, ohne etwas über Ihre Musik.

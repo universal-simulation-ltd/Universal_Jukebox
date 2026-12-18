@@ -296,6 +296,10 @@ Solo tres funciones envían algo sobre su música, y ninguna hace nada hasta que
 
 Las respuestas de las dos primeras se guardan en su dispositivo, así que cada canción se consulta una sola vez. La página Ajustar esta app muestra cuántas hay y le permite olvidarlas. Ningún audio sale nunca de su dispositivo.
 
+## Pódcasts y audiolibros
+
+En el móvil, la pestaña Pódcasts lee el feed de cada programa desde su propio servidor y busca las palabras que escribe en el directorio de pódcasts de Apple. La pestaña Audiolibros busca los libros de LibriVox en Internet Archive (archive.org) y reproduce los capítulos desde allí. Ninguna envía nada sobre su música. Los programas que sigue, su estantería de libros y dónde se quedó se guardan en su dispositivo; con la sesión iniciada, los programas que sigue y dónde se quedó también siguen a su cuenta.
+
 ## Sin cuenta
 
 Nada en Jukebox requiere iniciar sesión, en ningún dispositivo. Si ya ha iniciado sesión en una app de UNI·SIM en el sitio web o en su móvil, Jukebox lo reconoce y pone su nombre en el título, y guarda sus ajustes de Ajustar esta app en su cuenta para que sus otros dispositivos los sigan (gana el cambio más reciente). El volumen y el nivel, mantener la pantalla encendida, los avisos de canciones, la vista de la biblioteca y los consejos se quedan en cada dispositivo. Sin sesión iniciada, Jukebox no guarda nada en una cuenta. Jukebox nunca le pide iniciar sesión, y la app de Windows no tiene inicio de sesión. Jukebox no cuenta cuántas veces se abre. Las apps para móvil y Windows no envían nada al iniciarse (con la sesión iniciada, las apps para móvil recuperan sus ajustes de Ajustar esta app); el sitio web, solo si ha iniciado sesión, anota una vez que se ha abierto, sin nada sobre su música.

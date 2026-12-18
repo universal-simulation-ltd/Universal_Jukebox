@@ -1,0 +1,60 @@
+// English (en-GB): the Audiobooks tab (phone app, 2026-12-18). Never the long
+// dash in these: a comma, colon, full stop or brackets instead (the suite's rule).
+export default {
+  'heading': 'Audiobooks', // the tab's page heading
+  'sub': 'Free books, read by volunteers', // under the heading: where the books come from
+  'pull_hint': 'Pull down to search', // the bubble that shows the search can be pulled down
+  'search': 'Search books and authors', // the search box's label
+  'shelf': 'Your shelf', // section label: books you added or started
+  'empty': 'Books you add or start listening to go on your shelf.', // shown while the shelf is empty
+  'results': 'Books found', // section label above search results
+  'popular': 'Most popular', // section label above the most downloaded books
+  'language': 'Language', // the row of language chips (screen readers)
+  'genres': 'Genres', // the row of genre chips (screen readers)
+  'lang_en': 'English', // chip: books read in English
+  'lang_de': 'German', // chip: books read in German
+  'lang_es': 'Spanish', // chip: books read in Spanish
+  'lang_fr': 'French', // chip: books read in French
+  'lang_it': 'Italian', // chip: books read in Italian
+  'lang_pt': 'Portuguese', // chip: books read in Portuguese
+  'lang_all': 'All languages', // chip: books in every language
+  'genre_mystery': 'Mystery',
+  'genre_adventure': 'Adventure',
+  'genre_romance': 'Romance',
+  'genre_scifi': 'Science fiction', // genre chip
+  'genre_fantasy': 'Fantasy',
+  'genre_horror': 'Horror',
+  'genre_children': 'Children',
+  'genre_humour': 'Humour', // genre chip
+  'genre_poetry': 'Poetry',
+  'genre_history': 'History',
+  'genre_philosophy': 'Philosophy',
+  'offline': 'The book catalogue can’t be reached. Check your connection and try again.', // the catalogue could not be reached
+  'nothing': 'No books found for “{query}”.', // a search found no book
+  'nothing_here': 'No books here yet.', // a genre and language with no book
+  'more': 'More books', // button under the list: the next page of books
+  'credit': 'Recordings from LibriVox, read by volunteers and in the public domain, hosted by the Internet Archive.', // small print at the bottom of the tab and each book
+  'remove': 'Remove', // swipe action: take the book off the shelf
+  'remove_named': 'Remove {title} from your shelf', // that swipe action, for screen readers
+  'removed': '{title} taken off your shelf', // the toast after removing, with Undo
+  'version': 'Reading {n}', // a second reading of the same book by another volunteer
+  'chapters_one': '{count} chapter', // how many chapters a book has
+  'chapters_other': '{count} chapters',
+  'chapter_of': 'Chapter {n} of {total}', // how far through: the chapter to carry on with, of all of them
+  'finished': 'Finished', // every chapter played
+  'chapter_n': 'Chapter {n}', // the name of a chapter that has none of its own
+  'missing': 'This book is no longer in the catalogue.', // the book is no longer in the catalogue
+  'about': 'About this book', // button: show the book’s description
+  'hide_about': 'Hide about', // button: hide it again
+  'pause': 'Pause', // button on the book page while it plays
+  'listen_again': 'Listen again', // button: every chapter played, start from the beginning
+  'continue': 'Continue', // button: carry on where you got to (the chapter is shown above it)
+  'start': 'Play', // button: play the first chapter
+  'add': 'Add to shelf', // button: put the book on your shelf without playing it
+  'chapters_heading': 'Chapters', // section label above the chapter list
+  'played': 'Played', // under a chapter that was listened to
+  'left': '{time} left', // under a chapter part-listened, {time} like 12:05
+  'offline_saved': 'Showing the copy on this phone: the catalogue can’t be reached.', // the book showed from the phone’s copy as the catalogue could not be reached
+  'whats_new_title': 'Audiobooks', // the new features sheet: the tab’s name
+  'whats_new_body': 'A new tab of free audiobooks: thousands of classics read by LibriVox volunteers. Search or browse by genre, keep books on your shelf and carry on chapter by chapter where you left off.', // the new features sheet: what it does
+}

@@ -13,8 +13,9 @@ import about from './about.ts'
 import shelves from './shelves.ts'
 import tidy from './tidy.ts'
 import podcasts from './podcasts.ts'
+import audiobooks from './audiobooks.ts'
 
-export const en = { common, app, native, landing, library, player, decks, settings, lyrics, about, shelves, tidy, podcasts }
+export const en = { common, app, native, landing, library, player, decks, settings, lyrics, about, shelves, tidy, podcasts, audiobooks }
 
 /** The shape every language must match exactly, once it is finished. */
 export type Messages = {

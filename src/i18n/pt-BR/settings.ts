@@ -18,6 +18,7 @@ const settings: Draft['settings'] = {
   'summary_opens_on_jukebox': 'Abre em Jukebox',
   'summary_opens_on_mix': 'Abre em Mixar',
   'summary_opens_on_podcasts': 'Abre em Podcasts',
+  'summary_opens_on_audiobooks': 'Abre em Audiolivros',
   'open_library_on': 'Abrir minha biblioteca em',
   'home_artists': 'Artistas',
   'home_albums': 'Álbuns',

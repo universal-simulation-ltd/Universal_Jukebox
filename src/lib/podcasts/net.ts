@@ -1,6 +1,8 @@
 // Fetching a feed or a search: the ONLY network requests the Podcasts tab
 // makes, to the feed's own host and to Apple's search. No cookies, no account,
 // nothing about the person.
+// The Audiobooks tab asks through here too, of the Internet Archive only
+// (`lib/audiobooks/archive.ts`).
 //
 // ⚠️ IN THE PHONE APP, NATIVE HTTP. Feeds live on thousands of hosts and most
 // send no CORS headers, so the WebView's `fetch` could not read them. Capacitor's

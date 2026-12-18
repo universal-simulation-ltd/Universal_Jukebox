@@ -160,6 +160,10 @@ export default {
   'tab_home_podcasts': 'Podcasts: the app opens here',
   'tab_double_tap_podcasts': 'Double-tap to open the app on Podcasts',
   'tab_now_home_podcasts': 'The app now opens on Podcasts',
+  'tab_audiobooks': 'Books', // tab label, keep to ~8 characters: the free audiobooks (LibriVox)
+  'tab_home_audiobooks': 'Audiobooks: the app opens here',
+  'tab_double_tap_audiobooks': 'Double-tap to open the app on Audiobooks',
+  'tab_now_home_audiobooks': 'The app now opens on Audiobooks',
   'mix_heading': 'Mix', // heading of the Mix tab
   'mix_hint': 'Two records at once. Hold one to stop it and turn it to scratch or find your spot; turn the edge of a playing record to nudge it faster or slower.', // under the heading
   'mix_unsupported': 'Mixing needs a newer system: this one can’t play two records under your fingers.', // when the device's browser engine lacks what mixing needs

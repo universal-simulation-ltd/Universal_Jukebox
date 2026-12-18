@@ -296,6 +296,10 @@ Only three features ever send anything about your music, and none of them does a
 
 Answers from the first two are kept on your device, so a song is looked up only once. Tune this app shows how many there are and lets you forget them. No audio ever leaves your device.
 
+## Podcasts and audiobooks
+
+On a phone, the Podcasts tab reads each show’s feed from the show’s own host and searches Apple’s podcast directory for the words you type. The Audiobooks tab searches LibriVox’s books at the Internet Archive (archive.org) and plays the chapters from there. Neither sends anything about your music. The shows you follow, your shelf of books and where you got to stay on your device; signed in, the shows you follow and where you got to in them also follow your account.
+
 ## No account
 
 Nothing in Jukebox needs a sign-in, on any device. If you are already signed in to a UNI·SIM app on the website or your phone, Jukebox recognises you and puts your name in its title, and keeps your Tune this app settings on your account so your other devices follow them (the newest change wins). The volume and loudness, keep awake, song notifications, the library’s layout and the tips stay on each device. Signed out, Jukebox keeps nothing on an account. Jukebox itself never asks you to sign in, and the Windows app has no sign-in at all. Jukebox doesn’t count how often it is opened. The phone and Windows apps send nothing when they start (signed in, the phone apps fetch your Tune this app settings); the website, only for someone signed in, notes once that it was opened, with nothing about your music.

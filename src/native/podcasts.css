@@ -232,3 +232,20 @@ button.jx-pod-suggest-follow:disabled { opacity: 1; }
 
 /* A held Latest card slides its record (LatestCard): no text selection or
    system menu from the same hold. */
+
+/* ── Audiobooks (2026-12-18) ── */
+.jx-book-chips { margin: 4px 0 8px; }
+.jx-book-credit { margin-top: 18px; text-align: center; }
+/* A chapter: its number where a cover would be, the bar of where you got to under its name. */
+.jx-book-n {
+  font-style: normal; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 32px; height: 32px; border-radius: 9999px; font-size: 13px; font-weight: 600;
+  font-variant-numeric: tabular-nums; color: var(--jx-muted, #64748b); background: rgba(100, 116, 139, 0.12);
+}
+.jx-book-n svg { width: 15px; height: 15px; }
+.jx-book-ch.on .jx-book-n { color: #fff; background: var(--jx-acc); }
+.jx-book-ch.on b { color: var(--jx-acc); }
+.jx-book-played { display: inline-flex; align-items: center; gap: 4px; }
+.jx-book-played svg { width: 13px; height: 13px; }
+.jx-book-bar { display: block; height: 3px; margin-top: 5px; border-radius: 2px; background: rgba(100, 116, 139, 0.2); overflow: hidden; }
+.jx-book-bar > span { display: block; height: 100%; background: var(--jx-acc); }

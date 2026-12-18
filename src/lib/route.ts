@@ -6,7 +6,7 @@
 // this file needing to know about it, and makes an album a link somebody can
 // send to themselves. `Universal_Video/src/lib/route.ts` is the same shape.
 
-export type View = 'albums' | 'artists' | 'tracks' | 'jukebox' | 'mix' | 'podcasts' | 'album' | 'artist' | 'playing' | 'queue' | 'about' | 'settings' | 'tidy' | 'help'
+export type View = 'albums' | 'artists' | 'tracks' | 'jukebox' | 'mix' | 'podcasts' | 'audiobooks' | 'album' | 'artist' | 'playing' | 'queue' | 'about' | 'settings' | 'tidy' | 'help'
 
 export interface Route {
   view: View
@@ -51,6 +51,11 @@ export interface Route {
   pod?: PodcastPage
   /** The show's id (`showId`), when `pod` is 'show'. */
   showId?: string
+  /**
+   * A book's page in the Audiobooks tab (phone app, 2026-12-18), when `view`
+   * is 'audiobooks': `#/audiobooks/book/<id>`. Without it, the tab itself.
+   */
+  book?: string
 }
 
 export type PodcastPage = 'show' | 'find' | 'upnext' | 'downloads' | 'playing'
@@ -91,6 +96,8 @@ export function routeFromHash(rawHash: string): Route {
   if (hash === 'jukebox') return { view: 'jukebox' }
   if (hash === 'mix') return { view: 'mix' }
   if (hash === 'podcasts') return { view: 'podcasts' }
+  if (hash === 'audiobooks') return { view: 'audiobooks' }
+  if (hash.startsWith('audiobooks/book/')) return { view: 'audiobooks', book: safeDecode(hash.slice('audiobooks/book/'.length)) }
   if (hash.startsWith('podcasts/show/')) return { view: 'podcasts', pod: 'show', showId: safeDecode(hash.slice('podcasts/show/'.length)) }
   if (hash.startsWith('podcasts/')) {
     const page = hash.slice('podcasts/'.length) as PodcastPage
@@ -126,6 +133,8 @@ export function navigate(route: Route): void {
         ? `#/artist/${encodeURIComponent(route.artist)}${route.songs ? '/songs' : ''}`
         : route.view === 'help' && route.article
           ? `#/help/${encodeURIComponent(route.article)}`
+          : route.view === 'audiobooks' && route.book
+            ? `#/audiobooks/book/${encodeURIComponent(route.book)}`
           : route.view === 'podcasts' && route.pod
             ? route.pod === 'show'
               ? `#/podcasts/show/${encodeURIComponent(route.showId ?? '')}`

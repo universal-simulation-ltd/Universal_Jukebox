@@ -14,7 +14,10 @@ import type { HomeTab } from '../stores/settingsStore'
 // BlackBook's lib/tabs.ts and this file's copies of it went; the tab names,
 // the hidden list and the opening tab stay Jukebox's.
 
-export const PHONE_TABS: readonly HomeTab[] = ['artists', 'albums', 'tracks', 'jukebox', 'mix', 'podcasts']
+export const PHONE_TABS: readonly HomeTab[] = ['artists', 'albums', 'tracks', 'jukebox', 'mix', 'podcasts', 'audiobooks']
+
+/** Tabs added after people had arranged their bar: each joins an older order at its END. */
+const ADDED_LATER: readonly HomeTab[] = ['podcasts', 'audiobooks']
 
 /**
  * A stored order, made whole: unknown names dropped, each tab once, and any
@@ -24,10 +27,12 @@ export const PHONE_TABS: readonly HomeTab[] = ['artists', 'albums', 'tracks', 'j
  */
 export function normaliseOrder(raw: unknown): HomeTab[] {
   const order = normaliseTabOrder(raw, PHONE_TABS)
-  // Podcasts (2026-12-05) joins an order saved before it at the END, not
-  // beside Mix: the bar someone arranged stays as it was, plus one.
-  if (Array.isArray(raw) && raw.length > 0 && !raw.includes('podcasts')) return [...order.filter((t) => t !== 'podcasts'), 'podcasts']
-  return order
+  // Podcasts (2026-12-05) and Audiobooks (2026-12-18) join an order saved
+  // before them at the END, not beside their neighbour: the bar someone
+  // arranged stays as it was, plus the new ones.
+  if (!Array.isArray(raw) || raw.length === 0) return order
+  const missing = ADDED_LATER.filter((t) => !raw.includes(t))
+  return missing.length ? [...order.filter((t) => !missing.includes(t)), ...missing] : order
 }
 
 /** A stored list of hidden tabs, made safe: known tabs only, and never all of them. */

@@ -81,7 +81,7 @@ export type CeremonyMode = 'always' | 'album' | 'artist' | 'first' | 'off'
 export const CEREMONY_LADDER: CeremonyMode[] = ['off', 'first', 'artist', 'album', 'always']
 
 /** Which library tab the front door opens on. */
-export type HomeTab = 'albums' | 'artists' | 'tracks' | 'jukebox' | 'mix' | 'podcasts'
+export type HomeTab = 'albums' | 'artists' | 'tracks' | 'jukebox' | 'mix' | 'podcasts' | 'audiobooks'
 
 /**
  * The lyrics around the record: `arc` opens on the first line big, word by
@@ -95,7 +95,7 @@ export type LyricsAroundStyle = 'arc' | 'lines' | 'orbit'
 const LYRICS_AROUND_STYLES: LyricsAroundStyle[] = ['arc', 'lines', 'orbit']
 
 /** The three lists, each with its own order and layout (`perTab`). */
-export type ListTab = Exclude<HomeTab, 'jukebox' | 'mix' | 'podcasts'>
+export type ListTab = Exclude<HomeTab, 'jukebox' | 'mix' | 'podcasts' | 'audiobooks'>
 
 /**
  * What the thing turning on Now Playing is.
@@ -918,7 +918,7 @@ function readStored(given?: Record<string, unknown>): Settings {
     ceremonyMode: CEREMONY_LADDER.includes(mode as CeremonyMode)
       ? (mode as CeremonyMode)
       : DEFAULTS.ceremonyMode,
-    homeTab: tab === 'albums' || tab === 'artists' || tab === 'tracks' || tab === 'jukebox' || tab === 'mix' || tab === 'podcasts' ? tab : DEFAULTS.homeTab,
+    homeTab: tab === 'albums' || tab === 'artists' || tab === 'tracks' || tab === 'jukebox' || tab === 'mix' || tab === 'podcasts' || tab === 'audiobooks' ? tab : DEFAULTS.homeTab,
     // The hidden tabs after the shown ones, in the order they were hidden
     // (Tune ▸ Tabs' eye, 2026-11-20): an order saved with them in their slots
     // reads the same on the bar, and its Hidden group comes out right.

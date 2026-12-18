@@ -296,6 +296,10 @@ Só três funcionalidades enviam alguma coisa sobre a sua música, e nenhuma faz
 
 As respostas das duas primeiras ficam guardadas no seu dispositivo, pelo que cada música só é consultada uma vez. Ajustar esta aplicação mostra quantas existem e permite esquecê-las. Nenhum áudio sai alguma vez do seu dispositivo.
 
+## Podcasts e audiolivros
+
+No telemóvel, o separador Podcasts lê o feed de cada programa no próprio servidor e pesquisa as palavras que escreve no diretório de podcasts da Apple. O separador Audiolivros pesquisa os livros do LibriVox no Internet Archive (archive.org) e reproduz os capítulos a partir daí. Nenhum dos dois envia nada sobre a sua música. Os programas que segue, a sua estante de livros e onde ficou mantêm-se no seu dispositivo; com sessão iniciada, os programas que segue e onde ficou também acompanham a sua conta.
+
 ## Sem conta
 
 Nada no Jukebox exige início de sessão, em nenhum dispositivo. Se já tiver sessão iniciada numa aplicação UNI·SIM no site ou no telemóvel, o Jukebox reconhece-o e coloca o seu nome no título, e guarda as suas definições de Ajustar esta aplicação na sua conta para que os seus outros dispositivos as sigam (vale a alteração mais recente). O volume e o nível, o ecrã ligado, as notificações de música, a vista da biblioteca e as dicas ficam em cada dispositivo. Sem sessão iniciada, o Jukebox não guarda nada numa conta. O Jukebox nunca lhe pede para iniciar sessão, e a aplicação para Windows não tem início de sessão. O Jukebox não conta quantas vezes é aberto. As aplicações para telemóvel e Windows não enviam nada ao iniciar (com sessão iniciada, as aplicações para telemóvel obtêm as suas definições de Ajustar esta aplicação); o site, apenas para quem tem sessão iniciada, regista uma vez que foi aberto, sem nada sobre a sua música.

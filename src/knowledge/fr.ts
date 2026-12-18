@@ -296,6 +296,10 @@ Seules trois fonctions envoient quoi que ce soit au sujet de votre musique, et a
 
 Les réponses des deux premières sont conservées sur votre appareil, si bien qu’un morceau n’est recherché qu’une fois. La page Régler cette application indique combien il y en a et vous permet de les oublier. Aucun son ne quitte jamais votre appareil.
 
+## Podcasts et livres audio
+
+Sur un téléphone, l’onglet Podcasts lit le flux de chaque émission sur son propre serveur et cherche les mots que vous tapez dans l’annuaire de podcasts d’Apple. L’onglet Livres audio cherche les livres de LibriVox sur Internet Archive (archive.org) et lit les chapitres depuis ce site. Aucun des deux n’envoie quoi que ce soit sur votre musique. Les émissions suivies, votre étagère de livres et l’endroit où vous en êtes restent sur votre appareil ; connecté, les émissions suivies et l’endroit où vous en êtes suivent aussi votre compte.
+
 ## Pas de compte
 
 Rien dans Jukebox ne demande de connexion, sur aucun appareil. Si vous êtes déjà connecté à une application UNI·SIM sur le site web ou sur votre téléphone, Jukebox vous reconnaît et met votre nom dans le titre, et conserve vos réglages de Régler cette application sur votre compte pour que vos autres appareils les suivent (le changement le plus récent l’emporte). Le volume et le niveau, l’écran allumé, les notifications de morceaux, la vue de la bibliothèque et les astuces restent sur chaque appareil. Déconnecté, Jukebox ne conserve rien sur un compte. Jukebox ne vous demande jamais de vous connecter, et l’application Windows n’a aucune connexion. Jukebox ne compte pas combien de fois il est ouvert. Les applications pour téléphone et Windows n’envoient rien au démarrage (connecté, les applications pour téléphone récupèrent vos réglages de Régler cette application) ; le site web, uniquement pour une personne connectée, note une fois qu’il a été ouvert, sans rien sur votre musique.

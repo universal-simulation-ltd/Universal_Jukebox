@@ -287,3 +287,14 @@ export function IconBell() {
     </svg>
   )
 }
+
+/** Audiobooks: an open book, a sound wave rising from it (2026-12-18). */
+export function IconBook() {
+  return (
+    <svg {...base}>
+      <path d="M12 8.5c-2-1.4-4.6-1.9-8-1.6v11.2c3.4-.3 6 .2 8 1.6 2-1.4 4.6-1.9 8-1.6V6.9c-3.4-.3-6 .2-8 1.6Z" />
+      <path d="M12 8.5v11.2" />
+      <path d="M9.5 3.2v2M12 2.2v3.4M14.5 3.2v2" />
+    </svg>
+  )
+}

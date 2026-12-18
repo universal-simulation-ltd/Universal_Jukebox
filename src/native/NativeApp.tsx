@@ -44,8 +44,12 @@ import { albumsOfBigArtists, isFullAlbum, orderFrom, type LibraryOrder } from '.
 import { libraryInGenre } from '../lib/genres'
 import { matchAlbums, matchArtistNames, tabCounts } from '../lib/search'
 import { AlbumScreen, ArtistScreen, QueueScreen } from './DetailScreens'
-import { IconAlbums, IconArtists, IconBack, IconBin, IconMix, IconPodcast, IconShelves, IconSongs, IconTune } from './icons'
+import { IconAlbums, IconArtists, IconBack, IconBin, IconBook, IconMix, IconPodcast, IconShelves, IconSongs, IconTune } from './icons'
 import { PodcastMini, PodcastsTab, usePodcastInMini } from './PodcastScreens'
+import { AudiobooksTab } from './AudiobookScreens'
+// Loaded at start, not with the tab: it tells the player what follows a
+// book's chapter, which must hold even if Audiobooks is never opened.
+import '../stores/audiobookStore'
 import { usePodcastStore } from '../stores/podcastStore'
 import { startAlerts, useFindRequest } from '../lib/podcasts/alerts'
 import { usePodcastAccountSync } from '../lib/podcasts/accountSync'
@@ -126,6 +130,9 @@ const TABS: { view: TabView; label: MessageKey; home?: MessageKey; doubleTap?: M
   // (James, 2026-12-05) — `PodcastScreens`. Last for anybody who already had
   // the app (`normaliseOrder`).
   { view: 'podcasts', label: 'native.tab_podcasts', home: 'native.tab_home_podcasts', doubleTap: 'native.tab_double_tap_podcasts', nowHome: 'native.tab_now_home_podcasts', Icon: IconPodcast },
+  // LibriVox's public-domain books (James, 2026-12-18) — `AudiobookScreens`.
+  // Last for anybody who already had the app, as Podcasts was.
+  { view: 'audiobooks', label: 'native.tab_audiobooks', home: 'native.tab_home_audiobooks', doubleTap: 'native.tab_double_tap_audiobooks', nowHome: 'native.tab_now_home_audiobooks', Icon: IconBook },
   { view: 'settings', label: 'native.tab_tune', Icon: IconTune },
 ]
 
@@ -403,8 +410,8 @@ export default function NativeApp() {
       }
       return
     }
-    if (PAGE_VIEWS.has(route.view) || (route.view === 'podcasts' && route.pod)) window.scrollTo(0, 0)
-  }, [route.view, route.albumId, route.artist, route.article, route.pod, route.showId])
+    if (PAGE_VIEWS.has(route.view) || (route.view === 'podcasts' && route.pod) || (route.view === 'audiobooks' && route.book)) window.scrollTo(0, 0)
+  }, [route.view, route.albumId, route.artist, route.article, route.pod, route.showId, route.book])
 
   useEffect(() => {
     try {
@@ -477,6 +484,11 @@ export default function NativeApp() {
       navigate(showId ? { view: 'podcasts', pod: 'show', showId } : { view: 'podcasts' })
       return
     }
+    // On a book's page: back to the Audiobooks page.
+    if (tab === target && target === 'audiobooks' && route.view === 'audiobooks' && route.book) {
+      navigate({ view: 'audiobooks' })
+      return
+    }
     if (tab === target && route.view === target) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       // Already on the tab: open its search (James, 2026-10-17). A double
@@ -528,6 +540,8 @@ export default function NativeApp() {
           <div className="jx-page jx-tune"><Tidy /></div>
         ) : view === 'podcasts' ? (
           <PodcastsTab route={route} />
+        ) : view === 'audiobooks' ? (
+          <AudiobooksTab route={route} />
         ) : welcome ? (
           <WelcomeScreen />
         ) : view === 'queue' ? (

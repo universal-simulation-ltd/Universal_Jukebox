@@ -13,5 +13,6 @@ import about from './about.ts'
 import shelves from './shelves.ts'
 import tidy from './tidy.ts'
 import podcasts from './podcasts.ts'
+import audiobooks from './audiobooks.ts'
 
-export const es: Draft = { common, app, native, landing, library, player, decks, settings, lyrics, about, shelves, tidy, podcasts }
+export const es: Draft = { common, app, native, landing, library, player, decks, settings, lyrics, about, shelves, tidy, podcasts, audiobooks }

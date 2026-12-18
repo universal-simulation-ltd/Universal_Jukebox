@@ -29,6 +29,7 @@ export default {
   'summary_opens_on_jukebox': 'Opens on Jukebox',
   'summary_opens_on_mix': 'Opens on Mix',
   'summary_opens_on_podcasts': 'Opens on Podcasts',
+  'summary_opens_on_audiobooks': 'Opens on Audiobooks',
   'open_library_on': 'Open my library on', // a choice of the library's four tabs
   'home_artists': 'Artists', // the library tab, as named on the tab
   'home_albums': 'Albums',

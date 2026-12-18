@@ -1,0 +1,274 @@
+// The Audiobooks tab's catalogue (phone app; James, 2026-12-18: "Jukebox -
+// could we add a audiobook tab. Is there a catalogue of license free
+// audiobooks?"). The books are LibriVox's: volunteers reading books whose
+// copyright has run out, the recordings public domain. They are read from the
+// Internet Archive's copy of them (the `librivoxaudio` collection), not
+// LibriVox's own API: the Archive searches anywhere in a title or an author,
+// ranks by how often a book is downloaded, and lists each chapter with its
+// name and length. LibriVox's API only matches the start of a title and its
+// feeds give no lengths.
+//
+// Pure: addresses to ask and what comes back, read. The asking is
+// `podcasts/net.ts` (native HTTP in the app); the shelf is `audiobookStore`.
+//
+// Nothing about the person is sent: a search is the words typed, a genre and a
+// language, and a book is its id.
+
+import type { EpisodeRef } from '../podcasts/library'
+
+/** One book as a search lists it. */
+export interface BookHit {
+  /** The Archive's identifier, e.g. `count_monte_cristo_0711_librivox`. */
+  id: string
+  title: string
+  author?: string
+  /** The Archive's language code (`eng`, `deu`, …). */
+  language?: string
+  /** The whole reading's length and the year it was put up: what tells two readings of a book apart in a list. */
+  durationSec?: number
+  year?: number
+}
+
+export interface Chapter {
+  /** The id the player and the place-kept go by: `ab:<book>/<file>`. */
+  id: string
+  /** 1-based, in reading order. */
+  n: number
+  title: string
+  url: string
+  durationSec?: number
+}
+
+export interface Book extends BookHit {
+  /** The book's blurb, as plain text. */
+  about?: string
+  chapters: Chapter[]
+}
+
+const ARCHIVE = 'https://archive.org'
+const COLLECTION = 'librivoxaudio'
+
+/** A book's chapters, to the player, all have this as their "show". */
+export const BOOK_FEED_PREFIX = 'audiobook:'
+
+export function bookFeedUrl(bookId: string): string {
+  return BOOK_FEED_PREFIX + bookId
+}
+
+/** The book an episode belongs to, if it is a chapter of one. */
+export function bookIdOf(feedUrl: string | undefined): string | null {
+  return feedUrl?.startsWith(BOOK_FEED_PREFIX) ? feedUrl.slice(BOOK_FEED_PREFIX.length) : null
+}
+
+export function coverUrl(bookId: string): string {
+  return `${ARCHIVE}/services/img/${encodeURIComponent(bookId)}`
+}
+
+export function bookUrl(bookId: string): string {
+  return `${ARCHIVE}/metadata/${encodeURIComponent(bookId)}`
+}
+
+/** The genres offered to browse, each an Archive subject. */
+export const GENRES = ['mystery', 'adventure', 'romance', 'scifi', 'fantasy', 'horror', 'children', 'humour', 'poetry', 'history', 'philosophy'] as const
+export type Genre = (typeof GENRES)[number]
+const SUBJECT: Record<Genre, string> = {
+  mystery: 'Mystery',
+  adventure: 'Adventure',
+  romance: 'Romance',
+  scifi: '"Science fiction"',
+  fantasy: 'Fantasy',
+  horror: 'Horror',
+  children: 'Children',
+  humour: 'Humor',
+  poetry: 'Poetry',
+  history: 'History',
+  philosophy: 'Philosophy',
+}
+
+/**
+ * The languages with books enough to offer, by the app's language. Turkish
+ * has none (2026-12-18), so it is not here and English is offered instead.
+ * German is filed under two codes.
+ */
+type CatalogueLanguage = 'en' | 'de' | 'es' | 'fr' | 'it' | 'pt'
+const LANGUAGE_CODES: Record<CatalogueLanguage, string[]> = {
+  en: ['eng'],
+  de: ['deu', 'ger'],
+  es: ['spa'],
+  fr: ['fre', 'fra'],
+  it: ['ita'],
+  pt: ['por'],
+}
+export type BookLanguage = CatalogueLanguage | 'all'
+
+/** The catalogue language for the app's (`pt-BR` → `pt`), or English when it has too few books. */
+export function bookLanguageFor(appLanguage: string): BookLanguage {
+  const base = appLanguage.toLowerCase().split('-')[0]
+  return base in LANGUAGE_CODES ? (base as BookLanguage) : 'en'
+}
+
+/** Takes out what would end the Archive's query early, so typed words are only words. */
+function words(term: string): string {
+  return term.replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim()
+}
+
+export const PAGE_SIZE = 40
+
+/** Most downloaded first, in a genre, a language and matching words, as asked. */
+export function searchUrl(o: { term?: string; genre?: Genre; language?: BookLanguage; page?: number }): string {
+  const parts = [`collection:${COLLECTION}`, 'mediatype:audio']
+  const term = words(o.term ?? '')
+  if (term) parts.push(`(${term})`)
+  if (o.genre) parts.push(`subject:(${SUBJECT[o.genre]})`)
+  if (o.language && o.language !== 'all') parts.push(`language:(${LANGUAGE_CODES[o.language].join(' OR ')})`)
+  const q = new URLSearchParams()
+  q.set('q', parts.join(' AND '))
+  for (const f of ['identifier', 'title', 'creator', 'language', 'runtime', 'publicdate']) q.append('fl[]', f)
+  q.append('sort[]', 'downloads desc')
+  q.set('rows', String(PAGE_SIZE))
+  q.set('page', String(o.page ?? 1))
+  q.set('output', 'json')
+  return `${ARCHIVE}/advancedsearch.php?${q.toString()}`
+}
+
+function str(v: unknown): string | undefined {
+  if (typeof v === 'string') return v.trim() || undefined
+  if (Array.isArray(v)) return str(v[0])
+  return undefined
+}
+
+/** "The Adventures of Sherlock Holmes, by Arthur Conan Doyle" reads as its title. */
+function cleanTitle(title: string, author?: string): string {
+  let t = title.replace(/\s*\(\s*version\s*\d+\s*\)\s*$/i, '').trim()
+  if (author) {
+    const by = `, by ${author}`
+    if (t.toLowerCase().endsWith(by.toLowerCase())) t = t.slice(0, -by.length).trim()
+  }
+  return t
+}
+
+/** The "(version 2)" a second reading of a book carries, if any. */
+export function versionOf(title: string): number | null {
+  const m = /\(\s*version\s*(\d+)\s*\)\s*$/i.exec(title)
+  return m ? Number(m[1]) : null
+}
+
+export function parseSearch(json: unknown): BookHit[] {
+  const docs = (json as { response?: { docs?: unknown[] } } | null)?.response?.docs
+  if (!Array.isArray(docs)) return []
+  const out: BookHit[] = []
+  for (const raw of docs) {
+    const d = raw as Record<string, unknown>
+    const id = str(d.identifier)
+    const title = str(d.title)
+    if (!id || !title) continue
+    // The collection also holds bundles of every book (an M4B collection):
+    // not a book.
+    if (/collection/i.test(title) && !/_librivox$/i.test(id)) continue
+    const author = str(d.creator)
+    const hit: BookHit = { id, title: cleanTitle(title, author), author, language: str(d.language) }
+    const durationSec = parseLength(d.runtime)
+    if (durationSec) hit.durationSec = durationSec
+    const year = Number.parseInt(str(d.publicdate) ?? '', 10)
+    if (year > 1990) hit.year = year
+    out.push(hit)
+  }
+  return out
+}
+
+/** "19:39", "1:02:03" or "640.12" as seconds. */
+export function parseLength(v: unknown): number | undefined {
+  const s = str(v)
+  if (!s) return undefined
+  if (/^\d+(\.\d+)?$/.test(s)) return Math.round(Number(s)) || undefined
+  const parts = s.split(':').map(Number)
+  if (!parts.length || parts.some((p) => !Number.isFinite(p))) return undefined
+  return parts.reduce((sum, p) => sum * 60 + p, 0) || undefined
+}
+
+/** HTML out of a blurb: paragraphs kept as blank lines. */
+export function plainText(html: string): string {
+  return html
+    .replace(/<\s*(br|\/p|\/div)\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n\s*\n+/g, '\n\n')
+    .trim()
+}
+
+/** A chapter's name: "003 - The Catalans" → "The Catalans"; a bare file name → none. */
+function chapterTitle(raw: string | undefined, name: string): string | null {
+  if (!raw) return null
+  const base = name.replace(/_64kb\.mp3$/i, '').replace(/\.mp3$/i, '')
+  if (raw === base || raw === name) return null
+  const t = raw.replace(/^\s*\d+\s*[-–—.:]\s*/, '').trim()
+  return t || null
+}
+
+/** Chapter order: the track number, else the numbers in the file name compared as numbers. */
+function byReadingOrder(a: { name: string; track?: number }, b: { name: string; track?: number }): number {
+  if (a.track !== undefined && b.track !== undefined && a.track !== b.track) return a.track - b.track
+  return a.name.localeCompare(b.name, undefined, { numeric: true })
+}
+
+export function parseBook(json: unknown, chapterWord: (n: number) => string = (n) => `Chapter ${n}`): Book | null {
+  const d = json as { metadata?: Record<string, unknown>; files?: unknown[] } | null
+  const m = d?.metadata
+  const id = str(m?.identifier)
+  if (!m || !id) return null
+  const author = str(m.creator)
+  const files = (Array.isArray(d.files) ? d.files : [])
+    .map((raw) => raw as Record<string, unknown>)
+    .filter((f) => str(f.format) === '64Kbps MP3' && typeof f.name === 'string')
+    .map((f) => {
+      const track = Number.parseInt(String(str(f.track) ?? '').split('/')[0], 10)
+      return { name: f.name as string, title: str(f.title), length: f.length, track: Number.isFinite(track) ? track : undefined }
+    })
+    .sort(byReadingOrder)
+  const chapters: Chapter[] = files.map((f, i) => ({
+    id: `ab:${id}/${f.name}`,
+    n: i + 1,
+    title: chapterTitle(f.title, f.name) ?? chapterWord(i + 1),
+    url: `${ARCHIVE}/download/${encodeURIComponent(id)}/${encodeURIComponent(f.name)}`,
+    durationSec: parseLength(f.length),
+  }))
+  const title = str(m.title) ?? id
+  const about = str(m.description)
+  return { id, title: cleanTitle(title, author), author, language: str(m.language), about: about ? plainText(about) : undefined, chapters }
+}
+
+/** A chapter as Up Next and the player keep it: the book is its "show". */
+export function chapterRef(book: Pick<Book, 'id' | 'title'>, ch: Chapter): EpisodeRef {
+  const ref: EpisodeRef = { id: ch.id, feedUrl: bookFeedUrl(book.id), showTitle: book.title, title: ch.title, url: ch.url, artwork: coverUrl(book.id) }
+  if (ch.durationSec) ref.durationSec = ch.durationSec
+  return ref
+}
+
+/** The whole book's length, when every chapter's is known. */
+export function bookLength(chapters: readonly Chapter[]): number | undefined {
+  if (!chapters.length || chapters.some((c) => !c.durationSec)) return undefined
+  return chapters.reduce((sum, c) => sum + (c.durationSec ?? 0), 0)
+}
+
+/**
+ * Where to carry on: the chapter on now if it is this book's, else the first
+ * not played (none when all are). `played` is the player's own record.
+ */
+export function continueAt(chapters: readonly Chapter[], played: (id: string) => boolean, currentId?: string | null): Chapter | null {
+  const current = currentId ? chapters.find((c) => c.id === currentId) : undefined
+  if (current && !played(current.id)) return current
+  return chapters.find((c) => !played(c.id)) ?? null
+}
+
+/** The chapters that follow `id`, not yet played: what plays on after it. */
+export function chaptersAfter(chapters: readonly Chapter[], id: string, played: (id: string) => boolean): Chapter[] {
+  const at = chapters.findIndex((c) => c.id === id)
+  if (at < 0) return []
+  return chapters.slice(at + 1).filter((c) => !played(c.id))
+}

@@ -14,6 +14,8 @@
 // Nothing is sent anywhere but the feeds' own hosts (to read a feed, stream or
 // download an episode, show its picture), Apple's search, and, signed in, the
 // account (the library, never a download: `podcasts/sync.ts`).
+// Audiobooks' chapters (2026-12-18) play here too, from the Internet Archive
+// (`stores/audiobookStore.ts`).
 
 import { create } from 'zustand'
 import * as audio from '../lib/audio'
@@ -176,6 +178,32 @@ export function refOf(ep: FeedEpisode, show: Pick<FeedShow, 'title' | 'artwork'>
   return ref
 }
 
+/**
+ * What plays on after an item that has an order of its own: an audiobook's
+ * chapters (`audiobookStore`, 2026-12-18), which are never put in Up Next (a
+ * book would fill it). Null for anything else, which goes on to Up Next.
+ */
+export type Continuation = (current: EpisodeRef, played: (id: string) => boolean) => EpisodeRef[] | null
+let continuation: Continuation | null = null
+export function setContinuation(fn: Continuation | null): void {
+  continuation = fn
+}
+/** A book's chapters sent to the engine ahead at most: it asks again after each. */
+const BOOK_AHEAD = 20
+
+/** The book's next chapters, if the one on now is a chapter of one. */
+function bookAhead(lib: PodcastLibrary): EpisodeRef[] | null {
+  if (!lib.current || !continuation) return null
+  return continuation(lib.current, (id) => isPlayed(lib, id))?.slice(0, BOOK_AHEAD) ?? null
+}
+
+/** Up Next as it will play: a book's next chapters first, then the queue. */
+function upcoming(lib: PodcastLibrary): EpisodeRef[] {
+  const queued = lib.queue.filter((q) => !isPlayed(lib, q.id))
+  const book = bookAhead(lib)
+  return book ? [...book, ...queued.filter((q) => !book.some((b) => b.id === q.id))] : queued
+}
+
 const idle: PodcastPlayState = { id: null, playing: false, loading: false, currentSec: 0, durationSec: 0, active: false }
 
 let backend: PodcastBackend | null = null
@@ -220,7 +248,7 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
         change((lib) => markLib(lib, [id], true, Date.now()))
         lastSavedSec = -Infinity
         if (next) {
-          const ref = get().lib.queue.find((q) => q.id === next)
+          const ref = get().lib.queue.find((q) => q.id === next) ?? upcoming(get().lib).find((q) => q.id === next)
           if (ref) change((lib) => setCurrent(lib, ref, Date.now()))
         }
       },
@@ -259,7 +287,9 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
       if (drained.finished.length) next = markLib(next, drained.finished, true, now)
       const on = get().player.id
       if (on && on !== next.current?.id) {
-        const ref = next.queue.find((q) => q.id === on)
+        // ⚠️ Looked for in what was ahead BEFORE the finished were marked: a
+        // book's chapters ahead are counted from the one that was on.
+        const ref = next.queue.find((q) => q.id === on) ?? upcoming(lib).find((q) => q.id === on) ?? upcoming(next).find((q) => q.id === on)
         if (ref) next = setCurrent(next, ref, now)
       }
       return next
@@ -286,8 +316,7 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
 
   const upNextTracks = async (): Promise<PodcastTrack[]> => {
     const lib = get().lib
-    const list = lib.queue.filter((q) => !isPlayed(lib, q.id))
-    return Promise.all(list.map((q) => trackFor(q, resumeAt(lib.progress[q.id]))))
+    return Promise.all(upcoming(lib).map((q) => trackFor(q, resumeAt(lib.progress[q.id]))))
   }
 
   const sendUpNext = async () => {
@@ -465,7 +494,8 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
       const current = lib.current
       if (!current) return null
       const before = lib
-      const next = lib.queue.find((q) => q.id !== current.id)
+      // A book's next chapter, else Up Next.
+      const next = bookAhead(lib)?.[0] ?? lib.queue.find((q) => q.id !== current.id)
       if (next) {
         // `play` saves where this one got to first; marked played after that.
         doneId = current.id

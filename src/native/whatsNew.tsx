@@ -31,6 +31,14 @@ const releases = defineWhatsNew({
       titleKey: 'podcasts.whats_new_title',
       bodyKey: 'podcasts.whats_new_body',
     },
+    // The Audiobooks tab (James, 2026-12-18): a plain note too, the tab at
+    // the end of the bar for anybody who had the app.
+    {
+      id: 'audiobooks',
+      icon: '📚',
+      titleKey: 'audiobooks.whats_new_title',
+      bodyKey: 'audiobooks.whats_new_body',
+    },
   ],
   '1.0.18': [
     {

@@ -3,25 +3,27 @@ import { hiddenLast, moveTab, normaliseHidden, normaliseOrder, openingTab, setTa
 
 describe('the phone tab bar', () => {
   it('makes a stored order whole: unknown names out, each tab once, a missing tab back by its neighbour', () => {
-    expect(normaliseOrder(undefined)).toEqual(['artists', 'albums', 'tracks', 'jukebox', 'mix', 'podcasts'])
-    expect(normaliseOrder(['jukebox', 'nonsense', 'artists', 'jukebox', 'podcasts'])).toEqual(['jukebox', 'mix', 'artists', 'albums', 'tracks', 'podcasts'])
-    expect(normaliseOrder(['tracks', 'albums', 'artists', 'podcasts'])).toEqual(['tracks', 'jukebox', 'mix', 'albums', 'artists', 'podcasts'])
+    expect(normaliseOrder(undefined)).toEqual(['artists', 'albums', 'tracks', 'jukebox', 'mix', 'podcasts', 'audiobooks'])
+    expect(normaliseOrder(['jukebox', 'nonsense', 'artists', 'jukebox', 'podcasts'])).toEqual(['jukebox', 'mix', 'artists', 'albums', 'tracks', 'podcasts', 'audiobooks'])
+    expect(normaliseOrder(['tracks', 'albums', 'artists', 'podcasts'])).toEqual(['tracks', 'jukebox', 'mix', 'albums', 'artists', 'podcasts', 'audiobooks'])
     // An order saved before Mix existed (2026-11-05) gets it after Shelves.
-    expect(normaliseOrder(['albums', 'artists', 'tracks', 'jukebox', 'podcasts'])).toEqual(['albums', 'artists', 'tracks', 'jukebox', 'mix', 'podcasts'])
+    expect(normaliseOrder(['albums', 'artists', 'tracks', 'jukebox', 'podcasts'])).toEqual(['albums', 'artists', 'tracks', 'jukebox', 'mix', 'podcasts', 'audiobooks'])
     // An order saved before Podcasts existed (2026-12-05) gets it at the END, wherever Mix went.
-    expect(normaliseOrder(['mix', 'albums', 'artists', 'tracks', 'jukebox'])).toEqual(['mix', 'albums', 'artists', 'tracks', 'jukebox', 'podcasts'])
-    expect(normaliseOrder(['albums', 'artists', 'tracks', 'jukebox'])).toEqual(['albums', 'artists', 'tracks', 'jukebox', 'mix', 'podcasts'])
+    expect(normaliseOrder(['mix', 'albums', 'artists', 'tracks', 'jukebox'])).toEqual(['mix', 'albums', 'artists', 'tracks', 'jukebox', 'podcasts', 'audiobooks'])
+    expect(normaliseOrder(['albums', 'artists', 'tracks', 'jukebox'])).toEqual(['albums', 'artists', 'tracks', 'jukebox', 'mix', 'podcasts', 'audiobooks'])
+    // An order saved before Audiobooks (2026-12-18) gets it at the END too, after a moved Podcasts.
+    expect(normaliseOrder(['podcasts', 'mix', 'albums', 'artists', 'tracks', 'jukebox'])).toEqual(['podcasts', 'mix', 'albums', 'artists', 'tracks', 'jukebox', 'audiobooks'])
   })
 
   it('never hides every tab', () => {
-    expect(normaliseHidden(['artists', 'albums', 'tracks', 'jukebox', 'mix', 'podcasts'])).toEqual([])
+    expect(normaliseHidden(['artists', 'albums', 'tracks', 'jukebox', 'mix', 'podcasts', 'audiobooks'])).toEqual([])
     expect(normaliseHidden(['artists', 'albums', 'tracks', 'jukebox', 'mix'])).toEqual(['artists', 'albums', 'tracks', 'jukebox', 'mix'])
     expect(normaliseHidden(['tracks', 'tracks', 'settings'])).toEqual(['tracks'])
     expect(normaliseHidden('artists')).toEqual([])
   })
 
   it('shows the order less the hidden tabs', () => {
-    expect(shownTabs(['jukebox', 'artists', 'albums', 'tracks', 'mix', 'podcasts'], ['artists'])).toEqual(['jukebox', 'albums', 'tracks', 'mix', 'podcasts'])
+    expect(shownTabs(['jukebox', 'artists', 'albums', 'tracks', 'mix', 'podcasts'], ['artists'])).toEqual(['jukebox', 'albums', 'tracks', 'mix', 'podcasts', 'audiobooks'])
   })
 
   it('moves one tab', () => {
@@ -57,7 +59,7 @@ describe('the phone tab bar', () => {
     expect(b).toEqual({ tabOrder: ['tracks', 'jukebox', 'mix', 'podcasts', 'albums', 'artists'], hiddenTabs: ['albums', 'artists'] })
     const c = setTabHidden(b.tabOrder, b.hiddenTabs, 'artists', false)
     expect(c).toEqual({ tabOrder: ['tracks', 'jukebox', 'mix', 'podcasts', 'artists', 'albums'], hiddenTabs: ['albums'] })
-    expect(shownTabs(c.tabOrder, c.hiddenTabs)).toEqual(['tracks', 'jukebox', 'mix', 'podcasts', 'artists'])
+    expect(shownTabs(c.tabOrder, c.hiddenTabs)).toEqual(['tracks', 'jukebox', 'mix', 'podcasts', 'artists', 'audiobooks'])
     // What it writes is already in the stored shape.
     expect(hiddenLast(c.tabOrder, c.hiddenTabs)).toEqual(c.tabOrder)
   })

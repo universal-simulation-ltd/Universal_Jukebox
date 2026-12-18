@@ -40,6 +40,7 @@ import { PodcastDeck } from '../components/Deck'
 import { rgba, useArtColour } from '../lib/sleeveColour'
 import { chapterAt, chaptersFromNotes, linkTimes, parseJsonChapters, type Chapter } from '../lib/podcasts/chapters'
 import { getJson } from '../lib/podcasts/net'
+import { bookIdOf } from '../lib/audiobooks/archive'
 import { appleEpisodeSearchUrl, parseAppleEpisodes, refOfFound, type FoundEpisode } from '../lib/podcasts/episodeSearch'
 import { addAlert, alertsSupported, removeAlert, restoreAlerts, useFindRequest } from '../lib/podcasts/alerts'
 import type { PodcastAlert } from '../stores/settingsStore'
@@ -198,7 +199,7 @@ function fold(text: string): string {
   return text.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase()
 }
 
-function UndoToast({ text, onUndo }: { text: string; onUndo(): void }) {
+export function UndoToast({ text, onUndo }: { text: string; onUndo(): void }) {
   const t = useT()
   return (
     <div className="jx-undo" role="status">
@@ -1835,6 +1836,9 @@ export function PodcastPlayer() {
   const release = () => { if (scrub !== null) { seek(scrub); setScrub(null) } }
   const share = duration ? Math.min(1, at / duration) * 100 : 0
   const openShow = () => {
+    // An audiobook's chapter: its book's page (2026-12-18).
+    const book = bookIdOf(current.feedUrl)
+    if (book) return navigate({ view: 'audiobooks', book })
     const id = usePodcastStore.getState().lib.shows.find((s) => s.feedUrl === current.feedUrl)?.id
     if (id) navigate({ view: 'podcasts', pod: 'show', showId: id })
   }
@@ -1883,6 +1887,8 @@ export function PodcastPlayer() {
           // Back to the show's page, its sleeve growing out of the deck, as a
           // record opens its album (Up Next is in the drawer below).
           onOpen={() => {
+            const book = bookIdOf(current.feedUrl)
+            if (book) return navigate({ view: 'audiobooks', book })
             const show = usePodcastStore.getState().lib.shows.find((sh) => sh.feedUrl === current.feedUrl)
             navigate(show ? { view: 'podcasts', pod: 'show', showId: show.id } : { view: 'podcasts', pod: 'upnext' })
           }}

@@ -296,6 +296,10 @@ Solo tre funzioni inviano qualcosa sulla tua musica, e nessuna fa nulla finché 
 
 Le risposte delle prime due vengono conservate sul tuo dispositivo, così un brano viene cercato una sola volta. Regola questa app mostra quante sono e ti permette di dimenticarle. Nessun audio lascia mai il tuo dispositivo.
 
+## Podcast e audiolibri
+
+Sul telefono, la scheda Podcast legge il feed di ogni programma dal suo server e cerca le parole che scrivi nell’elenco dei podcast di Apple. La scheda Audiolibri cerca i libri di LibriVox su Internet Archive (archive.org) e riproduce i capitoli da lì. Nessuna delle due invia nulla sulla tua musica. I programmi che segui, il tuo scaffale di libri e il punto a cui sei arrivato restano sul tuo dispositivo; con l’accesso, i programmi che segui e il punto a cui sei arrivato seguono anche il tuo account.
+
 ## Nessun account
 
 Niente in Jukebox richiede l’accesso, su nessun dispositivo. Se hai già effettuato l’accesso a un’app UNI·SIM sul sito web o sul telefono, Jukebox ti riconosce e mette il tuo nome nel titolo, e conserva le impostazioni di Regola questa app nel tuo account perché gli altri dispositivi le seguano (vince la modifica più recente). Volume e livello, schermo acceso, notifiche dei brani, vista della libreria e suggerimenti restano su ciascun dispositivo. Senza accesso, Jukebox non conserva nulla in un account. Jukebox non ti chiede mai di accedere, e l’app per Windows non ha alcun accesso. Jukebox non conta quante volte viene aperto. Le app per telefono e Windows non inviano nulla all’avvio (con l’accesso effettuato, le app per telefono recuperano le impostazioni di Regola questa app); il sito web, solo per chi ha effettuato l’accesso, registra una volta che è stato aperto, senza nulla sulla tua musica.

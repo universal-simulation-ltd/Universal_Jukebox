@@ -296,6 +296,10 @@ Só três recursos enviam alguma coisa sobre a sua música, e nenhum deles faz n
 
 As respostas das duas primeiras ficam guardadas no seu dispositivo, então cada música é consultada uma única vez. Ajustar este app mostra quantas são e permite esquecê-las. Nenhum áudio sai do seu dispositivo.
 
+## Podcasts e audiolivros
+
+No celular, a aba Podcasts lê o feed de cada programa no próprio servidor dele e busca as palavras que você digita no diretório de podcasts da Apple. A aba Audiolivros busca os livros do LibriVox no Internet Archive (archive.org) e toca os capítulos de lá. Nenhuma das duas envia nada sobre a sua música. Os programas que você segue, sua estante de livros e onde você parou ficam no seu aparelho; com login, os programas que você segue e onde parou também acompanham a sua conta.
+
 ## Sem conta
 
 Nada no Jukebox exige login, em nenhum dispositivo. Se você já fez login em um app da UNI·SIM no site ou no celular, o Jukebox reconhece você e coloca o seu nome no título, e guarda os seus ajustes de Ajustar este app na sua conta para que os seus outros dispositivos os sigam (vale a mudança mais recente). O volume e o nível, a tela ligada, as notificações de música, a visualização da biblioteca e as dicas ficam em cada dispositivo. Sem login, o Jukebox não guarda nada em uma conta. O Jukebox nunca pede que você faça login, e o app para Windows não tem login. O Jukebox não conta quantas vezes é aberto. Os apps para celular e Windows não enviam nada ao iniciar (com login, os apps para celular buscam os seus ajustes de Ajustar este app); o site, só para quem fez login, registra uma vez que foi aberto, sem nada sobre a sua música.
