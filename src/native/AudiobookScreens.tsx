@@ -104,7 +104,7 @@ function useLanguageNames(): { shown(key: string): string; own(key: string): str
       try { return capitalised(known(new Intl.DisplayNames([key], { type: 'language' }).of(key), key), key) } catch { return '' }
     }
     return { shown, own }
-  }, [t.lang])
+  }, [t])
 }
 
 /** Every language, searched by its name in the app's language, its own, or English. */
