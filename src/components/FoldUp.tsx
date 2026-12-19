@@ -296,8 +296,15 @@ export default function FoldUp({
       // home / app-switcher gesture or the dock's, never the drawer's.
       const y = e.touches[0]?.clientY ?? 0
       const onDock = e.target instanceof Element && e.target.closest('.jx-dock, .jx-tabs') !== null
+      // ⚠️ NOT INSIDE A SHEET OR DIALOG (James, 2026-12-19: "show notes get
+      // cut when too long and you can't scroll them in the drawer"). An open
+      // sheet locks the page, which then always reads as at its end, so every
+      // upward scroll in an episode's sheet was taken for this pull and
+      // swallowed. The SDK's pull-down drawer skips the same targets.
+      const inSheet = e.target instanceof Element &&
+        e.target.closest('dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"], [data-phone-layer]') !== null
       const fromEdge = y >= window.innerHeight - SYSTEM_EDGE
-      startY = !onSwiper && !onDock && !fromEdge && e.touches.length === 1 && ready ? y : null
+      startY = !onSwiper && !onDock && !inSheet && !fromEdge && e.touches.length === 1 && ready ? y : null
       startX = e.touches[0]?.clientX ?? 0
       decided = false
       popped = false

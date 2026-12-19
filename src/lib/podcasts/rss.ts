@@ -50,8 +50,13 @@ export interface ParsedFeed {
 
 /** Kept per show: the newest this many. A twenty-year back catalogue is not needed on a phone. */
 export const EPISODES_MAX = 300
-/** Show notes longer than this are cut (with an ellipsis). */
-export const NOTES_MAX = 4000
+/**
+ * Show notes longer than this are cut (with an ellipsis). 4000 until
+ * 2026-12-19, which cut real notes short (James: "show notes get cut when too
+ * long"); 20000 keeps nearly every show's whole and is still small beside the
+ * feed cache's 300 episodes.
+ */
+export const NOTES_MAX = 20000
 
 export class FeedError extends Error {
   constructor(public readonly kind: 'not-a-feed' | 'no-episodes') {
