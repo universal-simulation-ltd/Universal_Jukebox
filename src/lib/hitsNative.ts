@@ -8,12 +8,19 @@
 // ones the web and Android make. The plugin only sends the batches and keeps
 // the two raw answers per batch in a file until `drain` / `ack` take them.
 //
+// Ratings and awards too, one song at a time (James, same day: "can you make
+// that counting continue on minimise too"): the page builds each song's
+// requests (`deepRequests`) and reads the answers (`deepRecord`), the app
+// only asks. The one thing the app decides is which Wikipedia results to ask
+// Wikidata about, since the page's `pickSong` runs only after: see `deep` in
+// the plugin (a loose title match that can keep more, never fewer).
+//
 // Not used on Android (its page goes on while the music keeps the app alive)
-// or in a browser. Ratings and awards stay in the page.
+// or in a browser.
 
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { isNativeShell, nativePlatform } from './nativeFile'
-import { playsGroups, playsRecords, playsRows, type HitRecord, type PlaysGroup } from './hits'
+import { deepRecord, deepRequests, playsGroups, playsRecords, playsRows, type HitRecord, type PlaysGroup } from './hits'
 import type { Track } from './types'
 
 /** One batch as handed over: what to send (`rows`) and what to read the answer back with. */
@@ -34,18 +41,38 @@ export interface NativeNotice {
   total: number
 }
 
-interface Answered {
-  name: string
+/** One song for ratings and awards, as handed over. */
+export interface NativeDeep {
+  kind: 'deep'
+  id: string
+  rating: string
+  search: string | null
+  /** For the app's loose pick of which results to ask Wikidata about. */
+  song: string
+  count: 1
+}
+
+/** A plays batch's answers. Files from before deep items existed have no `kind`. */
+interface PlaysAnswer {
+  kind?: 'plays'
   batch: NativeBatch
   lookups: unknown
   plays: unknown
   at: number
 }
 
+/** Ratings-and-awards answers, several songs to a file. `rating` null: MusicBrainz couldn't be had. */
+interface DeepAnswers {
+  kind: 'deep'
+  answers: Array<{ id: string; rating: unknown; search: unknown; entities: unknown }>
+}
+
+type Answered = (PlaysAnswer | DeepAnswers) & { name: string }
+
 interface HitsPlugin {
-  run(options: { batches: NativeBatch[]; notice: NativeNotice }): Promise<void>
+  run(options: { batches: Array<NativeBatch | NativeDeep>; notice: NativeNotice }): Promise<void>
   stop(options: { discard: boolean }): Promise<void>
-  drain(): Promise<{ results: Answered[]; going: boolean; queued: number }>
+  drain(): Promise<{ results: Answered[]; going: boolean; queued: number; more?: boolean }>
   ack(options: { names: string[] }): Promise<void>
   addListener(event: 'batch' | 'finished' | 'stopped', listener: (data: { reason?: string }) => void): Promise<PluginListenerHandle>
 }
@@ -72,12 +99,41 @@ export function nativeBatches(tracks: readonly Track[], size: number): NativeBat
   return out
 }
 
-/** The records in what came back. Pure. */
-export function recordsFromAnswers(answers: readonly Pick<Answered, 'batch' | 'lookups' | 'plays' | 'at'>[]): HitRecord[] {
-  return answers.flatMap((a) => playsRecords(a.batch.empty, a.batch.groups, a.lookups, a.plays, a.at))
+/**
+ * These songs for ratings and awards, one item each; with the records nothing
+ * needs asking for (no MBID, artist or title), finished as the page's own
+ * lookup finishes them. Pure.
+ */
+export function nativeDeep(due: ReadonlyArray<{ record: HitRecord; track: Track }>): { items: NativeDeep[]; settled: HitRecord[] } {
+  const items: NativeDeep[] = []
+  const settled: HitRecord[] = []
+  for (const { record, track } of due) {
+    const ask = deepRequests(record, track)
+    if (ask) items.push({ kind: 'deep', id: record.id, rating: ask.rating, search: ask.search, song: ask.song, count: 1 })
+    else settled.push({ ...record, deep: true })
+  }
+  return { items, settled }
 }
 
-export const startNative = (batches: NativeBatch[], notice: NativeNotice) => native().run({ batches, notice })
+/** Where a deep answer's song stands now: its record and track, or null if it has gone from the library. */
+export type Lookup = (id: string) => { record: HitRecord; track: Track } | null
+
+/**
+ * The records in what came back. Pure. A deep answer is read onto the record
+ * as it is NOW (`lookup`), so plays found since stay; a song gone meanwhile is
+ * dropped.
+ */
+export function recordsFromAnswers(answers: ReadonlyArray<PlaysAnswer | DeepAnswers>, lookup: Lookup = () => null): HitRecord[] {
+  return answers.flatMap((a) => {
+    if (a.kind !== 'deep') return playsRecords(a.batch.empty, a.batch.groups, a.lookups, a.plays, a.at)
+    return a.answers.flatMap((one) => {
+      const now = lookup(one.id)
+      return now ? [deepRecord(now.record, now.track, one.rating, one.search, one.entities)] : []
+    })
+  })
+}
+
+export const startNative = (batches: Array<NativeBatch | NativeDeep>, notice: NativeNotice) => native().run({ batches, notice })
 export const stopNative = (discard: boolean) => native().stop({ discard }).catch(() => {})
 export const listenNative = (event: 'batch' | 'finished' | 'stopped', listener: (data: { reason?: string }) => void) => native().addListener(event, listener)
 
@@ -86,16 +142,19 @@ let draining: Promise<{ going: boolean; queued: number }> = Promise.resolve({ go
 /**
  * Take what the plugin has answered, hand the records to `keep` (which stores
  * and shows them), then let the plugin delete its copies. One at a time: a
- * second call waits for the first, so nothing is read twice.
+ * second call waits for the first, so nothing is read twice. The plugin hands
+ * a long run's answers over a few files at a time (`more`).
  */
-export function drainNative(keep: (records: HitRecord[]) => Promise<void>): Promise<{ going: boolean; queued: number }> {
+export function drainNative(keep: (records: HitRecord[]) => Promise<void>, lookup: Lookup): Promise<{ going: boolean; queued: number }> {
   draining = draining.catch(() => ({ going: false, queued: 0 })).then(async () => {
-    const { results, going, queued } = await native().drain()
-    if (results.length > 0) {
-      await keep(recordsFromAnswers(results))
-      await native().ack({ names: results.map((r) => r.name) })
+    for (;;) {
+      const { results, going, queued, more } = await native().drain()
+      if (results.length > 0) {
+        await keep(recordsFromAnswers(results, lookup))
+        await native().ack({ names: results.map((r) => r.name) })
+      }
+      if (!more || results.length === 0) return { going, queued }
     }
-    return { going, queued }
   })
   return draining
 }

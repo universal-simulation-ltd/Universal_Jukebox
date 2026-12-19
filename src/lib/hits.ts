@@ -299,22 +299,39 @@ export async function keepAll(records: readonly HitRecord[]): Promise<void> {
  * plays are in, kept with `deep: true`, and returned. Throws as `lookUpPlays` does.
  */
 export async function lookUpDeep(record: HitRecord, track: Track, signal?: AbortSignal): Promise<HitRecord> {
-  const artist = track.artist ?? track.albumArtist
-  if (!record.mbid || !artist || !track.title) return keep({ ...record, deep: true })
+  const ask = deepRequests(record, track)
+  if (!ask) return keep({ ...record, deep: true })
   // A rating that cannot be had now is not worth losing the awards for.
-  const rating = await getJson(`${MUSICBRAINZ}/recording/${encodeURIComponent(record.mbid)}?inc=ratings&fmt=json`, signal)
-    .then(parseRating)
-    .catch((e: unknown) => {
-      if (signal?.aborted) throw e
-      return { rating: null, votes: null }
-    })
-  const awards = (record.listeners ?? 0) >= AWARDS_MIN_LISTENERS ? await awardsFor(searchTitle(track.title), artist, signal) : null
-  return keep({ ...record, ...rating, awards, deep: true })
+  const rating = await getJson(ask.rating, signal).catch((e: unknown) => {
+    if (signal?.aborted) throw e
+    return null
+  })
+  let search: unknown = null
+  let entities: unknown = null
+  if (ask.search) {
+    search = await getJson(ask.search, signal)
+    const qid = pickedItem(search, ask.song, ask.artist)
+    if (qid) entities = await getJson(`${WIKIDATA}?${new URLSearchParams({ action: 'wbgetentities', ids: qid, props: 'claims', format: 'json', origin: '*' })}`, signal)
+  }
+  return keep(deepRecord(record, track, rating, search, entities))
 }
 
-/** The song's Wikipedia article, by `pickSong`; then its Wikidata item's awards. */
-async function awardsFor(title: string, artist: string, signal?: AbortSignal): Promise<number> {
-  const song = title.replace(/"/g, '')
+/** What one song's ratings-and-awards lookup asks, built here for the page and the iPhone's own lookup alike. */
+export interface DeepRequests {
+  /** MusicBrainz: the recording's rating. */
+  rating: string
+  /** Wikipedia: a search for the song's article; null when it isn't played enough for awards to be looked up. */
+  search: string | null
+  /** The title and artist the article is picked by (`pickSong`). */
+  song: string
+  artist: string
+}
+
+/** The requests for this song, or null when there is nothing to ask (no MBID, artist or title). Pure. */
+export function deepRequests(record: HitRecord, track: Track): DeepRequests | null {
+  const artist = track.artist ?? track.albumArtist
+  if (!record.mbid || !artist || !track.title) return null
+  const song = searchTitle(track.title).replace(/"/g, '')
   const query = new URLSearchParams({
     action: 'query',
     format: 'json',
@@ -330,15 +347,32 @@ async function awardsFor(title: string, artist: string, signal?: AbortSignal): P
     exlimit: '6',
     ppprop: 'disambiguation|wikibase_item',
   })
-  const body = (await getJson(`${WIKIPEDIA}?${query}`, signal)) as { query?: { pages?: Page[] } } | null
-  const page = pickSong(body?.query?.pages ?? [], song, artist)
-  const qid = page?.pageprops?.wikibase_item
-  if (!qid) return 0
-  const claims = await getJson(
-    `${WIKIDATA}?${new URLSearchParams({ action: 'wbgetentities', ids: qid, props: 'claims', format: 'json', origin: '*' })}`,
-    signal,
-  )
-  return countAwards(claims, qid)
+  return {
+    rating: `${MUSICBRAINZ}/recording/${encodeURIComponent(record.mbid)}?inc=ratings&fmt=json`,
+    search: (record.listeners ?? 0) >= AWARDS_MIN_LISTENERS ? `${WIKIPEDIA}?${query}` : null,
+    song,
+    artist,
+  }
+}
+
+/** The song's article in a Wikipedia search answer (`pickSong`), as its Wikidata item; null if none. Pure. */
+export function pickedItem(search: unknown, song: string, artist: string): string | null {
+  const pages = (search as { query?: { pages?: Page[] } } | null)?.query?.pages ?? []
+  return pickSong(pages, song, artist)?.pageprops?.wikibase_item ?? null
+}
+
+/**
+ * The record from the answers as they came: the MusicBrainz recording (null if
+ * it couldn't be had), the Wikipedia search and the Wikidata entities (null when
+ * not asked). Pure: the iPhone's background lookup keeps the raw answers and
+ * the page reads them here, so both ways give the same record.
+ */
+export function deepRecord(record: HitRecord, track: Track, rating: unknown, search: unknown, entities: unknown): HitRecord {
+  const ask = deepRequests(record, track)
+  if (!ask) return { ...record, deep: true }
+  const qid = ask.search ? pickedItem(search, ask.song, ask.artist) : null
+  const awards = ask.search ? (qid ? countAwards(entities, qid) : 0) : null
+  return { ...record, ...(rating == null ? { rating: null, votes: null } : parseRating(rating)), awards, deep: true }
 }
 
 /** Writing to the cache must never fail a lookup that worked. */

@@ -3,9 +3,11 @@ import Capacitor
 import BackgroundTasks
 import UserNotifications
 
-/// The Hits shelf's plays lookup, carried on by the app itself while it is in
-/// the background (James, 2026-12-19: "is there a way to get the hits lookup
-/// to continue in the background when app is minimised?").
+/// The Hits shelf's lookups, carried on by the app itself while it is in the
+/// background (James, 2026-12-19: "is there a way to get the hits lookup to
+/// continue in the background when app is minimised?"): plays, a batch of
+/// fifty songs at a time, and then ratings and awards, a song at a time ("can
+/// you make that counting continue on minimise too", the same day).
 ///
 /// ⚠️ WHY HERE. The lookup is the page's (`src/stores/hitsStore.ts`), and the
 /// page's JavaScript stops within a second of the app leaving the screen,
@@ -14,12 +16,16 @@ import UserNotifications
 /// this the plays pass, batch by batch, and reads what came back.
 ///
 /// ⚠️ THIN ON PURPOSE. The page builds every request (`playsGroups`,
-/// `playsRows` in `src/lib/hits.ts`) and reads every answer (`playsRecords`);
-/// this only POSTs the two requests ListenBrainz needs per batch, takes the
-/// MBIDs out of the first answer for the second, and keeps both answers as
-/// they came, so the web, Android and here give the same records. Nothing is
-/// sent but the batch's artist and title pairs, then the MBIDs ListenBrainz
-/// gave back; no cookies, no cache, no referrer (`request()`'s rules).
+/// `playsRows`, `deepRequests` in `src/lib/hits.ts`) and reads every answer
+/// (`playsRecords`, `deepRecord`), so the web, Android and here give the same
+/// records. Plays: this POSTs the two requests ListenBrainz needs per batch,
+/// taking the MBIDs out of the first answer for the second. Ratings and
+/// awards: it GETs the page's MusicBrainz and Wikipedia URLs, then asks
+/// Wikidata about the results that might be the song (`mightBe`: the page's
+/// `pickSong` decides later, from what is kept) and keeps only their awards
+/// (P166). Nothing is sent but the songs' artists and titles and the IDs the
+/// services gave back; no cookies, no cache, no referrer (`request()`'s
+/// rules), and a User-Agent naming the app, as MusicBrainz and Wikimedia ask.
 ///
 /// How long it goes on:
 ///   • Music playing: as long as the app runs, so the whole pass.
@@ -31,8 +37,11 @@ import UserNotifications
 ///     carries on in the foreground as before.
 ///
 /// Files (Application Support/hits, kept through a kill, readable while the
-/// phone is locked): `queue.json`, the batches still to ask; `done-<n>.json`,
-/// one per answered batch, deleted only once the page has kept it (`ack`).
+/// phone is locked): `queue.json`, the batches as handed over, and
+/// `position.json`, how far through them (thousands of songs for ratings and
+/// awards: the queue isn't rewritten after each); `done-<n>.json`, one per
+/// answered plays batch or several ratings-and-awards songs, deleted only once
+/// the page has kept it (`ack`), handed over a few at a time (`drain`'s `more`).
 ///
 /// The Hits card (`NotifyPlugin.hits`, the page's `noticeOnPhone('hits')`):
 /// while the page is away this owns it, counting up quietly from the page's
@@ -74,10 +83,13 @@ public class HitsLookupPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// The answered batches not yet kept by the page, oldest first: `{ results: [{ name, batch, lookups, plays, at }] }`.
+    /// The answers not yet kept by the page, oldest first, up to `drainFiles` of
+    /// them: `{ results: [{ name, batch, lookups, plays, at } | { name, kind: 'deep', answers }], more }`.
     @objc func drain(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            call.resolve(["results": HitsLookup.results(), "going": HitsLookup.running, "queued": HitsLookup.queue().count])
+            HitsLookup.flush(tell: false)
+            let (results, more) = HitsLookup.results()
+            call.resolve(["results": results, "more": more, "going": HitsLookup.running, "queued": HitsLookup.remaining()])
         }
     }
 
@@ -100,9 +112,23 @@ enum HitsLookup {
     static let task = "uk.co.unisim.jukebox.hits"
     private static let labs = URL(string: "https://labs.api.listenbrainz.org/acr-lookup/json")!
     private static let popularity = URL(string: "https://api.listenbrainz.org/1/popularity/recording")!
+    private static let wikidata = "https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims&format=json&ids="
     /// As `BATCH_TIMEOUT_MS` and `BATCH_GAP_MS` in the page.
     private static let timeout: TimeInterval = 30
     private static let gap: TimeInterval = 1
+    /// As `TIMEOUT_MS` and `GAP_MS` (MusicBrainz asks for a second between requests).
+    private static let deepTimeout: TimeInterval = 10
+    private static let deepGap: TimeInterval = 1.1
+    /// Ratings and awards answers go into a file this often on screen (the
+    /// page's `PUBLISH_MS`), or every `awayFlush` songs while it sleeps.
+    private static let flushEvery: TimeInterval = 4
+    private static let awayFlush = 25
+    /// Files handed to the page per `drain`, so a long run doesn't cross the bridge at once.
+    private static let drainFiles = 20
+    private static let agent: String = {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1"
+        return "UniversalJukebox/\(version) (https://unisim.co.uk/jukebox-app)"
+    }()
 
     weak static var plugin: HitsLookupPlugin?
     private(set) static var running = false
@@ -117,6 +143,13 @@ enum HitsLookup {
     /// Bumped by every start and stop: a wait or an answer from an earlier
     /// run finds it changed and does nothing, so two loops never overlap.
     private static var generation = 0
+    /// The queue as handed over, and how far through it (`load()`).
+    private static var items: [[String: Any]]?
+    private static var position = 0
+    /// Ratings-and-awards answers not yet in a file (`flush`).
+    private static var pending: [[String: Any]] = []
+    private static var lastFlush = Date()
+    private static var fileCount = 0
 
     private static let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
@@ -135,7 +168,7 @@ enum HitsLookup {
         notice = words
         doneSince = 0
         save(queue: batches)
-        CommandLog.note("hits: \(batches.count) batches queued")
+        CommandLog.note("hits: \(batches.count) \((batches.first?["kind"] as? String) == "deep" ? "songs for ratings and awards" : "batches") queued")
         // Already going (the page reloaded, or songs were added): the old
         // batch in flight is dropped, so its answer never removes a batch of
         // the new queue unasked.
@@ -156,7 +189,12 @@ enum HitsLookup {
         inFlight?.cancel()
         inFlight = nil
         save(queue: [])
-        if discard { forget(resultNames()) }
+        if discard {
+            pending = []
+            forget(resultNames())
+        } else {
+            flush(tell: false)
+        }
         clearCard()
         endBackground()
         finishProcessing(success: true)
@@ -169,15 +207,17 @@ enum HitsLookup {
     private static func next() {
         guard running else { return }
         let gen = generation
-        guard let batch = queue().first else {
+        guard let batch = current() else {
             running = false
             CommandLog.note("hits: queue done")
+            flush(tell: false)
             clearCard()
             plugin?.tell("finished")
             endBackground()
             finishProcessing(success: true)
             return
         }
+        if (batch["kind"] as? String) == "deep" { return deep(batch, gen: gen) }
         let rows = batch["rows"] ?? []
         post(labs, body: rows) { outcome in
             guard gen == generation else { return }
@@ -205,11 +245,9 @@ enum HitsLookup {
         guard running else { return }
         let at = Date().timeIntervalSince1970 * 1000
         keep(["batch": batch, "lookups": lookups, "plays": plays, "at": at])
-        var rest = queue()
-        if !rest.isEmpty { rest.removeFirst() }
-        save(queue: rest)
+        advance()
         doneSince += (batch["count"] as? Int) ?? 0
-        CommandLog.note("hits: batch kept, \(rest.count) to go\(away ? " (in the background)" : "")")
+        CommandLog.note("hits: batch kept, \(remaining()) to go\(away ? " (in the background)" : "")")
         plugin?.tell("batch")
         if away { card(paused: false) }
         let gen = generation
@@ -220,12 +258,118 @@ enum HitsLookup {
     /// the next launch, as the page's `skipped` is per session) and go on.
     private static func skip(_ status: Int) {
         guard running else { return }
-        var rest = queue()
-        if !rest.isEmpty { rest.removeFirst() }
-        save(queue: rest)
-        CommandLog.note("hits: batch refused (HTTP \(status)), skipped, \(rest.count) to go")
+        let wasDeep = (current()?["kind"] as? String) == "deep"
+        advance()
+        // A song at a time: a line each would fill the log.
+        if !wasDeep || remaining() % 100 == 0 { CommandLog.note("hits: \(wasDeep ? "song" : "batch") refused (HTTP \(status)), skipped, \(remaining()) to go") }
         let gen = generation
-        DispatchQueue.main.asyncAfter(deadline: .now() + gap) { if gen == generation { next() } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (wasDeep ? deepGap : gap)) { if gen == generation { next() } }
+    }
+
+    // MARK: Ratings and awards, one song
+
+    /// The page's `lookUpDeep`, asking only: the rating (whatever goes wrong
+    /// there, the song goes on with none), then, if the song is played enough,
+    /// the Wikipedia search and the awards of the results that might be it.
+    /// Only those two can stop, skip or wait, as in the page.
+    private static func deep(_ item: [String: Any], gen: Int) {
+        guard let id = item["id"] as? String, let ratingURL = (item["rating"] as? String).flatMap(URL.init(string:)) else {
+            return skip(0)
+        }
+        get(ratingURL) { rated in
+            guard gen == generation else { return }
+            var rating: Any = NSNull()
+            if case .ok(let body) = rated { rating = body }
+            guard let searchURL = (item["search"] as? String).flatMap(URL.init(string:)) else {
+                return answered(id: id, rating: rating, search: NSNull(), entities: NSNull())
+            }
+            get(searchURL) { searched in
+                guard gen == generation else { return }
+                switch searched {
+                case .busy(let wait): retry(after: wait)
+                case .failed(let why): halt(why)
+                case .refused(let status): skip(status)
+                case .ok(let search):
+                    let ids = mightBe(search, song: (item["song"] as? String) ?? "")
+                    guard !ids.isEmpty, let url = URL(string: wikidata + ids.joined(separator: "|")) else {
+                        return answered(id: id, rating: rating, search: search, entities: NSNull())
+                    }
+                    get(url) { got in
+                        guard gen == generation else { return }
+                        switch got {
+                        case .busy(let wait): retry(after: wait)
+                        case .failed(let why): halt(why)
+                        case .refused(let status): skip(status)
+                        case .ok(let entities): answered(id: id, rating: rating, search: search, entities: awardsOnly(entities))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static func answered(id: String, rating: Any, search: Any, entities: Any) {
+        guard running else { return }
+        pending.append(["id": id, "rating": rating, "search": search, "entities": entities])
+        advance()
+        doneSince += 1
+        if away ? pending.count >= awayFlush : Date().timeIntervalSince(lastFlush) >= flushEvery {
+            flush(tell: true)
+            CommandLog.note("hits: ratings and awards kept, \(remaining()) to go\(away ? " (in the background)" : "")")
+            if away { card(paused: false) }
+        }
+        let gen = generation
+        DispatchQueue.main.asyncAfter(deadline: .now() + deepGap) { if gen == generation { next() } }
+    }
+
+    /// The Wikidata items of the search results that might be the song's
+    /// article: not a disambiguation page, and a title that, without its
+    /// "(…)", is the song's. ⚠️ Looser than the page's `pickSong` on purpose
+    /// (letters and digits only, a leading "the" either side), so the page's
+    /// pick is always among them; asking for every result instead costs
+    /// 100–300 KB a song (the artist's and album's items come too).
+    static func mightBe(_ search: Any, song: String) -> [String] {
+        let want = loose(song)
+        guard !want.isEmpty else { return [] }
+        let pages = (((search as? [String: Any])?["query"] as? [String: Any])?["pages"] as? [[String: Any]]) ?? []
+        var out: [String] = []
+        for page in pages {
+            let props = page["pageprops"] as? [String: Any]
+            guard (page["missing"] as? Bool) != true, props?["disambiguation"] == nil,
+                  let qid = props?["wikibase_item"] as? String, !qid.isEmpty, !out.contains(qid),
+                  let title = page["title"] as? String else { continue }
+            let base = loose(title.replacingOccurrences(of: "\\s*\\([^)]*\\)\\s*$", with: "", options: .regularExpression))
+            if base == want || "the" + base == want || base == "the" + want { out.append(qid) }
+        }
+        return out
+    }
+
+    /// The page's `normalizeName` (accents off, lower case, "&" as "and"), then
+    /// letters and digits only: names it calls equal are equal here, or one
+    /// more "the" apart.
+    static func loose(_ text: String) -> String {
+        let bare = text.decomposedStringWithCompatibilityMapping.unicodeScalars.filter { !(0x300...0x36F).contains($0.value) }
+        let lower = String(String.UnicodeScalarView(bare)).lowercased().replacingOccurrences(of: "&", with: "and")
+        return String(String.UnicodeScalarView(lower.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }))
+    }
+
+    /// Each item's awards (P166) only, in the shape `countAwards` reads: the rest of an item is not needed and is large.
+    private static func awardsOnly(_ answer: Any) -> Any {
+        var kept: [String: Any] = [:]
+        for (qid, entity) in ((answer as? [String: Any])?["entities"] as? [String: Any]) ?? [:] {
+            let awards = ((entity as? [String: Any])?["claims"] as? [String: Any])?["P166"]
+            kept[qid] = ["claims": awards.map { ["P166": $0] } ?? [:]]
+        }
+        return ["entities": kept]
+    }
+
+    /// Put the ratings-and-awards answers so far in a file for the page.
+    static func flush(tell: Bool) {
+        lastFlush = Date()
+        guard !pending.isEmpty else { return }
+        keep(["kind": "deep", "answers": pending])
+        pending = []
+        if tell { plugin?.tell("batch") }
     }
 
     /// ListenBrainz said wait (429, 503): wait as long as it says, then the same batch again.
@@ -240,7 +384,8 @@ enum HitsLookup {
         guard running else { return }
         running = false
         generation += 1
-        CommandLog.note("hits: stopped, \(why), \(queue().count) batches kept")
+        flush(tell: false)
+        CommandLog.note("hits: stopped, \(why), \(remaining()) kept")
         if away {
             card(paused: true)
             schedule()
@@ -268,6 +413,16 @@ enum HitsLookup {
         request.httpMethod = "POST"
         request.httpBody = data
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        send(request, done: done)
+    }
+
+    private static func get(_ url: URL, done: @escaping (Outcome) -> Void) {
+        send(URLRequest(url: url, timeoutInterval: deepTimeout), done: done)
+    }
+
+    private static func send(_ request: URLRequest, done: @escaping (Outcome) -> Void) {
+        var request = request
+        request.setValue(agent, forHTTPHeaderField: "User-Agent")
         let call = session.dataTask(with: request) { data, response, error in
             inFlight = nil
             guard running else { return }
@@ -324,6 +479,7 @@ enum HitsLookup {
             halt("background time over")
         }
         CommandLog.note("hits: carrying on in the background")
+        flush(tell: true)
         card(paused: false)
     }
 
@@ -346,7 +502,7 @@ enum HitsLookup {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: task, using: nil) { t in
             guard let work = t as? BGProcessingTask else { return t.setTaskCompleted(success: false) }
             DispatchQueue.main.async {
-                guard !queue().isEmpty, !running else { return work.setTaskCompleted(success: true) }
+                guard remaining() > 0, !running else { return work.setTaskCompleted(success: true) }
                 processing = work
                 work.expirationHandler = {
                     DispatchQueue.main.async {
@@ -354,7 +510,7 @@ enum HitsLookup {
                         halt("processing window over")
                     }
                 }
-                CommandLog.note("hits: processing window opened, \(queue().count) batches")
+                CommandLog.note("hits: processing window opened, \(remaining()) to go")
                 away = UIApplication.shared.applicationState != .active
                 running = true
                 generation += 1
@@ -365,7 +521,7 @@ enum HitsLookup {
 
     /// Ask iOS for a window to finish the queue: network, and on charge.
     private static func schedule() {
-        guard !queue().isEmpty else { return }
+        guard remaining() > 0 else { return }
         let request = BGProcessingTaskRequest(identifier: task)
         request.requiresNetworkConnectivity = true
         request.requiresExternalPower = true
@@ -426,19 +582,45 @@ enum HitsLookup {
         try? data.write(to: folder.appendingPathComponent(name), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
-    static func queue() -> [[String: Any]] {
-        guard let data = try? Data(contentsOf: folder.appendingPathComponent("queue.json")) else { return [] }
-        return ((try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]]) ?? []
+    /// The queue from its files, once (a processing window after a kill starts here).
+    private static func load() {
+        guard items == nil else { return }
+        let read = { (name: String) in (try? Data(contentsOf: folder.appendingPathComponent(name))).flatMap { try? JSONSerialization.jsonObject(with: $0) } }
+        items = (read("queue.json") as? [[String: Any]]) ?? []
+        position = ((read("position.json") as? [String: Any])?["at"] as? Int) ?? 0
+    }
+
+    private static func current() -> [String: Any]? {
+        load()
+        guard let all = items, position < all.count else { return nil }
+        return all[position]
+    }
+
+    static func remaining() -> Int {
+        load()
+        return max(0, (items?.count ?? 0) - position)
     }
 
     private static func save(queue batches: [[String: Any]]) {
+        items = batches
+        position = 0
+        try? FileManager.default.removeItem(at: folder.appendingPathComponent("position.json"))
         if batches.isEmpty { try? FileManager.default.removeItem(at: folder.appendingPathComponent("queue.json")) }
         else { write(batches, to: "queue.json") }
     }
 
+    /// One item done: only the position is written.
+    private static func advance() {
+        load()
+        position += 1
+        if position >= (items?.count ?? 0) { save(queue: []) }
+        else { write(["at": position], to: "position.json") }
+    }
+
     private static func keep(_ result: [String: Any]) {
         let n = Int(Date().timeIntervalSince1970 * 1000)
-        write(result, to: String(format: "done-%015d.json", n))
+        fileCount += 1
+        write(result, to: String(format: "done-%015d-%06d.json", n, fileCount % 1_000_000))
     }
 
     private static func resultNames() -> [String] {
@@ -446,13 +628,20 @@ enum HitsLookup {
         return names.filter { $0.hasPrefix("done-") && $0.hasSuffix(".json") }.sorted()
     }
 
-    static func results() -> [[String: Any]] {
-        resultNames().compactMap { name in
+    /// The oldest `drainFiles` answers, and whether there are more.
+    static func results() -> ([[String: Any]], Bool) {
+        let names = resultNames()
+        let some = names.prefix(drainFiles).compactMap { name -> [String: Any]? in
             guard let data = try? Data(contentsOf: folder.appendingPathComponent(name)),
-                  var result = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+                  var result = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+                // Unreadable: gone, so it can't hold the rest up.
+                try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+                return nil
+            }
             result["name"] = name
             return result
         }
+        return (some, names.count > drainFiles)
     }
 
     static func forget(_ names: [String]) {

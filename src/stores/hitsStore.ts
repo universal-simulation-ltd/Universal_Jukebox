@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { AWARDS_MIN_LISTENERS, BusyError, PLAYS_BATCH, keepAll, lookUpDeep, lookUpPlays, recordFresh, wantsDeep, type HitRecord } from '../lib/hits'
-import { drainNative, listenNative, nativeBatches, nativeHits, startNative, stopNative } from '../lib/hitsNative'
+import { drainNative, listenNative, nativeBatches, nativeDeep, nativeHits, startNative, stopNative, type Lookup, type NativeBatch, type NativeDeep } from '../lib/hitsNative'
 import { allHitRecords, clearHits } from '../lib/library'
 import { isExampleTrack } from '../lib/exampleLibrary'
 import { useLibraryStore } from './libraryStore'
@@ -134,9 +134,9 @@ let controller: AbortController | null = null
 let retry: ReturnType<typeof setTimeout> | null = null
 /** The kept answers are in — before that, every song would look unasked. */
 let loaded = false
-/** iPhone: the plays pass is with the app (`nativePlays`), which owns the Hits card meanwhile. */
+/** iPhone: a pass is with the app (`nativePass`), which owns the Hits card meanwhile. */
 let nativeGoing = false
-/** Ends `nativePlays`' wait: true = every batch answered, false = stopped. */
+/** Ends `nativePass`' wait: true = every batch answered, false = stopped. */
 let nativeSettle: ((done: boolean) => void) | null = null
 /** The wait in `retry` is for the app's lookup, which a return to the screen can start again at once. */
 let retryForNative = false
@@ -188,49 +188,66 @@ async function keepNative(records: HitRecord[]): Promise<void> {
   useHitsStore.setState({ records: new Map([...useHitsStore.getState().records, ...records.map((r) => [r.id, r] as const)]) })
 }
 
+/** A deep answer's song as it is now, for reading the answer onto (`recordsFromAnswers`). */
+function lookupNow(): Lookup {
+  let tracks: Map<string, Track> | null = null
+  return (id) => {
+    tracks ??= new Map(useLibraryStore.getState().tracks.map((t) => [t.id, t] as const))
+    const record = useHitsStore.getState().records.get(id)
+    const track = tracks.get(id)
+    return record && track ? { record, track } : null
+  }
+}
+
 /** Take the app's answers in; if it has stopped meanwhile (the event lost while the page slept), end the wait. */
 function drainAndSettle(): Promise<void> {
-  return drainNative(keepNative).then(({ going, queued }) => {
+  return drainNative(keepNative, lookupNow()).then(({ going, queued }) => {
     if (nativeGoing && !going) nativeSettle?.(queued === 0)
   }).catch(() => {})
 }
 
+/** One hand-over to the app: what to ask, and the card's count when it starts. */
+interface NativeWork {
+  items: Array<NativeBatch | NativeDeep>
+  done: number
+  total: number
+}
+
 /**
- * iPhone and iPad: the plays pass, handed to the app (`hitsNative.ts`,
+ * iPhone and iPad: a pass handed to the app (`hitsNative.ts`,
  * `HitsLookupPlugin.swift`) so it goes on with the app in the background. The
- * page reads each batch's answers as they come (`batch` events, and on coming
- * back), and waits here until the queue is done (true) or the app stopped
- * (false: offline, a failure, or iOS ended its time with no music playing; the
- * queue is kept and `later` tries again). Songs added meanwhile get a new run.
+ * page reads the answers as they come (`batch` events, and on coming back),
+ * and waits here until the queue is done (true) or the app stopped (false:
+ * offline, a failure, or iOS ended its time with no music playing; the queue
+ * is kept and `later` tries again). `work` says what is left, given the songs
+ * already handed over (it marks the ones it hands); songs added meanwhile get
+ * a new run. Plays first (`playsWork`), then ratings and awards (`deepWork`).
  */
-async function nativePlays(mine: AbortController): Promise<boolean> {
+async function nativePass(mine: AbortController, work: (handed: Set<string>) => Promise<NativeWork | null>): Promise<boolean> {
   const handed = new Set<string>()
   for (;;) {
     if (mine.signal.aborted || !wanted()) return false
-    const now = Date.now()
-    const { records } = useHitsStore.getState()
-    const all = useLibraryStore.getState().tracks.filter(askable)
-    const todo = all.filter((t) => !handed.has(t.id) && !recordFresh(records.get(t.id), now))
-    if (todo.length === 0) return true
-    for (const track of todo) handed.add(track.id)
+    const next = await work(handed)
+    if (!next) return true
+    if (next.items.length === 0) continue
     const t = getT()
     const notice = {
       title: t('shelves.hits_notice_title'),
       progress: t('shelves.hits_notice_progress', { done: '{done}', total: '{total}' }),
       paused: t('shelves.hits_notice_paused', { done: '{done}', total: '{total}' }),
-      done: all.length - todo.length,
-      total: all.length,
+      done: next.done,
+      total: next.total,
     }
     const settled = new Promise<boolean>((resolve) => { nativeSettle = resolve })
     const onAbort = () => nativeSettle?.(false)
     mine.signal.addEventListener('abort', onAbort)
     const subs = await Promise.all([
       listenNative('batch', () => void drainAndSettle()),
-      listenNative('finished', () => void drainNative(keepNative).catch(() => {}).finally(() => nativeSettle?.(true))),
-      listenNative('stopped', () => void drainNative(keepNative).catch(() => {}).finally(() => nativeSettle?.(false))),
+      listenNative('finished', () => void drainNative(keepNative, lookupNow()).catch(() => {}).finally(() => nativeSettle?.(true))),
+      listenNative('stopped', () => void drainNative(keepNative, lookupNow()).catch(() => {}).finally(() => nativeSettle?.(false))),
     ]).catch(() => [])
     try {
-      await startNative(nativeBatches(todo, PLAYS_BATCH), notice)
+      await startNative(next.items, notice)
       nativeGoing = true
       if (mine.signal.aborted) {
         void stopNative(false)
@@ -253,6 +270,36 @@ async function nativePlays(mine: AbortController): Promise<boolean> {
       for (const sub of subs) void sub.remove()
     }
   }
+}
+
+/** The plays still to ask: every song without a fresh answer. */
+async function playsWork(handed: Set<string>): Promise<NativeWork | null> {
+  const now = Date.now()
+  const { records } = useHitsStore.getState()
+  const all = useLibraryStore.getState().tracks.filter(askable)
+  const todo = all.filter((t) => !handed.has(t.id) && !recordFresh(records.get(t.id), now))
+  if (todo.length === 0) return null
+  for (const track of todo) handed.add(track.id)
+  return { items: nativeBatches(todo, PLAYS_BATCH), done: all.length - todo.length, total: all.length }
+}
+
+/** Ratings and awards still to ask, while asked for: the songs `wantsDeep`, as the page's own loop picks them. */
+async function deepWork(handed: Set<string>): Promise<NativeWork | null> {
+  if (useSettingsStore.getState().hitsDeep !== true) return null
+  const now = Date.now()
+  const { records } = useHitsStore.getState()
+  const due: Array<{ record: HitRecord; track: Track }> = []
+  for (const track of useLibraryStore.getState().tracks) {
+    const record = records.get(track.id)
+    if (!askable(track) || handed.has(track.id) || skippedDeep.has(track.id) || !record || !recordFresh(record, now) || !wantsDeep(record)) continue
+    handed.add(track.id)
+    due.push({ record, track })
+  }
+  if (due.length === 0) return null
+  const { items, settled } = nativeDeep(due)
+  await keepNative(settled)
+  const { done, total } = deepProgress(useHitsStore.getState().records, useLibraryStore.getState().tracks, Date.now())
+  return { items, done, total }
 }
 
 async function pass(): Promise<void> {
@@ -286,7 +333,9 @@ async function pass(): Promise<void> {
     // 1. Plays, `PLAYS_BATCH` songs at a time: by the app itself on iPhone,
     // so it carries on in the background (`hitsNative.ts`).
     if (nativeHits()) {
-      if (!(await nativePlays(mine))) return
+      // 2. on iPhone too: ratings and awards, by the app, one song at a time.
+      if (!(await nativePass(mine, playsWork))) return
+      if (!(await nativePass(mine, deepWork))) return
     } else for (;;) {
       if (mine.signal.aborted || !wanted()) return
       const now = Date.now()
@@ -339,12 +388,16 @@ void (barsHits() ? Promise.resolve([]) : allHitRecords()).then(async (list) => {
   // Anything learnt before the stored answers arrived wins: it is newer.
   useHitsStore.setState({ records: new Map([...list.map((r) => [r.id, r] as const), ...useHitsStore.getState().records]) })
   // What the app's lookup found before the app was last closed.
-  if (nativeHits() && !barsHits()) await drainNative(keepNative).catch(() => {})
+  if (nativeHits() && !barsHits()) await drainNative(keepNative, lookupNow()).catch(() => {})
   loaded = true
   kick()
 })
 
 useSettingsStore.subscribe((now, before) => {
+  // Ratings and awards off on iPhone: `wanted()` doesn't ask about them, so
+  // the app's queue of them would go on; stop it, and the pass starts again
+  // without them.
+  if (nativeHits() && before.hitsDeep === true && now.hitsDeep !== true) stop()
   if (now.hitsOnline !== before.hitsOnline || now.hitsShelf !== before.hitsShelf || now.hitsDeep !== before.hitsDeep) kick()
 })
 useLibraryStore.subscribe((now, before) => {
@@ -361,11 +414,13 @@ if (typeof window !== 'undefined') window.addEventListener('online', () => kick(
 // app leaving the screen (probe 3, in `ios/App/App/JukeboxEngine.swift`),
 // music playing or not. So since 2026-12-19 (James: "is there a way to get the
 // hits lookup to continue in the background when app is minimised?") the
-// PLAYS pass is the app's own there (`nativePlays`, `hitsNative.ts`,
-// `HitsLookupPlugin.swift`): it goes on while music plays, ~30 s without, then
-// in a processing window iOS picks (on charge); the app owns the card while
-// it runs. Ratings and awards stay in the page, and still stop as it goes,
-// with the "Paused … Open it to carry on." card said once.
+// PLAYS pass is the app's own there (`nativePass`, `hitsNative.ts`,
+// `HitsLookupPlugin.swift`), and ratings and awards too since the same day
+// ("can you make that counting continue on minimise too"): it goes on while
+// music plays, ~30 s without, then in a processing window iOS picks (on
+// charge); the app owns the card while it runs. ⚠️ Ratings and awards start
+// only from the page: if plays finish while the app is away, they wait for it
+// to be opened (only the page knows which songs are due).
 // On Android the page goes on while the app is kept alive (the music's own
 // service does that while playing), so there the card counts up instead,
 // quietly (its own LOW channel, `NotifyPlugin.java`), and goes when the pass
