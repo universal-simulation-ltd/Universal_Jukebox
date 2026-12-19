@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('./library', () => ({ putHitRecord: vi.fn(async () => {}) }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: vi.fn() }))
 
-import { CACHE_VERSION, lookUpDeep, lookUpPlays, type HitRecord } from './hits'
+import { BusyError, CACHE_VERSION, lookUpDeep, lookUpPlays, type HitRecord } from './hits'
 import { nativeBatches, nativeDeep, recordsFromAnswers } from './hitsNative'
 import type { Track } from './types'
 
@@ -118,6 +118,15 @@ describe("the iPhone's background ratings and awards", () => {
       const app = recordsFromAnswers([{ kind: 'deep', answers: [{ id: 'i', rating: null, search: SEARCH, entities: ENTITIES }] }], () => ({ record: played('i', 'mb-i'), track: imagine }))
       expect(app).toEqual([page])
       expect(page).toMatchObject({ rating: null, votes: null, awards: 2 })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('MusicBrainz saying slow down is a wait, not a song kept with no rating', async () => {
+    services({ rating: 503 })
+    try {
+      await expect(lookUpDeep(played('i', 'mb-i'), imagine)).rejects.toBeInstanceOf(BusyError)
     } finally {
       vi.unstubAllGlobals()
     }

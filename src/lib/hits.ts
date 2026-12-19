@@ -301,9 +301,12 @@ export async function keepAll(records: readonly HitRecord[]): Promise<void> {
 export async function lookUpDeep(record: HitRecord, track: Track, signal?: AbortSignal): Promise<HitRecord> {
   const ask = deepRequests(record, track)
   if (!ask) return keep({ ...record, deep: true })
-  // A rating that cannot be had now is not worth losing the awards for.
+  // A rating that cannot be had now is not worth losing the awards for. But
+  // "slow down" is a wait, not a failure: MusicBrainz says it often at one a
+  // second (James's phone, 2026-12-19: 18 of 44 songs were being kept with no
+  // rating for three months), so the pass waits as it says and asks again.
   const rating = await getJson(ask.rating, signal).catch((e: unknown) => {
-    if (signal?.aborted) throw e
+    if (signal?.aborted || e instanceof BusyError) throw e
     return null
   })
   let search: unknown = null

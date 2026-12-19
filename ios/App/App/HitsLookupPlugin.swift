@@ -286,8 +286,7 @@ enum HitsLookup {
         get(ratingURL) { rated in
             guard gen == generation else { return }
             // Told to slow down: wait and ask again, rather than keep the song
-            // with no rating for three months (the page's own loop keeps none;
-            // it seldom meets this, asking from the screen only).
+            // with no rating for three months (`lookUpDeep` does the same).
             if case .busy(let wait) = rated { return retry(after: wait) }
             var rating: Any = NSNull()
             if case .ok(let body) = rated { rating = body }
