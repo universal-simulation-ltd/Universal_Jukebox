@@ -238,16 +238,25 @@ async function nativePass(mine: AbortController, work: (handed: Set<string>) => 
       done: next.done,
       total: next.total,
     }
-    const settled = new Promise<boolean>((resolve) => { nativeSettle = resolve })
-    const onAbort = () => nativeSettle?.(false)
+    // This hand-over's own: an event from an earlier one (`startNative`'s
+    // ⚠️) is not this one ending, and its settle is already spent.
+    const run = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+    let settle: (done: boolean) => void = () => {}
+    const settled = new Promise<boolean>((resolve) => { settle = resolve })
+    nativeSettle = settle
+    const onAbort = () => settle(false)
     mine.signal.addEventListener('abort', onAbort)
     const subs = await Promise.all([
       listenNative('batch', () => void drainAndSettle()),
-      listenNative('finished', () => void drainNative(keepNative, lookupNow()).catch(() => {}).finally(() => nativeSettle?.(true))),
-      listenNative('stopped', () => void drainNative(keepNative, lookupNow()).catch(() => {}).finally(() => nativeSettle?.(false))),
+      listenNative('finished', (e) => {
+        if (e.run === run) void drainNative(keepNative, lookupNow()).catch(() => {}).finally(() => settle(true))
+      }),
+      listenNative('stopped', (e) => {
+        if (e.run === run) void drainNative(keepNative, lookupNow()).catch(() => {}).finally(() => settle(false))
+      }),
     ]).catch(() => [])
     try {
-      await startNative(next.items, notice)
+      await startNative(next.items, notice, run)
       nativeGoing = true
       if (mine.signal.aborted) {
         void stopNative(false)

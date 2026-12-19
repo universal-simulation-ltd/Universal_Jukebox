@@ -69,12 +69,18 @@ interface DeepAnswers {
 
 type Answered = (PlaysAnswer | DeepAnswers) & { name: string }
 
+/** What every event carries: `run`, the hand-over it belongs to (`startNative`). */
+export interface NativeEvent {
+  reason?: string
+  run?: string
+}
+
 interface HitsPlugin {
-  run(options: { batches: Array<NativeBatch | NativeDeep>; notice: NativeNotice }): Promise<void>
+  run(options: { batches: Array<NativeBatch | NativeDeep>; notice: NativeNotice; run: string }): Promise<void>
   stop(options: { discard: boolean }): Promise<void>
   drain(): Promise<{ results: Answered[]; going: boolean; queued: number; more?: boolean }>
   ack(options: { names: string[] }): Promise<void>
-  addListener(event: 'batch' | 'finished' | 'stopped', listener: (data: { reason?: string }) => void): Promise<PluginListenerHandle>
+  addListener(event: 'batch' | 'finished' | 'stopped', listener: (data: NativeEvent) => void): Promise<PluginListenerHandle>
 }
 
 let plugin: HitsPlugin | null = null
@@ -133,9 +139,15 @@ export function recordsFromAnswers(answers: ReadonlyArray<PlaysAnswer | DeepAnsw
   })
 }
 
-export const startNative = (batches: Array<NativeBatch | NativeDeep>, notice: NativeNotice) => native().run({ batches, notice })
+/**
+ * ⚠️ `run` is echoed in every event of this hand-over. A run that ended while
+ * the page slept delivers its `finished` when the page wakes, possibly after
+ * the next run's listeners are on (plays ending in the background, then
+ * ratings and awards starting): without the check that ended the new run.
+ */
+export const startNative = (batches: Array<NativeBatch | NativeDeep>, notice: NativeNotice, run: string) => native().run({ batches, notice, run })
 export const stopNative = (discard: boolean) => native().stop({ discard }).catch(() => {})
-export const listenNative = (event: 'batch' | 'finished' | 'stopped', listener: (data: { reason?: string }) => void) => native().addListener(event, listener)
+export const listenNative = (event: 'batch' | 'finished' | 'stopped', listener: (data: NativeEvent) => void) => native().addListener(event, listener)
 
 let draining: Promise<{ going: boolean; queued: number }> = Promise.resolve({ going: false, queued: 0 })
 

@@ -68,7 +68,9 @@ public class HitsLookupPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func run(_ call: CAPPluginCall) {
         let batches = (call.getArray("batches") as? [[String: Any]]) ?? []
         let notice = call.getObject("notice") ?? [:]
+        let run = call.getString("run") ?? ""
         DispatchQueue.main.async {
+            HitsLookup.runId = run
             HitsLookup.run(batches: batches, notice: notice)
             call.resolve()
         }
@@ -102,7 +104,10 @@ public class HitsLookupPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// Every event names the run it belongs to (`startNative`'s ⚠️ in the page).
     fileprivate func tell(_ event: String, _ data: [String: Any] = [:]) {
+        var data = data
+        data["run"] = HitsLookup.runId
         notifyListeners(event, data: data)
     }
 }
@@ -131,6 +136,8 @@ enum HitsLookup {
     }()
 
     weak static var plugin: HitsLookupPlugin?
+    /// The page's name for the current hand-over, echoed in every event.
+    static var runId = ""
     private(set) static var running = false
     private static var notice: [String: Any] = [:]
     /// Songs answered since the page last handed over, for the card's count.
@@ -620,7 +627,9 @@ enum HitsLookup {
     private static func keep(_ result: [String: Any]) {
         let n = Int(Date().timeIntervalSince1970 * 1000)
         fileCount += 1
-        write(result, to: String(format: "done-%015d-%06d.json", n, fileCount % 1_000_000))
+        // Padded by hand: `%d` is 32 bits and turned the time negative.
+        let pad = { (v: Int, w: Int) in String(repeating: "0", count: max(0, w - String(v).count)) + String(v) }
+        write(result, to: "done-\(pad(n, 15))-\(pad(fileCount % 1_000_000, 6)).json")
     }
 
     private static func resultNames() -> [String] {
