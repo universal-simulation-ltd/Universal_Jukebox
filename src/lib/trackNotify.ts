@@ -45,8 +45,10 @@ interface NotifyPlugin {
    * `image` is a base64 PNG, without the `data:` prefix. `tag: 'hits'` is the
    * Hits shelf's card (`noticeOnPhone`) — its own, so the song's stays.
    */
-  show(options: { title: string; body: string; image: string | null; tag?: NoticeTag }): Promise<void>
+  show(options: { title: string; body: string; image: string | null; tag?: NoticeTag; stop?: string }): Promise<void>
   clear(options?: { tag?: NoticeTag }): Promise<void>
+  /** Android: the Stop button on the Hits card (`noticeOnPhone`'s `stop`). */
+  addListener(event: 'hitsStop', listener: () => void): Promise<{ remove(): Promise<void> }>
 }
 
 /** A card of its own beside the song's — only the Hits shelf's so far. */
@@ -55,7 +57,7 @@ export type NoticeTag = 'hits'
 let plugin: NotifyPlugin | null = null
 
 /**
- * The plugin — behind four plain functions, never the plugin object itself.
+ * The plugin — behind five plain functions, never the plugin object itself.
  *
  * ⚠️ CAPACITOR'S PLUGIN OBJECT IS A "THENABLE", so it must never be the value an
  * `async` function returns or an `await` sees. It is a Proxy that answers EVERY
@@ -80,6 +82,8 @@ async function native(): Promise<NotifyPlugin> {
     request: () => p.request(),
     show: (options) => p.show(options),
     clear: (options) => p.clear(options),
+    // The handle is returned only in a `then` below, never awaited here: it is a plain object.
+    addListener: (event, listener) => p.addListener(event, listener),
   }
 }
 
@@ -207,13 +211,19 @@ export function announceTrack(track: Track, coverUrl: string | null): void {
  * — never asked for here: this is said as the app goes away, when no prompt
  * could be answered. Nothing in a browser, whose page carries on regardless.
  */
-export function noticeOnPhone(tag: NoticeTag, title: string, body: string): void {
+export function noticeOnPhone(tag: NoticeTag, title: string, body: string, stop?: string): void {
   if (notifySupport() !== 'native') return
   void (async () => {
     const p = await native()
     if ((await p.permission()).state !== 'granted') return
-    await p.show({ title, body, image: null, tag })
+    await p.show({ title, body, image: null, tag, stop })
   })().catch(() => { /* a nicety */ })
+}
+
+/** Android: the card's Stop button was pressed (the iPhone's goes to the app's lookup, `HitsLookupPlugin`). */
+export function onNoticeStop(listener: () => void): void {
+  if (notifySupport() !== 'native') return
+  void native().then((p) => { void p.addListener('hitsStop', listener).catch(() => {}) }).catch(() => {})
 }
 
 /** Take that card away again. */

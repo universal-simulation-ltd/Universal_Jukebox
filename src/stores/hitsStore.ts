@@ -8,7 +8,7 @@ import { useSettingsStore } from './settingsStore'
 import type { Track } from '../lib/types'
 import { getT } from '../i18n/runtime.ts'
 import { barsHits, nativePlatform } from '../lib/nativeFile'
-import { noticeOnPhone, withdrawNotice } from '../lib/trackNotify'
+import { noticeOnPhone, onNoticeStop, withdrawNotice } from '../lib/trackNotify'
 
 // The Hits shelf's answers, and the slow pass that fills them in. `lib/hits.ts`
 // decides what may be asked and how; this decides WHEN: only while the switch
@@ -204,9 +204,20 @@ function lookupNow(): Lookup {
   }
 }
 
+/**
+ * Take the app's answers in. Stop pressed on its card (`stopped`): pause, as
+ * Pause on the Hits card does, so it stays stopped until Resume.
+ */
+function drainApp(): Promise<{ going: boolean; queued: number; stopped: boolean }> {
+  return drainNative(keepNative, lookupNow(), libraryReady).then((result) => {
+    if (result.stopped && !useHitsStore.getState().paused) useHitsStore.getState().setPaused(true)
+    return result
+  })
+}
+
 /** Take the app's answers in; if it has stopped meanwhile (the event lost while the page slept), end the wait. */
 function drainAndSettle(): Promise<void> {
-  return drainNative(keepNative, lookupNow(), libraryReady).then(({ going, queued }) => {
+  return drainApp().then(({ going, queued }) => {
     if (nativeGoing && !going) nativeSettle?.(queued === 0)
   }).catch(() => {})
 }
@@ -216,6 +227,8 @@ interface NativeWork {
   items: Array<NativeBatch | NativeDeep>
   done: number
   total: number
+  /** Ratings and awards: the card says so. */
+  deep?: boolean
 }
 
 /**
@@ -238,8 +251,9 @@ async function nativePass(mine: AbortController, work: (handed: Set<string>) => 
     const t = getT()
     const notice = {
       title: t('shelves.hits_notice_title'),
-      progress: t('shelves.hits_notice_progress', { done: '{done}', total: '{total}' }),
+      progress: t(next.deep ? 'shelves.hits_deep_looking' : 'shelves.hits_notice_progress', { done: '{done}', total: '{total}' }),
       paused: t('shelves.hits_notice_paused', { done: '{done}', total: '{total}' }),
+      stop: t('shelves.hits_notice_stop'),
       done: next.done,
       total: next.total,
     }
@@ -254,10 +268,10 @@ async function nativePass(mine: AbortController, work: (handed: Set<string>) => 
     const subs = await Promise.all([
       listenNative('batch', () => void drainAndSettle()),
       listenNative('finished', (e) => {
-        if (e.run === run) void drainNative(keepNative, lookupNow(), libraryReady).catch(() => {}).finally(() => settle(true))
+        if (e.run === run) void drainApp().catch(() => {}).finally(() => settle(true))
       }),
       listenNative('stopped', (e) => {
-        if (e.run === run) void drainNative(keepNative, lookupNow(), libraryReady).catch(() => {}).finally(() => settle(false))
+        if (e.run === run) void drainApp().catch(() => {}).finally(() => settle(false))
       }),
     ]).catch(() => [])
     try {
@@ -313,7 +327,7 @@ async function deepWork(handed: Set<string>): Promise<NativeWork | null> {
   const { items, settled } = nativeDeep(due)
   await keepNative(settled)
   const { done, total } = deepProgress(useHitsStore.getState().records, useLibraryStore.getState().tracks, Date.now())
-  return { items, done, total }
+  return { items, done, total, deep: true }
 }
 
 async function pass(): Promise<void> {
@@ -348,7 +362,7 @@ async function pass(): Promise<void> {
     // so it carries on in the background (`hitsNative.ts`).
     if (nativeHits()) {
       // What the app found before the library was in (the launch drain waits for it).
-      await drainNative(keepNative, lookupNow(), libraryReady).catch(() => {})
+      await drainApp().catch(() => {})
       // 2. on iPhone too: ratings and awards, by the app, one song at a time;
       // never the page's own loop below as well (two askers, and MusicBrainz
       // refuses some: those songs were kept with no rating).
@@ -407,7 +421,7 @@ void (barsHits() ? Promise.resolve([]) : allHitRecords()).then(async (list) => {
   // Anything learnt before the stored answers arrived wins: it is newer.
   useHitsStore.setState({ records: new Map([...list.map((r) => [r.id, r] as const), ...useHitsStore.getState().records]) })
   // What the app's lookup found before the app was last closed.
-  if (nativeHits() && !barsHits()) await drainNative(keepNative, lookupNow(), libraryReady).catch(() => {})
+  if (nativeHits() && !barsHits()) await drainApp().catch(() => {})
   loaded = true
   kick()
 })
@@ -442,30 +456,35 @@ if (typeof window !== 'undefined') window.addEventListener('online', () => kick(
 // to be opened (only the page knows which songs are due).
 // On Android the page goes on while the app is kept alive (the music's own
 // service does that while playing), so there the card counts up instead,
-// quietly (its own LOW channel, `NotifyPlugin.java`), and goes when the pass
+// quietly (its own LOW channel, `NotifyPlugin.java`) with a Stop button that
+// pauses (the iPhone card has one too), and goes when the pass
 // is done. Either way it goes as soon as the app is back on screen. Only with
 // notifications already allowed (`noticeOnPhone`): nothing is asked for here.
 let noticed = false
 function noticeAway(): void {
   if (typeof document === 'undefined') return
-  // iPhone, plays pass: the app's lookup owns the card while the page sleeps.
-  const away = document.visibilityState === 'hidden' && useHitsStore.getState().busy && !nativeGoing
-  const { done, total } = away ? activeProgress(useHitsStore.getState().records, useLibraryStore.getState().tracks, useSettingsStore.getState().hitsDeep === true) : { done: 0, total: 0 }
-  if (!away || done >= total) {
+  // ⚠️ iPhone and iPad: never the page's card. The app's lookup owns it
+  // (`HitsLookupPlugin`: counting, Stop, "Paused" only when iOS ended its
+  // time). The page's own said "Paused … Open it to carry on" the moment the
+  // app went away, from before the lookup carried on; it showed again over a
+  // running lookup when a stale event ended the page's wait (James's
+  // screenshot, 2026-12-19: "Why does it say paused").
+  if (nativeHits()) return
+  const away = document.visibilityState === 'hidden' && useHitsStore.getState().busy
+  const progress = away ? activeProgress(useHitsStore.getState().records, useLibraryStore.getState().tracks, useSettingsStore.getState().hitsDeep === true) : { done: 0, total: 0, deep: false }
+  if (!away || progress.done >= progress.total) {
     if (noticed) withdrawNotice('hits')
     noticed = false
     return
   }
-  const ios = nativePlatform() === 'ios'
-  // Once on the iPhone: a second card in the second before the page stops
-  // would only alert again.
-  if (ios && noticed) return
   const t = getT()
-  const counts = { done: t.num(done), total: t.num(total) }
-  noticeOnPhone('hits', t('shelves.hits_notice_title'), t(ios ? 'shelves.hits_notice_paused' : 'shelves.hits_notice_progress', counts))
+  const counts = { done: t.num(progress.done), total: t.num(progress.total) }
+  noticeOnPhone('hits', t('shelves.hits_notice_title'), t(progress.deep ? 'shelves.hits_deep_looking' : 'shelves.hits_notice_progress', counts), t('shelves.hits_notice_stop'))
   noticed = true
 }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', noticeAway)
+// Android: Stop on that card pauses, as Pause on the Hits card does (the iPhone's is the app's: `drainApp`).
+if (nativePlatform() === 'android') onNoticeStop(() => useHitsStore.getState().setPaused(true))
 
 // iPhone, back on screen: take in what the app found while away, and if it had
 // to stop (no music, so iOS ended its time) start again now, not in five minutes.

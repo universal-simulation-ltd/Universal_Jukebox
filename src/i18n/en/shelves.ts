@@ -56,8 +56,9 @@ export default {
   'hits_deep_looking': 'Adding ratings and awards: {done} of {total}', // instead of “Looking up your songs” during the second, slower pass
   'hits_deep_paused': 'Ratings and awards paused: {done} of {total}', // that line while paused
   'hits_notice_title': 'Looking up your songs for Hits', // a phone notification while the app is in the background
-  'hits_notice_paused': 'Paused at {done} of {total} while Jukebox is in the background. Open it to carry on.', // that notification on iPhone, where the lookups stop
-  'hits_notice_progress': '{done} of {total} so far', // that notification on Android, counting up
+  'hits_notice_paused': 'Paused at {done} of {total}. Open Jukebox to carry on (it keeps going in the background while music plays).', // that notification on iPhone, when iOS ended the lookup's time away (no music playing)
+  'hits_notice_progress': '{done} of {total} so far', // that notification counting up, while plays are looked up
+  'hits_notice_stop': 'Stop', // button on that notification: pauses the lookup, as Pause on the Hits card does; short
   'hits_none_yet': 'None of your songs has turned up as a hit yet.', // when every song was looked up and none is known
   'hits_plays_one': '{count} play worldwide', // under a record on Hits; {count} is short, like "1.2M"
   'hits_plays_other': '{count} plays worldwide',

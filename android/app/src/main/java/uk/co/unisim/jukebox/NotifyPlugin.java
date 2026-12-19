@@ -5,14 +5,17 @@ import android.annotation.SuppressLint;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Build;
 import android.util.Base64;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -40,6 +43,10 @@ import com.getcapacitor.annotation.PermissionCallback;
  * the app is away (James, 2026-10-30, src/stores/hitsStore.ts). Its own id and
  * its own LOW channel: it is updated as the count goes up, so it sits in the
  * shade quietly and alerts once at most, rather than dropping down each time.
+ * With a Stop button (James, 2026-12-19: "give the user a notification of its
+ * progress and to stop if they want"): a broadcast back to this plugin, which
+ * tells the page (`hitsStop`), which pauses as Pause on the Hits card does.
+ * The app stays where it is.
  */
 @CapacitorPlugin(
     name = "JukeboxNotify",
@@ -51,6 +58,30 @@ public class NotifyPlugin extends Plugin {
     private static final int CARD = 1;
     private static final String HITS_CHANNEL = "hits";
     private static final int HITS = 2;
+    /** The Stop button's broadcast: this app's package only, received only while the plugin is loaded. */
+    private static final String HITS_STOP = "uk.co.unisim.jukebox.HITS_STOP";
+
+    private final BroadcastReceiver stopReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            NotificationManagerCompat.from(context).cancel(HITS);
+            notifyListeners("hitsStop", new JSObject(), true);
+        }
+    };
+
+    @Override
+    public void load() {
+        ContextCompat.registerReceiver(getContext(), stopReceiver, new IntentFilter(HITS_STOP), ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        try {
+            getContext().unregisterReceiver(stopReceiver);
+        } catch (IllegalArgumentException ignored) {
+            // never registered
+        }
+    }
 
     @PluginMethod
     public void permission(PluginCall call) {
@@ -137,6 +168,12 @@ public class NotifyPlugin extends Plugin {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setContentIntent(openTheApp(context));
+        String stop = call.getString("stop");
+        if (stop != null && !stop.isEmpty()) {
+            Intent intent = new Intent(HITS_STOP).setPackage(context.getPackageName());
+            PendingIntent pressed = PendingIntent.getBroadcast(context, HITS, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            card.addAction(0, stop, pressed);
+        }
         try {
             NotificationManagerCompat.from(context).notify(HITS, card.build());
             call.resolve();

@@ -111,6 +111,11 @@ public class NotifyPlugin: CAPPlugin, CAPBridgedPlugin, NotificationHandlerProto
     }
 
     public func didReceive(response: UNNotificationResponse) {
+        // Stop on the Hits card: the app stays where it is.
+        if response.actionIdentifier == HitsLookup.stopAction {
+            DispatchQueue.main.async { HitsLookup.userStop() }
+            return
+        }
         // A tap has already brought the app forward, which is all a song's or
         // Hits' card is for. An alert's opens its results (`PodcastAlerts`).
         if let term = response.notification.request.content.userInfo["alertTerm"] as? String {

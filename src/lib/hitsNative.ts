@@ -37,6 +37,8 @@ export interface NativeNotice {
   title: string
   progress: string
   paused: string
+  /** The card's Stop button: stops the lookup and pauses it in the page (`drain`'s `stopped`). */
+  stop: string
   done: number
   total: number
 }
@@ -78,7 +80,7 @@ export interface NativeEvent {
 interface HitsPlugin {
   run(options: { batches: Array<NativeBatch | NativeDeep>; notice: NativeNotice; run: string }): Promise<void>
   stop(options: { discard: boolean }): Promise<void>
-  drain(): Promise<{ results: Answered[]; going: boolean; queued: number; more?: boolean }>
+  drain(): Promise<{ results: Answered[]; going: boolean; queued: number; more?: boolean; stopped?: boolean }>
   ack(options: { names: string[] }): Promise<void>
   addListener(event: 'batch' | 'finished' | 'stopped', listener: (data: NativeEvent) => void): Promise<PluginListenerHandle>
 }
@@ -149,7 +151,7 @@ export const startNative = (batches: Array<NativeBatch | NativeDeep>, notice: Na
 export const stopNative = (discard: boolean) => native().stop({ discard }).catch(() => {})
 export const listenNative = (event: 'batch' | 'finished' | 'stopped', listener: (data: NativeEvent) => void) => native().addListener(event, listener)
 
-let draining: Promise<{ going: boolean; queued: number }> = Promise.resolve({ going: false, queued: 0 })
+let draining: Promise<{ going: boolean; queued: number; stopped: boolean }> = Promise.resolve({ going: false, queued: 0, stopped: false })
 
 /**
  * Take what the plugin has answered, hand the records to `keep` (which stores
@@ -157,19 +159,23 @@ let draining: Promise<{ going: boolean; queued: number }> = Promise.resolve({ go
  * second call waits for the first, so nothing is read twice. The plugin hands
  * a long run's answers over a few files at a time (`more`).
  */
-export function drainNative(keep: (records: HitRecord[]) => Promise<void>, lookup: Lookup, ready: () => boolean): Promise<{ going: boolean; queued: number }> {
-  draining = draining.catch(() => ({ going: false, queued: 0 })).then(async () => {
+export function drainNative(keep: (records: HitRecord[]) => Promise<void>, lookup: Lookup, ready: () => boolean): Promise<{ going: boolean; queued: number; stopped: boolean }> {
+  draining = draining.catch(() => ({ going: false, queued: 0, stopped: false })).then(async () => {
+    let stoppedOnCard = false
     for (;;) {
-      const { results, going, queued, more } = await native().drain()
+      const { results, going, queued, more, stopped } = await native().drain()
+      // Said once, then forgotten by the app: the page pauses (`setPaused`).
+      stoppedOnCard ||= stopped === true
+      const done = { going, queued, stopped: stoppedOnCard }
       // ⚠️ Not before the library is in (at launch it starts empty): every
       // ratings answer would look like a song gone, be dropped, and its file
       // deleted. They wait on disk until it is.
-      if (!ready()) return { going, queued }
+      if (!ready()) return done
       if (results.length > 0) {
         await keep(recordsFromAnswers(results, lookup))
         await native().ack({ names: results.map((r) => r.name) })
       }
-      if (!more || results.length === 0) return { going, queued }
+      if (!more || results.length === 0) return done
     }
   })
   return draining

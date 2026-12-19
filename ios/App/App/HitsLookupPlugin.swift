@@ -43,11 +43,14 @@ import UserNotifications
 /// answered plays batch or several ratings-and-awards songs, deleted only once
 /// the page has kept it (`ack`), handed over a few at a time (`drain`'s `more`).
 ///
-/// The Hits card (`NotifyPlugin.hits`, the page's `noticeOnPhone('hits')`):
-/// while the page is away this owns it, counting up quietly from the page's
-/// own words (`notice`), "Paused … Open it to carry on." when it has to stop,
-/// and gone when the pass is done or the app is back. Only if notifications
-/// are already allowed; nothing is asked for here.
+/// The Hits card (`NotifyPlugin.hits`): while the page is away this owns it
+/// (the page never posts it on iPhone), counting up quietly from the page's
+/// own words (`notice`), "Paused … Open Jukebox to carry on" when iOS ended
+/// its time, and gone when the pass is done or the app is back. A Stop button
+/// on it (James, 2026-12-19: "give the user a notification of its progress and
+/// to stop if they want") stops the lookup without opening the app and tells
+/// the page to pause at its next drain (`userStop`). Only if notifications are
+/// already allowed; nothing is asked for here.
 @objc(HitsLookupPlugin)
 public class HitsLookupPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "HitsLookupPlugin"
@@ -91,7 +94,7 @@ public class HitsLookupPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async {
             HitsLookup.flush(tell: false)
             let (results, more) = HitsLookup.results()
-            call.resolve(["results": results, "more": more, "going": HitsLookup.running, "queued": HitsLookup.remaining()])
+            call.resolve(["results": results, "more": more, "going": HitsLookup.running, "queued": HitsLookup.remaining(), "stopped": HitsLookup.takeUserStop()])
         }
     }
 
@@ -188,6 +191,28 @@ enum HitsLookup {
         }
         running = true
         next()
+    }
+
+    // MARK: Stop, on the card
+
+    static let category = "uk.co.unisim.jukebox.hits"
+    static let stopAction = "hits-stop"
+    private static let stoppedKey = "hitsStoppedOnCard"
+
+    /// The card's Stop (`NotifyPlugin.didReceive`): stop, keep what was found,
+    /// and remember it for the page, which pauses (a kill in between included).
+    static func userStop() {
+        UserDefaults.standard.set(true, forKey: stoppedKey)
+        stop(discard: false)
+        CommandLog.note("hits: stopped from the card")
+        plugin?.tell("stopped", ["reason": "card"])
+    }
+
+    /// Said once to the page (`drain`), then forgotten.
+    static func takeUserStop() -> Bool {
+        let stopped = UserDefaults.standard.bool(forKey: stoppedKey)
+        if stopped { UserDefaults.standard.removeObject(forKey: stoppedKey) }
+        return stopped
     }
 
     static func stop(discard: Bool) {
@@ -565,6 +590,15 @@ enum HitsLookup {
             content.title = title
             content.body = body
             content.sound = nil
+            // Stop, while it is going (no button on "Paused": nothing to stop).
+            if !paused, let stop = notice["stop"] as? String, !stop.isEmpty {
+                // ⚠️ Replaces every category the app has; Jukebox has no other.
+                let action = UNNotificationAction(identifier: stopAction, title: stop, options: [])
+                UNUserNotificationCenter.current().setNotificationCategories([
+                    UNNotificationCategory(identifier: category, actions: [action], intentIdentifiers: [], options: []),
+                ])
+                content.categoryIdentifier = category
+            }
             // Counting up: into the list without lighting the screen each time.
             if #available(iOS 15.0, *) { content.interruptionLevel = .passive }
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: NotifyPlugin.hits, content: content, trigger: nil))
