@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import { AWARDS_MIN_LISTENERS, BusyError, PLAYS_BATCH, lookUpDeep, lookUpPlays, recordFresh, wantsDeep, type HitRecord } from '../lib/hits'
+import { AWARDS_MIN_LISTENERS, BusyError, PLAYS_BATCH, keepAll, lookUpDeep, lookUpPlays, recordFresh, wantsDeep, type HitRecord } from '../lib/hits'
+import { drainNative, listenNative, nativeBatches, nativeHits, startNative, stopNative } from '../lib/hitsNative'
 import { allHitRecords, clearHits } from '../lib/library'
 import { isExampleTrack } from '../lib/exampleLibrary'
 import { useLibraryStore } from './libraryStore'
@@ -77,6 +78,8 @@ export const useHitsStore = create<HitsState>((set) => ({
   },
   async forget() {
     stop()
+    // The iPhone's lookup too, and its answers not yet taken: they would bring the forgotten ones back.
+    if (nativeHits()) await stopNative(true)
     await clearHits()
     skipped.clear()
     set({ records: new Map() })
@@ -131,6 +134,12 @@ let controller: AbortController | null = null
 let retry: ReturnType<typeof setTimeout> | null = null
 /** The kept answers are in — before that, every song would look unasked. */
 let loaded = false
+/** iPhone: the plays pass is with the app (`nativePlays`), which owns the Hits card meanwhile. */
+let nativeGoing = false
+/** Ends `nativePlays`' wait: true = every batch answered, false = stopped. */
+let nativeSettle: ((done: boolean) => void) | null = null
+/** The wait in `retry` is for the app's lookup, which a return to the screen can start again at once. */
+let retryForNative = false
 
 function wanted(): boolean {
   const s = useSettingsStore.getState()
@@ -139,6 +148,7 @@ function wanted(): boolean {
 }
 
 function stop(): void {
+  if (nativeGoing) void stopNative(false)
   controller?.abort()
   controller = null
   if (retry) clearTimeout(retry)
@@ -157,6 +167,7 @@ function kick(): void {
 }
 
 function later(ms: number, busyService = false): void {
+  retryForNative = false
   if (retry) clearTimeout(retry)
   useHitsStore.setState({ waiting: busyService })
   retry = setTimeout(() => {
@@ -164,6 +175,80 @@ function later(ms: number, busyService = false): void {
     useHitsStore.setState({ waiting: false })
     kick()
   }, ms)
+}
+
+/** Store and show answers the app's lookup found. */
+async function keepNative(records: HitRecord[]): Promise<void> {
+  if (records.length === 0) return
+  await keepAll(records)
+  useHitsStore.setState({ records: new Map([...useHitsStore.getState().records, ...records.map((r) => [r.id, r] as const)]) })
+}
+
+/** Take the app's answers in; if it has stopped meanwhile (the event lost while the page slept), end the wait. */
+function drainAndSettle(): Promise<void> {
+  return drainNative(keepNative).then(({ going, queued }) => {
+    if (nativeGoing && !going) nativeSettle?.(queued === 0)
+  }).catch(() => {})
+}
+
+/**
+ * iPhone and iPad: the plays pass, handed to the app (`hitsNative.ts`,
+ * `HitsLookupPlugin.swift`) so it goes on with the app in the background. The
+ * page reads each batch's answers as they come (`batch` events, and on coming
+ * back), and waits here until the queue is done (true) or the app stopped
+ * (false: offline, a failure, or iOS ended its time with no music playing; the
+ * queue is kept and `later` tries again). Songs added meanwhile get a new run.
+ */
+async function nativePlays(mine: AbortController): Promise<boolean> {
+  const handed = new Set<string>()
+  for (;;) {
+    if (mine.signal.aborted || !wanted()) return false
+    const now = Date.now()
+    const { records } = useHitsStore.getState()
+    const all = useLibraryStore.getState().tracks.filter(askable)
+    const todo = all.filter((t) => !handed.has(t.id) && !recordFresh(records.get(t.id), now))
+    if (todo.length === 0) return true
+    for (const track of todo) handed.add(track.id)
+    const t = getT()
+    const notice = {
+      title: t('shelves.hits_notice_title'),
+      progress: t('shelves.hits_notice_progress', { done: '{done}', total: '{total}' }),
+      paused: t('shelves.hits_notice_paused', { done: '{done}', total: '{total}' }),
+      done: all.length - todo.length,
+      total: all.length,
+    }
+    const settled = new Promise<boolean>((resolve) => { nativeSettle = resolve })
+    const onAbort = () => nativeSettle?.(false)
+    mine.signal.addEventListener('abort', onAbort)
+    const subs = await Promise.all([
+      listenNative('batch', () => void drainAndSettle()),
+      listenNative('finished', () => void drainNative(keepNative).catch(() => {}).finally(() => nativeSettle?.(true))),
+      listenNative('stopped', () => void drainNative(keepNative).catch(() => {}).finally(() => nativeSettle?.(false))),
+    ]).catch(() => [])
+    try {
+      await startNative(nativeBatches(todo, PLAYS_BATCH), notice)
+      nativeGoing = true
+      if (mine.signal.aborted) {
+        void stopNative(false)
+        return false
+      }
+      if (!(await settled)) {
+        if (!mine.signal.aborted) {
+          later(RETRY_MS)
+          retryForNative = true
+        }
+        return false
+      }
+    } catch {
+      later(RETRY_MS)
+      return false
+    } finally {
+      nativeGoing = false
+      nativeSettle = null
+      mine.signal.removeEventListener('abort', onAbort)
+      for (const sub of subs) void sub.remove()
+    }
+  }
 }
 
 async function pass(): Promise<void> {
@@ -194,8 +279,11 @@ async function pass(): Promise<void> {
     return true
   }
   try {
-    // 1. Plays, `PLAYS_BATCH` songs at a time.
-    for (;;) {
+    // 1. Plays, `PLAYS_BATCH` songs at a time: by the app itself on iPhone,
+    // so it carries on in the background (`hitsNative.ts`).
+    if (nativeHits()) {
+      if (!(await nativePlays(mine))) return
+    } else for (;;) {
       if (mine.signal.aborted || !wanted()) return
       const now = Date.now()
       const { records } = useHitsStore.getState()
@@ -243,9 +331,11 @@ async function pass(): Promise<void> {
 
 // iPhone/iPad (`barsHits`): answers kept from an earlier build stay unread, so
 // no plays line, rating or award shows anywhere.
-void (barsHits() ? Promise.resolve([]) : allHitRecords()).then((list) => {
+void (barsHits() ? Promise.resolve([]) : allHitRecords()).then(async (list) => {
   // Anything learnt before the stored answers arrived wins: it is newer.
   useHitsStore.setState({ records: new Map([...list.map((r) => [r.id, r] as const), ...useHitsStore.getState().records]) })
+  // What the app's lookup found before the app was last closed.
+  if (nativeHits() && !barsHits()) await drainNative(keepNative).catch(() => {})
   loaded = true
   kick()
 })
@@ -263,10 +353,15 @@ if (typeof window !== 'undefined') window.addEventListener('online', () => kick(
 // that it continues to download. Ideally with a notification saying it's
 // downloading in background".
 //
-// ⚠️ ON THE IPHONE IT CANNOT CARRY ON. The pass runs in the page, and the page
-// stops within a second of the app leaving the screen (probe 3, in
-// `ios/App/App/JukeboxEngine.swift`) — music playing or not. It picks up where
-// it left off when the app comes back; a card says so, once, as it goes.
+// ⚠️ ON THE IPHONE THE PAGE CANNOT CARRY ON: it stops within a second of the
+// app leaving the screen (probe 3, in `ios/App/App/JukeboxEngine.swift`),
+// music playing or not. So since 2026-12-19 (James: "is there a way to get the
+// hits lookup to continue in the background when app is minimised?") the
+// PLAYS pass is the app's own there (`nativePlays`, `hitsNative.ts`,
+// `HitsLookupPlugin.swift`): it goes on while music plays, ~30 s without, then
+// in a processing window iOS picks (on charge); the app owns the card while
+// it runs. Ratings and awards stay in the page, and still stop as it goes,
+// with the "Paused … Open it to carry on." card said once.
 // On Android the page goes on while the app is kept alive (the music's own
 // service does that while playing), so there the card counts up instead,
 // quietly (its own LOW channel, `NotifyPlugin.java`), and goes when the pass
@@ -275,7 +370,8 @@ if (typeof window !== 'undefined') window.addEventListener('online', () => kick(
 let noticed = false
 function noticeAway(): void {
   if (typeof document === 'undefined') return
-  const away = document.visibilityState === 'hidden' && useHitsStore.getState().busy
+  // iPhone, plays pass: the app's lookup owns the card while the page sleeps.
+  const away = document.visibilityState === 'hidden' && useHitsStore.getState().busy && !nativeGoing
   const { done, total } = away ? activeProgress(useHitsStore.getState().records, useLibraryStore.getState().tracks, useSettingsStore.getState().hitsDeep === true) : { done: 0, total: 0 }
   if (!away || done >= total) {
     if (noticed) withdrawNotice('hits')
@@ -292,6 +388,22 @@ function noticeAway(): void {
   noticed = true
 }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', noticeAway)
+
+// iPhone, back on screen: take in what the app found while away, and if it had
+// to stop (no music, so iOS ended its time) start again now, not in five minutes.
+if (typeof document !== 'undefined' && nativeHits()) {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !loaded) return
+    void drainAndSettle().then(() => {
+      if (!retryForNative || controller || !retry) return
+      clearTimeout(retry)
+      retry = null
+      retryForNative = false
+      useHitsStore.setState({ waiting: false })
+      kick()
+    })
+  })
+}
 useHitsStore.subscribe((now, before) => {
   if (noticed && (now.records !== before.records || now.busy !== before.busy)) noticeAway()
 })

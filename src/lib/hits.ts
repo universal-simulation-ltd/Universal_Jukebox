@@ -219,13 +219,39 @@ export class BusyError extends Error {
  */
 export async function lookUpPlays(tracks: readonly Track[], signal?: AbortSignal): Promise<HitRecord[]> {
   const at = Date.now()
-  const empty = (id: string): HitRecord => ({ id, mbid: null, listens: null, listeners: null, rating: null, votes: null, awards: null, deep: false, at, v: CACHE_VERSION })
-  const out: HitRecord[] = []
-  const groups = new Map<string, { artist: string; title: string; ids: string[] }>()
+  const { empty, groups } = playsGroups(tracks)
+  let lookups: unknown = []
+  let plays: unknown = []
+  if (groups.length > 0) {
+    lookups = await postJson(`${LISTENBRAINZ_LABS}/acr-lookup/json`, playsRows(groups), signal, BATCH_TIMEOUT_MS)
+    const found = foundMbids(lookups, groups.length)
+    plays = found.length > 0 ? await postJson(`${LISTENBRAINZ}/popularity/recording`, { recording_mbids: found }, signal, BATCH_TIMEOUT_MS) : []
+  }
+  const out = playsRecords(empty, groups, lookups, plays, at)
+  for (const record of out) await keep(record)
+  return out
+}
+
+/** Songs asked about together: one artist and title, however many tracks carry them. */
+export interface PlaysGroup {
+  artist: string
+  title: string
+  ids: string[]
+}
+
+/**
+ * A batch of songs as ListenBrainz is asked about them: grouped by artist and
+ * title (`squash`), and the songs it can't be asked about (no artist or title)
+ * apart. Pure. Shared with the iPhone's own lookup (`hitsNative.ts`), which
+ * carries on while the app is in the background.
+ */
+export function playsGroups(tracks: readonly Track[]): { empty: string[]; groups: PlaysGroup[] } {
+  const empty: string[] = []
+  const groups = new Map<string, PlaysGroup>()
   for (const track of tracks) {
     const artist = track.artist ?? track.albumArtist
     if (!artist || !track.title) {
-      out.push(empty(track.id))
+      empty.push(track.id)
       continue
     }
     const title = searchTitle(track.title)
@@ -234,19 +260,38 @@ export async function lookUpPlays(tracks: readonly Track[], signal?: AbortSignal
     if (group) group.ids.push(track.id)
     else groups.set(key, { artist, title, ids: [track.id] })
   }
-  const asked = [...groups.values()]
-  if (asked.length > 0) {
-    const rows = asked.map((g) => ({ artist_credit_name: g.artist, recording_name: g.title }))
-    const mbids = parseLookups(await postJson(`${LISTENBRAINZ_LABS}/acr-lookup/json`, rows, signal, BATCH_TIMEOUT_MS), asked.length)
-    const found = [...new Set(mbids.filter((m): m is string => !!m))]
-    const plays = found.length > 0 ? await postJson(`${LISTENBRAINZ}/popularity/recording`, { recording_mbids: found }, signal, BATCH_TIMEOUT_MS) : []
-    asked.forEach((group, i) => {
-      const mbid = mbids[i]
-      for (const id of group.ids) out.push(mbid ? { ...empty(id), mbid, ...parsePopularity(plays, mbid) } : empty(id))
-    })
-  }
-  for (const record of out) await keep(record)
+  return { empty, groups: [...groups.values()] }
+}
+
+/** The acr-lookup request body for these groups, in order. */
+export function playsRows(groups: readonly PlaysGroup[]): Array<{ artist_credit_name: string; recording_name: string }> {
+  return groups.map((g) => ({ artist_credit_name: g.artist, recording_name: g.title }))
+}
+
+/** The MBIDs an acr-lookup answer found, each once: what the popularity request asks about. */
+export function foundMbids(lookups: unknown, count: number): string[] {
+  return [...new Set(parseLookups(lookups, count).filter((m): m is string => !!m))]
+}
+
+/**
+ * One record per song from the two answers (acr-lookup, then popularity), as
+ * they came back. Pure: the iPhone's background lookup keeps the raw answers
+ * and the page reads them here, so both ways give the same records.
+ */
+export function playsRecords(empty: readonly string[], groups: readonly PlaysGroup[], lookups: unknown, plays: unknown, at: number): HitRecord[] {
+  const blank = (id: string): HitRecord => ({ id, mbid: null, listens: null, listeners: null, rating: null, votes: null, awards: null, deep: false, at, v: CACHE_VERSION })
+  const out = empty.map(blank)
+  const mbids = parseLookups(lookups, groups.length)
+  groups.forEach((group, i) => {
+    const mbid = mbids[i]
+    for (const id of group.ids) out.push(mbid ? { ...blank(id), mbid, ...parsePopularity(plays, mbid) } : blank(id))
+  })
   return out
+}
+
+/** Keep records worked out elsewhere (the iPhone's background lookup). */
+export async function keepAll(records: readonly HitRecord[]): Promise<void> {
+  for (const record of records) await keep(record)
 }
 
 /**

@@ -37,6 +37,8 @@ class JukeboxViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(AlertsPlugin())
         // "Keep awake" on Now Playing — the screen left on for the lyrics.
         bridge?.registerPluginInstance(KeepAwakePlugin())
+        // The Hits shelf's plays lookup, carried on in the background. See `HitsLookupPlugin.swift`.
+        bridge?.registerPluginInstance(HitsLookupPlugin())
         // The music itself, played natively — and the queue run natively
         // while the phone is locked. See `JukeboxEngine.swift`.
         bridge?.registerPluginInstance(JukeboxEnginePlugin())

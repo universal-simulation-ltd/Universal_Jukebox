@@ -30,6 +30,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         WatchBridge.shared.start()
         // Podcast alerts' background look — registered before launch ends, as iOS requires.
         PodcastAlerts.register()
+        // The Hits lookup's processing window (`HitsLookup` in HitsLookupPlugin.swift).
+        HitsLookup.register()
         return true
     }
 

@@ -109,11 +109,15 @@
 	<array>
 		<string>audio</string>
 		<string>fetch</string>
+		<string>processing</string>
 	</array>
-	<!-- Podcast alerts' background look (`PodcastAlerts` in NotifyPlugin.swift). -->
+	<!-- Podcast alerts' background look (`PodcastAlerts` in NotifyPlugin.swift),
+	     and the Hits lookup's processing window, to finish the plays pass on
+	     charge (`HitsLookup` in HitsLookupPlugin.swift). -->
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>uk.co.unisim.jukebox.alerts</string>
+		<string>uk.co.unisim.jukebox.hits</string>
 	</array>
 	<!-- How music actually GETS onto the phone, and the native answer to the
 	     folder this app asks for in a browser. iOS has no directory picker:
