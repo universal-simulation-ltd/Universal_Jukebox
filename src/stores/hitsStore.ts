@@ -148,7 +148,11 @@ function wanted(): boolean {
 }
 
 function stop(): void {
-  if (nativeGoing) void stopNative(false)
+  // ⚠️ Always on iPhone, not only while a run is going: a run stopped earlier
+  // keeps its queue and asked iOS for a processing window, which must not go
+  // on asking once the switch is off, the shelf paused or the library changed.
+  // Also where Hits is barred (a store build over a debug one that left a queue).
+  if (nativeHits()) void stopNative(false)
   controller?.abort()
   controller = null
   if (retry) clearTimeout(retry)
@@ -394,14 +398,16 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
 if (typeof document !== 'undefined' && nativeHits()) {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || !loaded) return
-    void drainAndSettle().then(() => {
+    // The check waits a tick: a stop found by the drain ends the pass through
+    // several awaits, and only then is the retry set and the pass let go.
+    void drainAndSettle().then(() => setTimeout(() => {
       if (!retryForNative || controller || !retry) return
       clearTimeout(retry)
       retry = null
       retryForNative = false
       useHitsStore.setState({ waiting: false })
       kick()
-    })
+    }, 0))
   })
 }
 useHitsStore.subscribe((now, before) => {

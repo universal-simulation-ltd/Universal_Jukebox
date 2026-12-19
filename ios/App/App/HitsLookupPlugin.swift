@@ -136,9 +136,17 @@ enum HitsLookup {
         doneSince = 0
         save(queue: batches)
         CommandLog.note("hits: \(batches.count) batches queued")
-        guard !running, !batches.isEmpty else { return }
-        running = true
+        // Already going (the page reloaded, or songs were added): the old
+        // batch in flight is dropped, so its answer never removes a batch of
+        // the new queue unasked.
+        inFlight?.cancel()
+        inFlight = nil
         generation += 1
+        guard !batches.isEmpty else {
+            running = false
+            return
+        }
+        running = true
         next()
     }
 
@@ -176,6 +184,7 @@ enum HitsLookup {
             switch outcome {
             case .busy(let wait): retry(after: wait)
             case .failed(let why): halt(why)
+            case .refused(let status): skip(status)
             case .ok(let lookups):
                 let mbids = found(lookups)
                 if mbids.isEmpty { return answered(batch, lookups: lookups, plays: []) }
@@ -184,6 +193,7 @@ enum HitsLookup {
                     switch second {
                     case .busy(let wait): retry(after: wait)
                     case .failed(let why): halt(why)
+                    case .refused(let status): skip(status)
                     case .ok(let plays): answered(batch, lookups: lookups, plays: plays)
                     }
                 }
@@ -202,6 +212,18 @@ enum HitsLookup {
         CommandLog.note("hits: batch kept, \(rest.count) to go\(away ? " (in the background)" : "")")
         plugin?.tell("batch")
         if away { card(paused: false) }
+        let gen = generation
+        DispatchQueue.main.asyncAfter(deadline: .now() + gap) { if gen == generation { next() } }
+    }
+
+    /// ListenBrainz answered this batch with an error: drop it (asked again at
+    /// the next launch, as the page's `skipped` is per session) and go on.
+    private static func skip(_ status: Int) {
+        guard running else { return }
+        var rest = queue()
+        if !rest.isEmpty { rest.removeFirst() }
+        save(queue: rest)
+        CommandLog.note("hits: batch refused (HTTP \(status)), skipped, \(rest.count) to go")
         let gen = generation
         DispatchQueue.main.asyncAfter(deadline: .now() + gap) { if gen == generation { next() } }
     }
@@ -233,7 +255,11 @@ enum HitsLookup {
     private enum Outcome {
         case ok(Any)
         case busy(TimeInterval)
+        /// Offline, no answer, iOS cancelled it: stop, queue kept.
         case failed(String)
+        /// The service answered with an error: that batch is skipped, as the
+        /// page skips it (`skipped`), and the rest go on.
+        case refused(Int)
     }
 
     private static func post(_ url: URL, body: Any, done: @escaping (Outcome) -> Void) {
@@ -253,7 +279,7 @@ enum HitsLookup {
                 return done(.busy(said > 0 ? min(said, 600) : 60))
             }
             guard (200..<300).contains(status), let data = data, let json = try? JSONSerialization.jsonObject(with: data) else {
-                return done(.failed("HTTP \(status)"))
+                return done(.refused(status))
             }
             done(.ok(json))
         }
@@ -287,6 +313,13 @@ enum HitsLookup {
         // Music playing keeps the app running and this never expires; without
         // music it is the ~30 s iOS gives, then the processing window later.
         background = UIApplication.shared.beginBackgroundTask(withName: "Hits lookup") {
+            // ⚠️ This can fire with music playing too; the music keeps the app
+            // running then, so only the task is given back and the lookup goes on.
+            if JukeboxEngine.shared.soundingNow {
+                CommandLog.note("hits: background task over, music keeps it going")
+                endBackground()
+                return
+            }
             inFlight?.cancel()
             halt("background time over")
         }
