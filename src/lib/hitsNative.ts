@@ -157,10 +157,14 @@ let draining: Promise<{ going: boolean; queued: number }> = Promise.resolve({ go
  * second call waits for the first, so nothing is read twice. The plugin hands
  * a long run's answers over a few files at a time (`more`).
  */
-export function drainNative(keep: (records: HitRecord[]) => Promise<void>, lookup: Lookup): Promise<{ going: boolean; queued: number }> {
+export function drainNative(keep: (records: HitRecord[]) => Promise<void>, lookup: Lookup, ready: () => boolean): Promise<{ going: boolean; queued: number }> {
   draining = draining.catch(() => ({ going: false, queued: 0 })).then(async () => {
     for (;;) {
       const { results, going, queued, more } = await native().drain()
+      // ⚠️ Not before the library is in (at launch it starts empty): every
+      // ratings answer would look like a song gone, be dropped, and its file
+      // deleted. They wait on disk until it is.
+      if (!ready()) return { going, queued }
       if (results.length > 0) {
         await keep(recordsFromAnswers(results, lookup))
         await native().ack({ names: results.map((r) => r.name) })

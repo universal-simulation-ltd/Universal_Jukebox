@@ -141,10 +141,15 @@ let nativeSettle: ((done: boolean) => void) | null = null
 /** The wait in `retry` is for the app's lookup, which a return to the screen can start again at once. */
 let retryForNative = false
 
+/** The real library is in: not still loading or scanning, and not a trial of the example. */
+function libraryReady(): boolean {
+  const lib = useLibraryStore.getState()
+  return !lib.trying && lib.status === 'ready' && lib.tracks.length > 0
+}
+
 function wanted(): boolean {
   const s = useSettingsStore.getState()
-  const lib = useLibraryStore.getState()
-  return loaded && !barsHits() && !useHitsStore.getState().paused && s.hitsOnline === true && s.hitsShelf && !lib.trying && lib.status === 'ready' && lib.tracks.length > 0
+  return loaded && !barsHits() && !useHitsStore.getState().paused && s.hitsOnline === true && s.hitsShelf && libraryReady()
 }
 
 function stop(): void {
@@ -201,7 +206,7 @@ function lookupNow(): Lookup {
 
 /** Take the app's answers in; if it has stopped meanwhile (the event lost while the page slept), end the wait. */
 function drainAndSettle(): Promise<void> {
-  return drainNative(keepNative, lookupNow()).then(({ going, queued }) => {
+  return drainNative(keepNative, lookupNow(), libraryReady).then(({ going, queued }) => {
     if (nativeGoing && !going) nativeSettle?.(queued === 0)
   }).catch(() => {})
 }
@@ -249,10 +254,10 @@ async function nativePass(mine: AbortController, work: (handed: Set<string>) => 
     const subs = await Promise.all([
       listenNative('batch', () => void drainAndSettle()),
       listenNative('finished', (e) => {
-        if (e.run === run) void drainNative(keepNative, lookupNow()).catch(() => {}).finally(() => settle(true))
+        if (e.run === run) void drainNative(keepNative, lookupNow(), libraryReady).catch(() => {}).finally(() => settle(true))
       }),
       listenNative('stopped', (e) => {
-        if (e.run === run) void drainNative(keepNative, lookupNow()).catch(() => {}).finally(() => settle(false))
+        if (e.run === run) void drainNative(keepNative, lookupNow(), libraryReady).catch(() => {}).finally(() => settle(false))
       }),
     ]).catch(() => [])
     try {
@@ -342,10 +347,15 @@ async function pass(): Promise<void> {
     // 1. Plays, `PLAYS_BATCH` songs at a time: by the app itself on iPhone,
     // so it carries on in the background (`hitsNative.ts`).
     if (nativeHits()) {
-      // 2. on iPhone too: ratings and awards, by the app, one song at a time.
-      if (!(await nativePass(mine, playsWork))) return
-      if (!(await nativePass(mine, deepWork))) return
-    } else for (;;) {
+      // What the app found before the library was in (the launch drain waits for it).
+      await drainNative(keepNative, lookupNow(), libraryReady).catch(() => {})
+      // 2. on iPhone too: ratings and awards, by the app, one song at a time;
+      // never the page's own loop below as well (two askers, and MusicBrainz
+      // refuses some: those songs were kept with no rating).
+      if (await nativePass(mine, playsWork)) await nativePass(mine, deepWork)
+      return
+    }
+    for (;;) {
       if (mine.signal.aborted || !wanted()) return
       const now = Date.now()
       const { records } = useHitsStore.getState()
@@ -397,7 +407,7 @@ void (barsHits() ? Promise.resolve([]) : allHitRecords()).then(async (list) => {
   // Anything learnt before the stored answers arrived wins: it is newer.
   useHitsStore.setState({ records: new Map([...list.map((r) => [r.id, r] as const), ...useHitsStore.getState().records]) })
   // What the app's lookup found before the app was last closed.
-  if (nativeHits() && !barsHits()) await drainNative(keepNative, lookupNow()).catch(() => {})
+  if (nativeHits() && !barsHits()) await drainNative(keepNative, lookupNow(), libraryReady).catch(() => {})
   loaded = true
   kick()
 })

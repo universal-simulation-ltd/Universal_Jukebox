@@ -285,6 +285,10 @@ enum HitsLookup {
         }
         get(ratingURL) { rated in
             guard gen == generation else { return }
+            // Told to slow down: wait and ask again, rather than keep the song
+            // with no rating for three months (the page's own loop keeps none;
+            // it seldom meets this, asking from the screen only).
+            if case .busy(let wait) = rated { return retry(after: wait) }
             var rating: Any = NSNull()
             if case .ok(let body) = rated { rating = body }
             guard let searchURL = (item["search"] as? String).flatMap(URL.init(string:)) else {
@@ -321,8 +325,9 @@ enum HitsLookup {
         advance()
         doneSince += 1
         if away ? pending.count >= awayFlush : Date().timeIntervalSince(lastFlush) >= flushEvery {
+            let unrated = pending.filter { $0["rating"] is NSNull }.count
             flush(tell: true)
-            CommandLog.note("hits: ratings and awards kept, \(remaining()) to go\(away ? " (in the background)" : "")")
+            CommandLog.note("hits: ratings and awards kept, \(remaining()) to go\(away ? " (in the background)" : "")\(unrated > 0 ? ", \(unrated) with no rating" : "")")
             if away { card(paused: false) }
         }
         let gen = generation
