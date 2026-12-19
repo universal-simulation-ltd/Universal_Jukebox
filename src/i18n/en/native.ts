@@ -76,6 +76,10 @@ export default {
   'chip_all_artists': 'All artists', // chip
   'layout_jukebox': 'Jukebox', // chip: the shelf layout. Stays "Jukebox" in every language (GLOSSARY)
   'layout_list': 'List', // chip: a plain list of rows
+  'layout_records': 'Records', // chip: Songs as records standing on shelves, a shelf per letter
+  'layout_bin': 'Record bin', // chip: Songs as records in a record shop's crate, with letter cards between them
+  'bin_play': 'Play {title}', // screen reader: the record lifted out of the crate; {title} is the song
+  'bin_lift': 'Take out {title}', // screen reader: a record in the crate; a tap lifts it out of the crate (a second tap plays it)
   'opt_order': 'Order by', // chip naming the list's order; a tap shows the choices (A–Z, Random, Genre) beside it
   'opt_show': 'Show', // chip naming which albums or artists are listed; a tap shows the choices (Full albums, All albums)
   'opt_view': 'View', // chip naming the layout; a tap shows the choices (3 per row, Jukebox, List)

@@ -27,7 +27,8 @@ import { matchAlbums, matchArtistNames, matchTracks } from '../lib/search'
 import type { Album, Track } from '../lib/types'
 import { useLibraryStore } from '../stores/libraryStore'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
-import { ARTIST_COLUMN_CYCLE, DEFAULTS, PHONE_ALBUM_COLUMN_CYCLE, useSettingsStore, type LibraryColumns, type ListTab } from '../stores/settingsStore'
+import { ARTIST_COLUMN_CYCLE, DEFAULTS, PHONE_ALBUM_COLUMN_CYCLE, SONG_LAYOUT_CYCLE, useSettingsStore, type LibraryColumns, type ListTab } from '../stores/settingsStore'
+import { RecordBins, RecordShelves } from './SongRecords'
 import { ORDER_KINDS, type OrderKind } from '../lib/order'
 import { IconBack, IconClose, IconMore, IconPreview, IconSearch, IconShuffle, IconStop } from './icons'
 import { PREVIEW_RUN_SEC, PREVIEW_START_SEC } from '../lib/audio'
@@ -287,10 +288,16 @@ function Screen({
   const cols = layoutShown.columns
   /** Changed from what the app opens with: the automatic Artists layout counts as unchanged. */
   const layoutChanged = !layoutShown.auto && cols !== defaults.libraryColumns[tab]
-  // Where the layout chip's dots stand: Tracks is the list or the shelf.
-  const layoutCycle: LibraryColumns[] = tab === 'tracks' ? [2, 'jukebox'] : tab === 'artists' ? ARTIST_COLUMN_CYCLE : PHONE_ALBUM_COLUMN_CYCLE
-  const layoutAt = Math.max(0, layoutCycle.indexOf(tab === 'tracks' && cols !== 'jukebox' ? 2 : cols))
-  const layoutLabel = (c: LibraryColumns) => (c === 'jukebox' ? t('native.layout_jukebox') : tab === 'tracks' || c === 1 ? t('native.layout_list') : columnsLabel(c))
+  // Where the layout chip's dots stand: Songs is the list, Records, Record
+  // bin or the shelf (any other stored number is the list).
+  const layoutCycle: LibraryColumns[] = tab === 'tracks' ? SONG_LAYOUT_CYCLE : tab === 'artists' ? ARTIST_COLUMN_CYCLE : PHONE_ALBUM_COLUMN_CYCLE
+  const songLayout = (c: LibraryColumns): LibraryColumns => (SONG_LAYOUT_CYCLE.includes(c) ? c : 2)
+  const layoutAt = Math.max(0, layoutCycle.indexOf(tab === 'tracks' ? songLayout(cols) : cols))
+  const layoutLabel = (c: LibraryColumns) =>
+    c === 'jukebox' ? t('native.layout_jukebox')
+      : c === 'records' ? t('native.layout_records')
+      : c === 'bin' ? t('native.layout_bin')
+      : tab === 'tracks' || c === 1 ? t('native.layout_list') : columnsLabel(c)
   // With the drawer shut, what's changed from the usual is said under the
   // title, so a filtered or shuffled list never looks like a broken one.
   const notes = [
@@ -379,7 +386,7 @@ function Screen({
             name={t('native.opt_view')}
             value={String(layoutCycle[layoutAt])}
             choices={layoutCycle.map((c) => ({ key: String(c), label: layoutLabel(c) }))}
-            byDefault={String(tab === 'tracks' && layoutShown.byDefault !== 'jukebox' ? 2 : layoutShown.byDefault)}
+            byDefault={String(tab === 'tracks' ? songLayout(layoutShown.byDefault) : layoutShown.byDefault)}
             onDefault={(k) => {
               const picked = layoutCycle.find((c) => String(c) === k) ?? cols
               setAsDefault(layoutLabel(picked), { libraryColumns: { ...defaults.libraryColumns, [tab]: picked } })
@@ -817,7 +824,13 @@ export function SongsScreen(props: ListProps) {
         <>
           {!query.trim() && <ResumeCard kind="song" />}
           <Nothing query={shown.length === 0 ? query : ''} />
-          <SongList tracks={shown.slice(0, limit)} albums={albums} onPlay={(i) => playTracks(shown, i)} showAlbum selectable discs />
+          {layout.columns === 'records' ? (
+            <RecordShelves tracks={shown.slice(0, limit)} albums={albums} onPlay={(i) => playTracks(shown, i)} byLetter={layout.effective.kind !== 'random'} />
+          ) : layout.columns === 'bin' ? (
+            <RecordBins tracks={shown.slice(0, limit)} albums={albums} onPlay={(i) => playTracks(shown, i)} byLetter={layout.effective.kind !== 'random'} />
+          ) : (
+            <SongList tracks={shown.slice(0, limit)} albums={albums} onPlay={(i) => playTracks(shown, i)} showAlbum selectable discs />
+          )}
           <More left={shown.length - limit} onMore={() => setLimit((n) => n + PAGE)} />
         </>
       )}

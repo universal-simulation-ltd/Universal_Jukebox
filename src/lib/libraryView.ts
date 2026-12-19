@@ -103,7 +103,9 @@ export function autoArtistColumns(artists: number): LibraryColumns {
 /** The layout button's words. Translated when called, so call it while rendering. */
 export function columnsLabel(columns: LibraryColumns): string {
   const t = getT()
-  return columns === 'jukebox' ? t('library.layout_jukebox') : t.plural('library.layout_per_row', columns)
+  if (columns === 'jukebox') return t('library.layout_jukebox')
+  // The phone's Songs views ('records', 'bin') are a list on the website.
+  return t.plural('library.layout_per_row', typeof columns === 'number' ? columns : 1)
 }
 
 /**

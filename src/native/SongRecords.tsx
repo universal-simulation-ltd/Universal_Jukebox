@@ -1,0 +1,274 @@
+/**
+ * The Songs tab as records (James, 2026-12-19: "on Jukebox I want to make the
+ * songs default view look nicer. Disc after disc looks a bit too boring", then,
+ * of the proposals, "I like J and K - try building both to test").
+ *
+ * - `RecordShelves` (K, "Records"): each song a 45 standing on a wooden shelf,
+ *   its title and artist under the shelf, a shelf per letter that scrolls
+ *   sideways.
+ * - `RecordBins` (J, "Record bin"): a record shop's crate per run of letters,
+ *   the records' tops showing over its front, a cream card before each letter.
+ *   A tap lifts a record out (its title shows under the crate); a tap on the
+ *   lifted one, or on its title, plays it.
+ *
+ * Both play the whole list from the song tapped, as the list does, and a hold
+ * (or ⋯ in the bin) opens the song's options. The playing song's record turns.
+ * In Random order there are no letters: shelves and crates of a dozen.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import Record45 from '../components/Record45'
+import TrackOptions from '../components/TrackOptions'
+import { sortName } from '../lib/collate'
+import { shownName } from '../lib/format'
+import { haptic } from '../lib/haptics'
+import type { Album, Track } from '../lib/types'
+import { useT } from '../i18n'
+import { currentTrack, usePlayerStore } from '../stores/playerStore'
+import { IconMore } from './icons'
+
+/** Songs drawn per shelf or crate at first; more as it is scrolled along. */
+const STEP = 24
+/** In Random order: songs per shelf or crate. */
+const RANDOM_RUN = 12
+/** A crate takes letters until it holds at least this many songs… */
+const BIN_MIN = 10
+/** …and a shelf of records this many, so a small library isn't a page of half-empty shelves. */
+const SHELF_MIN = 6
+const HOLD_MS = 450
+
+/** The letter a song files under: its title without "The"/"A"/"An", accents off; '#' for anything else. */
+function letterOf(title: string): string {
+  const c = sortName(title).normalize('NFD').replace(/[\u0300-\u036f]/g, '').charAt(0).toUpperCase()
+  return /[A-Z]/.test(c) ? c : '#'
+}
+
+interface Run {
+  key: string
+  /** "B", "A–C"; empty in Random order. */
+  label: string
+  /** Index of each song in the whole list (the queue). */
+  start: number
+  tracks: Track[]
+}
+
+/** Consecutive runs of songs, by letter (or a dozen at a time when there are no letters). */
+function runsOf(tracks: Track[], byLetter: boolean): { letter: string; start: number; tracks: Track[] }[] {
+  const runs: { letter: string; start: number; tracks: Track[] }[] = []
+  tracks.forEach((track, i) => {
+    const letter = byLetter ? letterOf(track.title) : String(Math.floor(i / RANDOM_RUN))
+    const last = runs[runs.length - 1]
+    if (last && last.letter === letter) last.tracks.push(track)
+    else runs.push({ letter, start: i, tracks: [track] })
+  })
+  return runs
+}
+
+/** Letters merged into groups of at least `min` songs: "B" alone when it is big, "C–F" when they are small. */
+function groupsOf(tracks: Track[], byLetter: boolean, min: number): Run[] {
+  const out: Run[] = []
+  for (const r of runsOf(tracks, byLetter)) {
+    const last = out[out.length - 1]
+    if (byLetter && last && last.tracks.length < min) {
+      last.tracks.push(...r.tracks)
+      last.label = `${last.label.charAt(0)}–${r.letter}`
+    } else out.push({ key: `${r.letter}-${r.start}`, label: byLetter ? r.letter : '', start: r.start, tracks: [...r.tracks] })
+  }
+  return out
+}
+
+function useOwnHold(onHold: (i: number) => void) {
+  const hold = useRef<{ timer: number; fired: boolean } | null>(null)
+  const cancel = () => {
+    if (hold.current) window.clearTimeout(hold.current.timer)
+  }
+  const start = (i: number) => {
+    cancel()
+    const h = { timer: 0, fired: false }
+    h.timer = window.setTimeout(() => {
+      h.fired = true
+      haptic('tap')
+      onHold(i)
+    }, HOLD_MS)
+    hold.current = h
+  }
+  /** True when the click that follows a hold should be ignored. */
+  const consumed = () => {
+    if (hold.current?.fired) {
+      hold.current = null
+      return true
+    }
+    return false
+  }
+  const props = (i: number) => ({
+    onPointerDown: (e: React.PointerEvent) => { if (e.pointerType !== 'mouse') start(i) },
+    onPointerUp: cancel,
+    onPointerLeave: cancel,
+    onPointerCancel: cancel,
+    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); onHold(i) },
+  })
+  return { props, consumed, cancel }
+}
+
+/** Draws more of a long run as its row is scrolled towards the end. */
+function useGrowingRow(total: number) {
+  const [shown, setShown] = useState(Math.min(total, STEP))
+  const onScroll = (e: React.UIEvent<HTMLElement>) => {
+    const el = e.currentTarget
+    if (shown < total && el.scrollLeft + el.clientWidth > el.scrollWidth - 600) setShown((n) => Math.min(total, n + STEP))
+  }
+  return { shown: Math.min(shown, total), onScroll }
+}
+
+// ── K: records on a shelf per letter ─────────────────────────────────────────
+
+export function RecordShelves({ tracks, albums, onPlay, byLetter }: { tracks: Track[]; albums: Album[]; onPlay(index: number): void; byLetter: boolean }) {
+  const t = useT()
+  const albumOf = useMemo(() => new Map(albums.map((a) => [a.id, a])), [albums])
+  const runs = useMemo(() => groupsOf(tracks, byLetter, SHELF_MIN), [tracks, byLetter])
+  const [options, setOptions] = useState<number | null>(null)
+  const hold = useOwnHold(setOptions)
+  return (
+    <div className="jx-recs">
+      {options !== null && tracks[options] && (
+        <TrackOptions track={tracks[options]} onPlay={() => onPlay(options)} onClose={() => setOptions(null)} />
+      )}
+      {runs.map((run) => (
+        <section key={run.key} className="jx-recs-run">
+          {run.label && (
+            <h2 className="jx-recs-letter">
+              {run.label} <small>{t.plural('common.tracks', run.tracks.length)}</small>
+            </h2>
+          )}
+          <ShelfRow run={run} albumOf={albumOf} hold={hold} onPlay={onPlay} />
+        </section>
+      ))}
+    </div>
+  )
+}
+
+function ShelfRow({ run, albumOf, hold, onPlay }: { run: Run; albumOf: Map<string, Album>; hold: ReturnType<typeof useOwnHold>; onPlay(i: number): void }) {
+  const playingId = usePlayerStore((s) => currentTrack(s)?.id)
+  const isPlaying = usePlayerStore((s) => s.playing)
+  const row = useGrowingRow(run.tracks.length)
+  return (
+    <div className="jx-recs-row" data-swipe-x="row" onScroll={row.onScroll}>
+      {run.tracks.slice(0, row.shown).map((track, j) => {
+        const i = run.start + j
+        const on = track.id === playingId
+        return (
+          <button
+            key={track.id}
+            type="button"
+            className={`jx-recs-item${on ? ' on' : ''}${on && isPlaying ? ' playing' : ''}`}
+            aria-current={on ? 'true' : undefined}
+            onClick={() => { if (!hold.consumed()) onPlay(i) }}
+            {...hold.props(i)}
+          >
+            <span className="jx-recs-disc"><Record45 album={albumOf.get(track.albumId)} grooves={5} /></span>
+            <span className="jx-recs-plank" aria-hidden />
+            <b>{track.title}</b>
+            <small>{shownName(track.artist ?? track.albumArtist)}</small>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+// ── J: a record shop's crates ────────────────────────────────────────────────
+
+export function RecordBins({ tracks, albums, onPlay, byLetter }: { tracks: Track[]; albums: Album[]; onPlay(index: number): void; byLetter: boolean }) {
+  const albumOf = useMemo(() => new Map(albums.map((a) => [a.id, a])), [albums])
+  // Letters go into a crate until it holds BIN_MIN songs: a big letter is a
+  // crate of its own, the small ones share.
+  const bins = useMemo(() => groupsOf(tracks, byLetter, BIN_MIN), [tracks, byLetter])
+  const [options, setOptions] = useState<number | null>(null)
+  const hold = useOwnHold(setOptions)
+  return (
+    <div className="jx-bins">
+      {options !== null && tracks[options] && (
+        <TrackOptions track={tracks[options]} onPlay={() => onPlay(options)} onClose={() => setOptions(null)} />
+      )}
+      {bins.map((bin) => (
+        <Bin key={bin.key} bin={bin} albumOf={albumOf} hold={hold} onPlay={onPlay} onOptions={setOptions} byLetter={byLetter} />
+      ))}
+    </div>
+  )
+}
+
+function Bin({ bin, albumOf, hold, onPlay, onOptions, byLetter }: {
+  bin: Run
+  albumOf: Map<string, Album>
+  hold: ReturnType<typeof useOwnHold>
+  onPlay(i: number): void
+  onOptions(i: number): void
+  byLetter: boolean
+}) {
+  const t = useT()
+  const playingId = usePlayerStore((s) => currentTrack(s)?.id)
+  const isPlaying = usePlayerStore((s) => s.playing)
+  const row = useGrowingRow(bin.tracks.length)
+  const playingHere = bin.tracks.findIndex((x) => x.id === playingId)
+  // The record out of the crate: the one picked, else the one playing, else the first.
+  const [picked, setPicked] = useState<number | null>(null)
+  const up = picked ?? (playingHere >= 0 ? playingHere : 0)
+  const rowEl = useRef<HTMLDivElement>(null)
+  // Bring the playing song's record into view when the crate first shows.
+  useEffect(() => {
+    if (playingHere > 0) rowEl.current?.querySelector<HTMLElement>('.jx-bin-rec.up')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+    // Only on mount: later picks are the person's own scrolling.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const lifted = bin.tracks[up]
+  const shown = Math.max(row.shown, up + 1)
+  return (
+    <section className="jx-bin">
+      <div className="jx-bin-box">
+        <div ref={rowEl} className="jx-bin-row" data-swipe-x="row" onScroll={row.onScroll}>
+          {bin.tracks.slice(0, shown).map((track, j) => {
+            const i = bin.start + j
+            const card = byLetter && (j === 0 || letterOf(bin.tracks[j - 1].title) !== letterOf(track.title))
+            const isUp = j === up
+            const on = track.id === playingId
+            return (
+              <span key={track.id} className="jx-bin-slot">
+                {card && <span className="jx-bin-card" aria-hidden><span>{letterOf(track.title)}</span></span>}
+                <button
+                  type="button"
+                  className={`jx-bin-rec${isUp ? ' up' : ''}${on && isPlaying ? ' playing' : ''}`}
+                  aria-label={isUp ? t('native.bin_play', { title: track.title }) : t('native.bin_lift', { title: track.title })}
+                  aria-current={on ? 'true' : undefined}
+                  onClick={() => {
+                    if (hold.consumed()) return
+                    if (isUp) onPlay(i)
+                    else {
+                      haptic('tap')
+                      setPicked(j)
+                    }
+                  }}
+                  {...hold.props(i)}
+                >
+                  <Record45 album={albumOf.get(track.albumId)} grooves={5} />
+                </button>
+              </span>
+            )
+          })}
+        </div>
+        <div className="jx-bin-front" aria-hidden>
+          {bin.label && <span>{bin.label}</span>}
+        </div>
+      </div>
+      {lifted && (
+        <div className="jx-bin-says">
+          <button type="button" className={`jx-bin-title${lifted.id === playingId ? ' on' : ''}`} onClick={() => onPlay(bin.start + up)}>
+            <b>{lifted.title}</b>
+            <small>{[shownName(lifted.artist ?? lifted.albumArtist), shownName(lifted.album)].filter(Boolean).join(' · ')}</small>
+          </button>
+          <button type="button" className="jx-more" onClick={() => onOptions(bin.start + up)} aria-label={t('native.options_for', { title: lifted.title })}>
+            <IconMore />
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}

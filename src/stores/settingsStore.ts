@@ -186,8 +186,16 @@ export function deviceDeck(deck: DeckSetting): DeckSetting {
 export type TipId = 'record' | 'cover' | 'hold' | 'shelfPlay' | 'foldUp' | 'pullDown' | 'podcastPull' | 'moreEpisodes'
 export const TIP_IDS: TipId[] = ['record', 'cover', 'hold', 'shelfPlay', 'foldUp', 'pullDown', 'podcastPull', 'moreEpisodes']
 
-/** How many albums across (James, 2026-09-11) — or the jukebox shelf. */
-export type LibraryColumns = 1 | 2 | 3 | 4 | 5 | 'jukebox'
+/** How many albums across (James, 2026-09-11) — or the jukebox shelf. The
+ *  phone's Songs tab adds two of its own: `records`, records standing on a
+ *  shelf per letter, and `bin`, a record shop's crate with letter cards
+ *  (James, 2026-12-19: "I like J and K - try building both to test"). The
+ *  website shows either as its list. */
+export type LibraryColumns = 1 | 2 | 3 | 4 | 5 | 'jukebox' | 'records' | 'bin'
+/** The phone's Songs tab: the list, the two record views, the website's shelf. */
+export const SONG_LAYOUT_CYCLE: LibraryColumns[] = [2, 'records', 'bin', 'jukebox']
+const isLibraryColumns = (v: unknown): v is LibraryColumns =>
+  ARTIST_COLUMN_CYCLE.includes(v as LibraryColumns) || SONG_LAYOUT_CYCLE.includes(v as LibraryColumns)
 /** The order the "per row" button cycles through. */
 export const COLUMN_CYCLE: LibraryColumns[] = [2, 3, 4, 'jukebox', 1]
 /** Artists add 5 per row: their slanted tiles touch along the slant, so five
@@ -986,7 +994,7 @@ function readStored(given?: Record<string, unknown>): Settings {
     ),
     libraryColumns: perTab(
       stored.libraryColumns,
-      (v): v is LibraryColumns => ARTIST_COLUMN_CYCLE.includes(v as LibraryColumns),
+      isLibraryColumns,
       DEFAULTS.libraryColumns,
     ),
     listDefaults: readListDefaults(stored.listDefaults),
@@ -1204,7 +1212,7 @@ function readListDefaults(stored: unknown): ListDefaults | null {
   const d = stored as Partial<Record<keyof ListDefaults, unknown>>
   return {
     libraryOrder: perTab(d.libraryOrder, (v): v is OrderKind => ORDER_KINDS.includes(v as OrderKind), DEFAULTS.libraryOrder),
-    libraryColumns: perTab(d.libraryColumns, (v): v is LibraryColumns => ARTIST_COLUMN_CYCLE.includes(v as LibraryColumns), DEFAULTS.libraryColumns),
+    libraryColumns: perTab(d.libraryColumns, isLibraryColumns, DEFAULTS.libraryColumns),
     fullAlbumsOnly: typeof d.fullAlbumsOnly === 'boolean' ? d.fullAlbumsOnly : DEFAULTS.fullAlbumsOnly,
     artistsMin3: typeof d.artistsMin3 === 'boolean' ? d.artistsMin3 : DEFAULTS.artistsMin3,
     genresMin3: typeof d.genresMin3 === 'boolean' ? d.genresMin3 : DEFAULTS.genresMin3,
