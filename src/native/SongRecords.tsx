@@ -11,7 +11,11 @@
  *   Swiping along, the record in the middle pops up on its own (its title
  *   shows under the crate; James, 2026-12-20: "as swiping pop the record up
  *   automatically instead of by tapping"). A tap on another record brings it
- *   to the middle; a tap on the popped one, or on its title, plays it.
+ *   to the middle; a tap on the popped one, or on its title, plays it. The
+ *   view opens on the playing song's crate with that record up (the last one
+ *   played when nothing is), and every other crate opens at its middle record
+ *   (James, 2026-12-20: "Always start the view on the playing record (or last
+ *   played if not playing), start each line in the middle of the bins").
  *
  * Both play the whole list from the song tapped, as the list does, and a hold
  * (or ⋯ in the bin) opens the song's options. The playing song's record turns.
@@ -25,6 +29,7 @@ import { shownName } from '../lib/format'
 import { haptic } from '../lib/haptics'
 import type { Album, Track } from '../lib/types'
 import { useT } from '../i18n'
+import { readSession } from '../lib/session'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
 import { IconMore } from './icons'
 
@@ -186,35 +191,70 @@ export function RecordBins({ tracks, albums, onPlay, byLetter }: { tracks: Track
   const bins = useMemo(() => groupsOf(tracks, byLetter, BIN_MIN), [tracks, byLetter])
   const [options, setOptions] = useState<number | null>(null)
   const hold = useOwnHold(setOptions)
+  // The song the view opens on: the one playing (or paused), else the last
+  // one played. The player can settle on its song a moment after the view
+  // opens, so it is followed until the view is first touched; after that the
+  // crates stay where they were swiped, whatever plays.
+  const live = usePlayerStore((s) => currentTrack(s)?.id ?? null)
+  const [leadId, setLeadId] = useState<string | null>(() => live ?? readSession()?.trackId ?? null)
+  const touched = useRef(false)
+  useEffect(() => {
+    if (!touched.current && live) setLeadId(live)
+  }, [live])
+  const binsEl = useRef<HTMLDivElement>(null)
+  // Its crate brought into view, unless it is the first (the title stays on screen).
+  useEffect(() => {
+    if (!leadId || touched.current) return
+    const at = bins.findIndex((b) => b.tracks.some((x) => x.id === leadId))
+    if (at <= 0) return
+    // After the tab's own scroll to the top, which runs over the next two
+    // frames (`NativeApp`, `openTabAtTop`) and would undo this.
+    const timer = window.setTimeout(() => {
+      if (!touched.current) binsEl.current?.children[at]?.scrollIntoView({ block: 'center' })
+    }, 120)
+    return () => window.clearTimeout(timer)
+    // On the song only: the list changing under a search is not a reason to jump.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leadId])
+  const touch = () => {
+    touched.current = true
+  }
   return (
-    <div className="jx-bins">
+    <div ref={binsEl} className="jx-bins" onPointerDown={touch} onWheel={touch}>
       {options !== null && tracks[options] && (
         <TrackOptions track={tracks[options]} onPlay={() => onPlay(options)} onClose={() => setOptions(null)} />
       )}
       {bins.map((bin) => (
-        <Bin key={bin.key} bin={bin} albumOf={albumOf} hold={hold} onPlay={onPlay} onOptions={setOptions} byLetter={byLetter} />
+        <Bin key={bin.key} bin={bin} albumOf={albumOf} hold={hold} onPlay={onPlay} onOptions={setOptions} byLetter={byLetter} leadId={leadId} />
       ))}
     </div>
   )
 }
 
-function Bin({ bin, albumOf, hold, onPlay, onOptions, byLetter }: {
+function Bin({ bin, albumOf, hold, onPlay, onOptions, byLetter, leadId }: {
   bin: Run
   albumOf: Map<string, Album>
   hold: ReturnType<typeof useOwnHold>
   onPlay(i: number): void
   onOptions(i: number): void
   byLetter: boolean
+  /** The song the view opens on, if it is in this crate. */
+  leadId: string | null
 }) {
   const t = useT()
   const playingId = usePlayerStore((s) => currentTrack(s)?.id)
   const isPlaying = usePlayerStore((s) => s.playing)
   const row = useGrowingRow(bin.tracks.length)
-  const playingHere = bin.tracks.findIndex((x) => x.id === playingId)
-  // The record out of the crate: the one in the middle once it has been
-  // swiped, else the one playing, else the first.
-  const [picked, setPicked] = useState<number | null>(null)
-  const up = picked ?? (playingHere >= 0 ? playingHere : 0)
+  // The record out of the crate: the one in the middle of it, or the song the
+  // view opened on; then whichever is in the middle as it is swiped.
+  const startAt = () => {
+    const lead = leadId ? bin.tracks.findIndex((x) => x.id === leadId) : -1
+    return lead >= 0 ? lead : Math.floor((bin.tracks.length - 1) / 2)
+  }
+  const [picked, setPicked] = useState<number>(startAt)
+  const up = picked
+  /** Bumped to put the picked record in the middle without a glide. */
+  const [jump, setJump] = useState(0)
   const upNow = useRef(up)
   upNow.current = up
   const rowEl = useRef<HTMLDivElement>(null)
@@ -260,13 +300,26 @@ function Bin({ bin, albumOf, hold, onPlay, onOptions, byLetter }: {
     el.scrollBy({ left: offsetOf(j), behavior: still ? 'auto' : 'smooth' })
     window.setTimeout(() => { if (steering.current === j) steering.current = null }, 600)
   }
-  // The playing song's record in the middle when the crate first shows.
+  // That record in the middle when the crate first shows, and again if the
+  // song the view opens on turns up late (`RecordBins`).
   useEffect(() => {
     const el = rowEl.current
-    if (el && playingHere > 0) el.scrollLeft += offsetOf(playingHere)
-    // Only on mount: after that the crate is where the person swiped it.
+    if (el) el.scrollLeft += offsetOf(upNow.current)
+    // On a jump only: otherwise the crate is where the person swiped it.
+  }, [jump])
+  const firstLead = useRef(true)
+  useEffect(() => {
+    if (firstLead.current) {
+      firstLead.current = false
+      return
+    }
+    const at = startAt()
+    if (at !== upNow.current) {
+      setPicked(at)
+      setJump((n) => n + 1)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [leadId])
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
   const lifted = bin.tracks[up]
   const shown = Math.max(row.shown, up + 1)
