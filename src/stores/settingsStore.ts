@@ -594,7 +594,9 @@ export const DEFAULTS: Settings = {
   // (James: "Library album default to jukebox view … And in tracks default to
   // list") — moved once onto existing devices, see `read`. Tracks has only two
   // looks, and the list is any number (the toggle writes 2).
-  libraryColumns: { artists: 5, albums: 'jukebox', tracks: 2 },
+  // The phone's Songs open as the Record bin (James, 2026-12-20: "Make record
+  // bin the default"); the website has no bin and shows it as its list.
+  libraryColumns: { artists: 5, albums: 'jukebox', tracks: 'bin' },
   listDefaults: null,
   resumeCard: true,
   mostPlayedShelf: true,

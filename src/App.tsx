@@ -46,7 +46,7 @@ import { ARTIST_MIN, FULL_ALBUM_MIN, albumsOfBigArtists, columnsLabel, isFullAlb
 import { useLibraryStore } from './stores/libraryStore'
 import { usePlayerStore } from './stores/playerStore'
 import { skipNext, skipPrevious } from './lib/deckSkip'
-import { ARTIST_COLUMN_CYCLE, COLUMN_CYCLE, DEFAULTS, useSettingsStore, type HomeTab, type ListTab } from './stores/settingsStore'
+import { ARTIST_COLUMN_CYCLE, COLUMN_CYCLE, DEFAULTS, useSettingsStore, type HomeTab, type LibraryColumns, type ListTab } from './stores/settingsStore'
 import { ORDER_KINDS } from './lib/order'
 import CycleDots from './components/CycleDots'
 import { useThemeStore } from './stores/themeStore'
@@ -336,13 +336,15 @@ function WebApp() {
    * list at all (`GenreIndex`).
    */
   const listOrder = (o: LibraryOrder): LibraryOrder => (genre && o.kind === 'genre' ? ORDER_AZ : o)
-  const columns = allColumns[listTab]
+  // The phone's own Songs views (Records, Record bin) are the list here.
+  const asWeb = (c: LibraryColumns): LibraryColumns => (c === 'records' || c === 'bin' ? 2 : c)
+  const columns = asWeb(allColumns[listTab])
   /** Anything in this list's options changed from its usual — the dot on the icon. */
   const optionsActive =
     order.kind !== DEFAULTS.libraryOrder[listTab] ||
     (listTab === 'albums' && fullAlbumsOnly !== DEFAULTS.fullAlbumsOnly) ||
     (listTab === 'artists' && artistsMin3 !== DEFAULTS.artistsMin3) ||
-    (order.kind === 'genre' && genresMin3 !== DEFAULTS.genresMin3) || columns !== DEFAULTS.libraryColumns[listTab]
+    (order.kind === 'genre' && genresMin3 !== DEFAULTS.genresMin3) || columns !== asWeb(DEFAULTS.libraryColumns[listTab])
 
   /**
    * How many results each tab holds, computed only while there is a query.
@@ -803,7 +805,7 @@ function WebApp() {
                     onClick={() => setSetting('libraryColumns', { ...allColumns, tracks: columns === 'jukebox' ? 2 : 'jukebox' })}
                     aria-label={columns === 'jukebox' ? t('app.tracks_jukebox_aria') : t('app.tracks_list_aria')}
                     title={t('app.tracks_layout_title')}
-                    className={togglePill(columns !== DEFAULTS.libraryColumns[listTab])}
+                    className={togglePill(columns !== asWeb(DEFAULTS.libraryColumns[listTab]))}
                   >
                     <span className="inline-flex items-center gap-1">
                       <GridGlyph />

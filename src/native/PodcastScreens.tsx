@@ -533,6 +533,11 @@ function ShowScreen({ id }: { id: string }) {
   const setSetting = useSettingsStore((s) => s.set)
   // Random: a new shuffle each time it is picked, kept while the page is open.
   const [seed, setSeed] = useState(() => Math.random())
+  // Mark all played, with Undo (James, 2026-12-20: "Podcasts need a mark all
+  // as listened to button").
+  const markPlayed = usePodcastStore((s) => s.markPlayed)
+  const restore = usePodcastStore((s) => s.restore)
+  const allHeard = useUndo<PodcastLibrary>((before) => restore(before))
 
   // Opened: what is here now is no longer "new".
   useEffect(() => {
@@ -657,13 +662,30 @@ function ShowScreen({ id }: { id: string }) {
           <IconShuffle /> {t('podcasts.play_random')}
         </button>
       </div>
-      {!followed && (
-        <div className="jx-actions">
-          <button type="button" className="jx-btn" onClick={() => void followFeed(feedUrl)}>
-            <IconPlus /> {t('podcasts.follow')}
-          </button>
+      {(!followed || unplayed > 0) && (
+        <div className={`jx-actions${!followed && unplayed > 0 ? '' : ' one'}`}>
+          {!followed && (
+            <button type="button" className="jx-btn" onClick={() => void followFeed(feedUrl)}>
+              <IconPlus /> {t('podcasts.follow')}
+            </button>
+          )}
+          {unplayed > 0 && (
+            <button
+              type="button"
+              className="jx-btn"
+              onClick={() => {
+                const before = usePodcastStore.getState().lib
+                markPlayed(allEpisodes.map((e) => e.id), true)
+                haptic('tap')
+                allHeard.deleted(before)
+              }}
+            >
+              <PlayedGlyph /> {t('podcasts.mark_all_played')}
+            </button>
+          )}
         </div>
       )}
+      {allHeard.item && <UndoToast text={t('podcasts.marked_played')} onUndo={() => void allHeard.undo()} />}
       {problem && <p className="jx-card">{problemText(t, problem)}</p>}
       {refreshingFeeds[feedUrl] && !feed && <p className="jx-empty">{t('common.loading')}</p>}
       {feed && allEpisodes.length === 0 && <p className="jx-empty">{t('podcasts.no_episodes')}</p>}
