@@ -841,7 +841,14 @@ export function SongsScreen(props: ListProps) {
           {layout.columns === 'records' ? (
             <RecordShelves tracks={shown.slice(0, limit)} albums={albums} onPlay={(i) => playTracks(shown, i)} byLetter={layout.effective.kind !== 'random'} />
           ) : layout.columns === 'bin' ? (
-            <RecordBins tracks={shown.slice(0, limit)} albums={albums} onPlay={(i) => playTracks(shown, i)} byLetter={layout.effective.kind !== 'random'} />
+            <RecordBins
+              tracks={shown.slice(0, limit)}
+              albums={albums}
+              onPlay={(i) => playTracks(shown, i)}
+              byLetter={layout.effective.kind !== 'random'}
+              themeFrom={query.trim() ? undefined : shown}
+              onPlayList={playTracks}
+            />
           ) : (
             <SongList tracks={shown.slice(0, limit)} albums={albums} onPlay={(i) => playTracks(shown, i)} showAlbum selectable discs />
           )}

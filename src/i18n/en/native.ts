@@ -96,6 +96,11 @@ export default {
   'bin_name_14': 'Just In',
   'bin_name_15': 'Clearance',
   'bin_name_16': 'Listening Booth',
+  'bin_sub_new': 'Your latest', // under a Record bin crate's name, saying what it holds (Just In: the newest songs, Staff Picks: most played, Listening Booth: played lately, Golden Oldies: oldest by year, Hidden Gems: not played yet); keep short
+  'bin_sub_most': 'Most played',
+  'bin_sub_lately': 'Played lately',
+  'bin_sub_oldest': 'Oldest first',
+  'bin_sub_unplayed': 'Not played yet',
   'opt_order': 'Order by', // chip naming the list's order; a tap shows the choices (A–Z, Random, Genre) beside it
   'opt_show': 'Show', // chip naming which albums or artists are listed; a tap shows the choices (Full albums, All albums)
   'opt_view': 'View', // chip naming the layout; a tap shows the choices (3 per row, Jukebox, List)
