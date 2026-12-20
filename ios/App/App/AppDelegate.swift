@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 import AVFoundation
 import Intents
+import UserNotifications
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -32,6 +33,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         PodcastAlerts.register()
         // The Hits lookup's processing window (`HitsLookup` in HitsLookupPlugin.swift).
         HitsLookup.register()
+        // Stop on the Hits card with the app closed: iOS launches it in the
+        // background with no scene, so no web view and no Capacitor router (the
+        // centre's delegate once there is one), and hands the press to whatever
+        // delegate is set before launch ends. This one, until the router takes over.
+        UNUserNotificationCenter.current().delegate = HitsCardStop.shared
         return true
     }
 

@@ -697,3 +697,27 @@ enum HitsLookup {
         }
     }
 }
+
+/// The Hits card's Stop while the app has no web view (`AppDelegate`): the
+/// centre's delegate from launch until Capacitor's router replaces it. With the
+/// router in place, the press reaches `NotifyPlugin.didReceive` instead.
+final class HitsCardStop: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = HitsCardStop()
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler done: @escaping () -> Void) {
+        if response.actionIdentifier == HitsLookup.stopAction {
+            DispatchQueue.main.async {
+                HitsLookup.userStop()
+                done()
+            }
+            return
+        }
+        done()
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
+        done([.banner, .list])
+    }
+}
