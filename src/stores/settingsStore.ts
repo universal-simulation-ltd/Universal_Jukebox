@@ -332,7 +332,7 @@ export interface Settings {
    */
   genresMin3: boolean
   /**
-   * The session's first play counts down from 5 rather than 2, 1, so its
+   * The session's first play counts down from 4 rather than 2, 1, so its
    * Cancel and "Don't show this again" can be read (James, 2026-12-20). Off
    * once "Don't show this again" is tapped during that long count: "Back to
    * the 2, 1", every play after it the usual quick count.

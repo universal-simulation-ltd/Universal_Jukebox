@@ -126,7 +126,7 @@ interface PlayerState {
   ceremonyDone: boolean
   /** 5…1 on the session's first play, 2, 1 after it — or null when no countdown is running. */
   ceremonyCount: number | null
-  /** The countdown running is the session's long first one, from 5. */
+  /** The countdown running is the session's long first one, from 4. */
   ceremonyLong: boolean
   /**
    * A crossfade across a change of RECORD is running (`startBlend`): its length,
@@ -739,9 +739,11 @@ const BEATS = { one: 780, land: 1050, start: 1560 }
  * 2026-12-20: "for the first play have the countdown from 5 so you can
  * register your choices"): it is the play that shows Cancel and "Don't show
  * again", and 2, 1 is gone before they can be read. Every play after it is
- * the quick 2, 1. Each extra numeral is one more `BEATS.one`.
+ * the quick 2, 1. Each extra numeral is one more `BEATS.one`. From 4 since
+ * later that day (James: "Start the countdown on 4, it seems just a bit too
+ * long on 5").
  */
-const FIRST_COUNT_FROM = 5
+const FIRST_COUNT_FROM = 4
 const COUNT_FROM = 2
 
 /**
