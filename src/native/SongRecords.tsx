@@ -615,8 +615,10 @@ function Bin({ bin, name, albumOf, onPlay, onOptions, byLetter, leadId, focused 
                   {...hold.props(i)}
                 >
                   {/* The record behind its sleeve, out of it only in the
-                      crate in the middle of the screen (`.out`). */}
-                  {isUp && (
+                      crate in the middle of the screen (`.out`). Its
+                      neighbours keep theirs in the sleeve too, so a swipe
+                      rolls the old one back in and the new one out. */}
+                  {Math.abs(j - up) <= 1 && (
                     <span className="jx-bag-rec" aria-hidden>
                       <Record45 album={albumOf.get(track.albumId)} grooves={5} />
                     </span>
