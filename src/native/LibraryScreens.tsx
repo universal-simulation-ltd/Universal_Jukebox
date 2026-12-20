@@ -29,6 +29,7 @@ import { useLibraryStore } from '../stores/libraryStore'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
 import { ARTIST_COLUMN_CYCLE, DEFAULTS, PHONE_ALBUM_COLUMN_CYCLE, SONG_LAYOUT_CYCLE, useSettingsStore, type LibraryColumns, type ListTab } from '../stores/settingsStore'
 import { RecordBins, RecordShelves } from './SongRecords'
+import { readSession } from '../lib/session'
 import { ORDER_KINDS, type OrderKind } from '../lib/order'
 import { IconBack, IconClose, IconMore, IconPreview, IconSearch, IconShuffle, IconStop } from './icons'
 import { PREVIEW_RUN_SEC, PREVIEW_START_SEC } from '../lib/audio'
@@ -805,7 +806,17 @@ export function SongsScreen(props: ListProps) {
         : [...seen.tracks].sort((a, b) => compareName(a.title, b.title))
     return matchTracks(ordered, query)
   }, [seen.tracks, layout.effective, query])
-  const [limit, setLimit] = useState(PAGE)
+  const [more, setLimit] = useState(PAGE)
+  // ⚠️ THE RECORD BIN OPENS ON THE SONG PLAYING (or last played), so that song
+  // has to be among the ones drawn. Only the first PAGE are drawn until "Show
+  // more", and in a real library the playing song is usually further down the
+  // alphabet than that, so the bin had nothing to open on (James, 2026-12-20:
+  // "Opening up songs it should show the now playing track first but
+  // didn't"). Enough pages are drawn to reach it.
+  const live = usePlayerStore((s) => currentTrack(s)?.id ?? null)
+  const binLead = layout.columns === 'bin' && !query.trim() ? (live ?? readSession()?.trackId ?? null) : null
+  const leadAt = useMemo(() => (binLead ? shown.findIndex((x) => x.id === binLead) : -1), [binLead, shown])
+  const limit = leadAt >= more ? Math.ceil((leadAt + 1) / PAGE) * PAGE : more
 
   return (
     <Screen
@@ -831,7 +842,7 @@ export function SongsScreen(props: ListProps) {
           ) : (
             <SongList tracks={shown.slice(0, limit)} albums={albums} onPlay={(i) => playTracks(shown, i)} showAlbum selectable discs />
           )}
-          <More left={shown.length - limit} onMore={() => setLimit((n) => n + PAGE)} />
+          <More left={shown.length - limit} onMore={() => setLimit(limit + PAGE)} />
         </>
       )}
     </Screen>

@@ -227,19 +227,30 @@ export function RecordBins({ tracks, albums, onPlay, byLetter }: { tracks: Track
   const [names] = useState(shuffledNames)
   const binsEl = useRef<HTMLDivElement>(null)
   // Its crate brought into view, unless it is the first (the title stays on screen).
+  // Once per song: the list changing under a search is not a reason to jump,
+  // but a crate that was not there yet (the library still loading) is.
+  const placed = useRef<string | null>(null)
+  const binsNow = useRef(bins)
+  binsNow.current = bins
   useEffect(() => {
-    if (!leadId || touched.current) return
+    if (!leadId || touched.current || placed.current === leadId) return
     const at = bins.findIndex((b) => b.tracks.some((x) => x.id === leadId))
-    if (at <= 0) return
+    if (at < 0) return
+    placed.current = leadId
+    if (at === 0) return
     // After the tab's own scroll to the top, which runs over the next two
-    // frames (`NativeApp`, `openTabAtTop`) and would undo this.
-    const timer = window.setTimeout(() => {
-      if (!touched.current) binsEl.current?.children[at]?.scrollIntoView({ block: 'center' })
-    }, 120)
-    return () => window.clearTimeout(timer)
-    // On the song only: the list changing under a search is not a reason to jump.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leadId])
+    // frames (`NativeApp`, `openTabAtTop`) and would undo this; and once more
+    // a little later, for a phone still laying a big library out. ⚠️ Not
+    // cleared when the crates change: this runs once per song, so a cleared
+    // timer would never be set again. Gone with the view, `binsEl` is null.
+    const go = () => {
+      if (touched.current || placed.current !== leadId) return
+      const now = binsNow.current.findIndex((b) => b.tracks.some((x) => x.id === leadId))
+      if (now > 0) binsEl.current?.children[now]?.scrollIntoView({ block: 'center' })
+    }
+    window.setTimeout(go, 120)
+    window.setTimeout(go, 450)
+  }, [leadId, bins])
   const touch = () => {
     touched.current = true
   }
