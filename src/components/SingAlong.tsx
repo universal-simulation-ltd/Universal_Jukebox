@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
+import { usePhoneLayer } from '@unisim/sdk'
 import SingingMic from './SingingMic'
 import { activeLine } from '../lib/lyrics'
 import { useKeepAwake } from '../lib/keepAwake'
@@ -41,6 +42,12 @@ export default function SingAlong({ onClose }: { onClose(): void }) {
   const colour = useSleeveColour(album)
   const reduced = usePrefersReducedMotion()
   useKeepAwake(true)
+  // ⚠️ ON THE SDK'S LAYER STACK, so it has its own history entry: the iPhone's
+  // edge swipe (WKWebView's back gesture) and Android's Back close Sing along
+  // and land on Now Playing, rather than stepping the page under it back to
+  // the album it came from (James, 2026-12-20: "On right swipe from edge on
+  // singalong go back to now playing not album").
+  usePhoneLayer('page', onClose)
 
   const lines = useMemo(() => sheet?.lines ?? [], [sheet])
   const active = activeLine(lines, currentSec)
