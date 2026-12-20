@@ -126,6 +126,8 @@ interface PlayerState {
   ceremonyDone: boolean
   /** 5…1 on the session's first play, 2, 1 after it — or null when no countdown is running. */
   ceremonyCount: number | null
+  /** The countdown running is the session's long first one, from 5. */
+  ceremonyLong: boolean
   /**
    * A crossfade across a change of RECORD is running (`startBlend`): its length,
    * when it started, and a serial so each one is a new value. `DeckSwiper`
@@ -197,6 +199,8 @@ interface PlayerState {
   skipCeremony(): void
   /** Stop the countdown and do NOT start the song: pressed by mistake (James, 2026-12-18). */
   cancelCeremony(): void
+  /** The long first countdown's "Don't show this again": straight to the usual 2, 1, now and from then on. */
+  shortenCeremony(): void
   /**
    * Ten seconds of a track from ten seconds in — the ONE way to hear something
    * without putting the record on. Pressing it again stops it.
@@ -289,6 +293,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   ceremony: false,
   ceremonyDone: false,
   ceremonyCount: null,
+  ceremonyLong: false,
   // Nothing has played yet, so the arm is parked — not resting on a record
   // that is not turning.
   armDown: false,
@@ -452,6 +457,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     // one state the animation must never be able to stick in.
     set({ ceremony: false, ceremonyDone: true, ceremonyCount: null, armDown: true, deckPhase: 'idle' })
     void audio.play()
+  },
+
+  shortenCeremony() {
+    useSettingsStore.getState().set('longFirstCount', false)
+    if (!get().ceremony || !get().ceremonyLong) return
+    clearCeremony()
+    countDown(set, get, COUNT_FROM)
   },
 
   cancelCeremony() {
@@ -1308,11 +1320,9 @@ function startCeremonyOrPlay(set: Set, get: Get, track: Track | undefined) {
     return
   }
 
-  const from = ceremonyDone ? COUNT_FROM : FIRST_COUNT_FROM
-  const lead = (from - COUNT_FROM) * BEATS.one
+  const from = ceremonyDone || !settings().longFirstCount ? COUNT_FROM : FIRST_COUNT_FROM
   set({
     ceremony: true,
-    ceremonyCount: from,
     armDown: false,
     // ⚠️ The medium comes IN as the countdown runs (James, 2026-09-09: "load the
     // record player with an animation, e.g. the disc fading in from just above
@@ -1327,8 +1337,14 @@ function startCeremonyOrPlay(set: Set, get: Get, track: Track | undefined) {
     lastCeremonyAt: Date.now(),
   })
   void audio.load(file, false)
-  countTick(false)
+  countDown(set, get, from)
+}
 
+/** The countdown from `from` to the needle drop and the start of the sound. */
+function countDown(set: Set, get: Get, from: number) {
+  const lead = (from - COUNT_FROM) * BEATS.one
+  set({ ceremonyCount: from, ceremonyLong: from > COUNT_FROM })
+  countTick(false)
   const at = (ms: number, fn: () => void) => {
     ceremonyTimers.push(setTimeout(fn, ms) as unknown as number)
   }

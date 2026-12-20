@@ -86,6 +86,8 @@ export default function NowPlaying() {
   const blendCount = usePlayerStore((s) => s.blendCount)
   const skipCeremony = usePlayerStore((s) => s.skipCeremony)
   const cancelCeremony = usePlayerStore((s) => s.cancelCeremony)
+  const shortenCeremony = usePlayerStore((s) => s.shortenCeremony)
+  const ceremonyLong = usePlayerStore((s) => s.ceremonyLong)
   const setSetting = useSettingsStore((s) => s.set)
   const queue = usePlayerStore((s) => s.queue)
   const cursor = usePlayerStore((s) => s.cursor)
@@ -174,6 +176,13 @@ export default function NowPlaying() {
               type="button"
               onClick={(e) => {
                 e.stopPropagation()
+                // On the session's long first count it means THAT count: back
+                // to the usual 2, 1, now and on every play after (James,
+                // 2026-12-20). On the 2, 1 it turns the countdown off.
+                if (ceremonyLong) {
+                  shortenCeremony()
+                  return
+                }
                 setSetting('ceremonyMode', 'off')
                 skipCeremony()
               }}

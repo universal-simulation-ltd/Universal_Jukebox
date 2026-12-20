@@ -332,6 +332,13 @@ export interface Settings {
    */
   genresMin3: boolean
   /**
+   * The session's first play counts down from 5 rather than 2, 1, so its
+   * Cancel and "Don't show this again" can be read (James, 2026-12-20). Off
+   * once "Don't show this again" is tapped during that long count: "Back to
+   * the 2, 1", every play after it the usual quick count.
+   */
+  longFirstCount: boolean
+  /**
    * The first-run tips already tapped (`components/Tip.tsx`). A tip goes for
    * good once its target has been tapped; "Show the tips again" in the Actions
    * menu empties this.
@@ -584,6 +591,7 @@ export const DEFAULTS: Settings = {
   fullAlbumsOnly: true,
   artistsMin3: true,
   genresMin3: true,
+  longFirstCount: true,
   tipsSeen: [],
   stableVolume: true,
   libraryOrder: { artists: 'az', albums: 'az', tracks: 'az' },
@@ -981,6 +989,7 @@ function readStored(given?: Record<string, unknown>): Settings {
     fullAlbumsOnly: typeof stored.fullAlbumsOnly === 'boolean' ? stored.fullAlbumsOnly : DEFAULTS.fullAlbumsOnly,
     artistsMin3: typeof stored.artistsMin3 === 'boolean' ? stored.artistsMin3 : DEFAULTS.artistsMin3,
     genresMin3: typeof stored.genresMin3 === 'boolean' ? stored.genresMin3 : DEFAULTS.genresMin3,
+    longFirstCount: typeof stored.longFirstCount === 'boolean' ? stored.longFirstCount : DEFAULTS.longFirstCount,
     tipsSeen: Array.isArray(stored.tipsSeen)
       ? (stored.tipsSeen as unknown[]).filter((id): id is TipId => TIP_IDS.includes(id as TipId))
       : [],
@@ -1129,6 +1138,7 @@ export const DEVICE_ONLY = [
   // First-run hints about this device's own gestures and buttons.
   'tipsSeen',
   'customiseSeen',
+  'longFirstCount',
   // Downloads fill THIS phone's storage (and may use its mobile data).
   'podcastAutoDownload',
 ] as const satisfies readonly (keyof Settings)[]
@@ -1246,6 +1256,7 @@ export function settingsBlob(state: Settings): Settings {
     fullAlbumsOnly: state.fullAlbumsOnly,
     artistsMin3: state.artistsMin3,
     genresMin3: state.genresMin3,
+    longFirstCount: state.longFirstCount,
     tipsSeen: state.tipsSeen,
     stableVolume: state.stableVolume,
     libraryOrder: state.libraryOrder,
