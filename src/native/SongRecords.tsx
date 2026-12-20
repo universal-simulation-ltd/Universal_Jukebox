@@ -40,8 +40,15 @@ import { IconMore } from './icons'
 /** Songs drawn per shelf or crate at first; more as it is scrolled along. */
 const STEP = 24
 /** In Random order: songs per shelf or crate. */
-/** Room above a crate for its record standing up out of it (`.jx-bin-rec.up`, 76px) and a little more. */
-const RECORD_UP_ROOM = 88
+/** How far a crate's record stands up out of it (`.jx-bin-rec.up`): part of the crate as it is seen. */
+const RECORD_UP = 76
+
+/** The screen between the top bar and the dock (the mini player and tabs). */
+function openScreen(): { top: number; bottom: number } {
+  const top = document.querySelector('.jx-top')?.getBoundingClientRect().bottom ?? 0
+  const dock = document.querySelector('.jx-dock')?.getBoundingClientRect().top
+  return { top, bottom: dock && dock > top ? dock : window.innerHeight }
+}
 /** Records either side of the one that is up drawn with their sleeve; the rest are plain discs. */
 const DRAWN_EITHER_SIDE = 10
 const RANDOM_RUN = 12
@@ -262,17 +269,29 @@ export function RecordBins({ tracks, albums, onPlay, byLetter }: { tracks: Track
   // too, or they could not be reached.
   useLayoutEffect(() => {
     const root = document.documentElement
-    root.style.setProperty('--jx-bar-h', `${Math.round(document.querySelector('.jx-top')?.getBoundingClientRect().bottom ?? 0)}px`)
+    // The open screen, for the snap to centre in; again whenever the dock
+    // changes (the mini player comes and goes).
+    const measure = () => {
+      const { top, bottom } = openScreen()
+      root.style.setProperty('--jx-bar-h', `${Math.round(top)}px`)
+      root.style.setProperty('--jx-dock-h', `${Math.round(window.innerHeight - bottom)}px`)
+    }
+    measure()
     root.classList.add('jx-bin-snap')
+    const dock = document.querySelector('.jx-dock')
+    const ro = dock && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    if (dock) ro?.observe(dock)
     return () => {
+      ro?.disconnect()
       root.classList.remove('jx-bin-snap')
       root.style.removeProperty('--jx-bar-h')
+      root.style.removeProperty('--jx-dock-h')
     }
   }, [])
-  // Its crate at the TOP of the screen, under the bar, with room for its record
-  // standing up out of it (James, 2026-12-20: "it jumps to the bottom of the
-  // list instead of being at the top"); unless it is the first crate, where
-  // the page's own top is already that.
+  // Its crate in the MIDDLE of the screen, between the bar and the dock, its
+  // record standing up out of it counted in (James, 2026-12-20: "Show the
+  // currently focused bargain bin in the middle of the screen"), where the
+  // page's snap puts every crate it comes to rest on.
   // Once per song: the list changing under a search is not a reason to jump,
   // but a crate that was not there yet (the library still loading) is.
   const placed = useRef<string | null>(null)
@@ -283,7 +302,6 @@ export function RecordBins({ tracks, albums, onPlay, byLetter }: { tracks: Track
     const at = bins.findIndex((b) => b.tracks.some((x) => x.id === leadId))
     if (at < 0) return
     placed.current = leadId
-    if (at === 0) return
     // After the tab's own scroll to the top, which runs over the next two
     // frames (`NativeApp`, `openTabAtTop`) and would undo this; and once more
     // a little later, for a phone still laying a big library out. ⚠️ Not
@@ -292,18 +310,23 @@ export function RecordBins({ tracks, albums, onPlay, byLetter }: { tracks: Track
     const go = () => {
       if (touched.current || placed.current !== leadId) return
       const now = binsNow.current.findIndex((b) => b.tracks.some((x) => x.id === leadId))
-      const crate = now > 0 ? binsEl.current?.querySelectorAll(':scope > .jx-bin')[now] : null
+      const crate = now >= 0 ? binsEl.current?.querySelectorAll(':scope > .jx-bin')[now] : null
       if (!crate || !binsEl.current) return
-      const bar = document.querySelector('.jx-top')?.getBoundingClientRect().bottom ?? 0
-      const y = Math.max(0, window.scrollY + crate.getBoundingClientRect().top - bar - RECORD_UP_ROOM)
+      const screen = openScreen()
+      const box = crate.getBoundingClientRect()
+      const y = Math.max(0, Math.round(window.scrollY + (box.top - RECORD_UP + box.bottom) / 2 - (screen.top + screen.bottom) / 2))
       // The last crates of a library cannot scroll that far: room is made
       // under them so they can.
       const short = y - (document.scrollingElement!.scrollHeight - window.innerHeight)
       if (short > 0) binsEl.current.style.paddingBottom = `${Math.ceil(short)}px`
       window.scrollTo(0, y)
     }
+    // ⚠️ AND ONCE MORE AT A SECOND: Safari, unlike Chrome, does not hold the
+    // page still when something above the crates (the Resume card, a banner)
+    // changes height after the jump, so the crate would drift down.
     window.setTimeout(go, 120)
     window.setTimeout(go, 450)
+    window.setTimeout(go, 1000)
   }, [leadId, bins])
   const touch = () => {
     touched.current = true
