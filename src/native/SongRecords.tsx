@@ -25,7 +25,7 @@
  * (or ⋯ in the bin) opens the song's options. The playing song's record turns.
  * In Random order there are no letters: shelves and crates of a dozen.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import Record45 from '../components/Record45'
 import TrackOptions from '../components/TrackOptions'
 import { sortName } from '../lib/collate'
@@ -40,6 +40,8 @@ import { IconMore } from './icons'
 /** Songs drawn per shelf or crate at first; more as it is scrolled along. */
 const STEP = 24
 /** In Random order: songs per shelf or crate. */
+/** Records either side of the one that is up drawn with their sleeve; the rest are plain discs. */
+const DRAWN_EITHER_SIDE = 10
 const RANDOM_RUN = 12
 /** A crate takes letters until it holds at least this many songs… */
 const BIN_MIN = 10
@@ -140,6 +142,30 @@ function useOwnHold(onHold: (i: number) => void) {
 }
 
 /** Draws more of a long run as its row is scrolled towards the end. */
+/**
+ * Is this element within a screen and a half of being on screen? Measured
+ * before the first paint, so a crate that opens on screen is drawn at once,
+ * then followed with an observer.
+ */
+function useNearScreen(el: RefObject<HTMLElement | null>): boolean {
+  const [near, setNear] = useState(false)
+  useLayoutEffect(() => {
+    const node = el.current
+    if (!node) return
+    const r = node.getBoundingClientRect()
+    const reach = window.innerHeight * 1.5
+    setNear(r.bottom > -reach && r.top < window.innerHeight + reach)
+    if (typeof IntersectionObserver === 'undefined') {
+      setNear(true)
+      return
+    }
+    const io = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { rootMargin: '150% 0px' })
+    io.observe(node)
+    return () => io.disconnect()
+  }, [el])
+  return near
+}
+
 function useGrowingRow(total: number) {
   const [shown, setShown] = useState(Math.min(total, STEP))
   const onScroll = (e: React.UIEvent<HTMLElement>) => {
@@ -339,11 +365,21 @@ function Bin({ bin, name, albumOf, hold, onPlay, onOptions, byLetter, leadId }: 
   }
   // That record in the middle when the crate first shows, and again if the
   // song the view opens on turns up late (`RecordBins`).
+  // ⚠️ DRAWN ONLY NEAR THE SCREEN (James, 2026-12-20: "Record bin takes long
+  // time to load please improve"). Every crate drawing every record, each a
+  // groove gradient, a shadow and a sleeve, overlapping, was hundreds of
+  // records at once in a real library. A crate away from the screen is its
+  // empty box (the same height, so nothing moves), and in one that is drawn
+  // only the records near the one that is up get their picture; the rest are
+  // plain discs until a swipe brings them near.
+  const sectionEl = useRef<HTMLElement>(null)
+  const near = useNearScreen(sectionEl)
   useEffect(() => {
     const el = rowEl.current
     if (el) el.scrollLeft += offsetOf(upNow.current)
-    // On a jump only: otherwise the crate is where the person swiped it.
-  }, [jump])
+    // On a jump, or the crate's records being drawn again: otherwise the crate
+    // is where the person swiped it.
+  }, [jump, near])
   const firstLead = useRef(true)
   useEffect(() => {
     if (firstLead.current) {
@@ -361,9 +397,9 @@ function Bin({ bin, name, albumOf, hold, onPlay, onOptions, byLetter, leadId }: 
   const lifted = bin.tracks[up]
   const shown = Math.max(row.shown, up + 1)
   return (
-    <section className="jx-bin">
+    <section ref={sectionEl} className="jx-bin">
       <div className="jx-bin-box">
-        <div
+        {near && <div
           ref={rowEl}
           className="jx-bin-row"
           data-swipe-x="row"
@@ -394,12 +430,12 @@ function Bin({ bin, name, albumOf, hold, onPlay, onOptions, byLetter, leadId }: 
                   }}
                   {...hold.props(i)}
                 >
-                  <Record45 album={albumOf.get(track.albumId)} grooves={5} />
+                  {Math.abs(j - up) <= DRAWN_EITHER_SIDE ? <Record45 album={albumOf.get(track.albumId)} grooves={5} /> : <span className="jx-bin-blank" />}
                 </button>
               </span>
             )
           })}
-        </div>
+        </div>}
         <div className="jx-bin-front" aria-hidden>
           <span>
             {t(name)}
