@@ -277,7 +277,13 @@ interface LibraryState {
    * iOS: read the iPhone's own Music library — the songs synced from a Mac —
    * into the library, or refresh it. Asks for permission the first time.
    */
-  importMusicLibrary(): Promise<void>
+  /**
+   * Read the Music library (first import or refresh). `quiet`: a refresh
+   * started by Jukebox itself because the library changed
+   * (`lib/musicLibraryWatch.ts`): no scan card, no messages, only new albums'
+   * sleeves fetched, and nothing at all unless the library is already in.
+   */
+  importMusicLibrary(options?: { quiet?: boolean }): Promise<void>
   /** iOS: add audio files through the native picker, then rescan. */
   pickNativeFiles(): Promise<void>
   dismissError(): void
@@ -979,16 +985,22 @@ const rawStore = create<LibraryState>((set, get) => ({
     }
   },
 
-  async importMusicLibrary() {
+  async importMusicLibrary(options) {
     if (!hasMusicLibrary()) return
+    const quiet = options?.quiet === true
+    // ⚠️ QUIET ONLY REFRESHES, AND NEVER IN ANYBODY'S WAY: not before there is
+    // a Music library in Jukebox, not during a trial, and not while another
+    // scan or import is running (that one will bring the library up to date).
+    if (quiet && (!get().roots.some((r) => r.source === 'music-library') || get().trying || scanAbort || get().status === 'scanning')) return
     let access
     try {
       access = await requestMusicLibraryAccess()
     } catch (err) {
       console.error('[jukebox] Could not ask for the Music library:', err)
-      set({ error: getT()('landing.error_music_library_open') })
+      if (!quiet) set({ error: getT()('landing.error_music_library_open') })
       return
     }
+    if (quiet && access !== 'authorized') return
     if (access !== 'authorized') {
       // A Mac names its own System Settings, and has no Screen Time "restricted".
       const key = musicLibraryOnMac()
@@ -1045,7 +1057,7 @@ const rawStore = create<LibraryState>((set, get) => ({
     // record tapped mid-import is not a Music-library track (`isMusicLibraryTrack`
     // asks the roots), so it is never exported for playback and fails as a
     // missing file. It is not written to the database until the import is done.
-    const onReady = existing
+    const onReady = existing || quiet
       ? undefined
       : (sofar: { tracks: Track[]; albums: Album[] }) => {
           if (!current()) return
@@ -1055,12 +1067,15 @@ const rawStore = create<LibraryState>((set, get) => ({
           set({ tracks: joined.tracks, albums: joined.albums, roots: [...get().roots.filter((r) => r.id !== root.id), root] })
         }
 
-    set({
-      status: 'scanning',
-      error: null,
-      stoppedEarly: null,
-      progress: { seen: 0, added: 0, skipped: 0, where: getT()('landing.root_music_library'), done: false },
-    })
+    if (!quiet)
+      set({
+        status: 'scanning',
+        error: null,
+        stoppedEarly: null,
+        progress: { seen: 0, added: 0, skipped: 0, where: getT()('landing.root_music_library'), done: false },
+      })
+    // Sleeves already on the shelves, which a quiet refresh does not fetch again.
+    const withArt = quiet ? new Set(get().albums.filter((a) => a.cover).map((a) => a.id)) : null
     let read: MusicLibraryRead
     try {
       read = await readMusicLibrary(
@@ -1068,15 +1083,17 @@ const rawStore = create<LibraryState>((set, get) => ({
         // A sleeve still landing after a Delete would otherwise bring the scan
         // card back over an empty library.
         (progress) => {
-          if (current()) set({ progress })
+          if (current() && !quiet) set({ progress })
         },
         onReady,
         abort.signal,
+        withArt ? (id) => withArt.has(id) : undefined,
       )
     } catch (err) {
       if (scanAbort === abort) scanAbort = null
       if (!current()) return
       console.error('[jukebox] Could not read the Music library:', err)
+      if (quiet) return
       // Whatever a first import had already put on the shelves comes off again.
       if (!existing) {
         const left = removeRoot({ tracks: get().tracks, albums: get().albums }, prefix)
@@ -1096,6 +1113,9 @@ const rawStore = create<LibraryState>((set, get) => ({
     if (!current()) return
 
     if (read.tracks.length === 0) {
+      // Quietly, an empty read changes nothing: the songs stay on the shelves
+      // until somebody refreshes by hand and is told why.
+      if (quiet) return
       set({
         status: get().tracks.length > 0 ? 'ready' : 'empty',
         progress: null,
@@ -1124,12 +1144,18 @@ const rawStore = create<LibraryState>((set, get) => ({
       tracks: fixed.tracks,
       albums: fixed.albums,
       roots: [...get().roots.filter((r) => r.id !== root.id), root],
-      progress: null,
-      stoppedEarly: stopped ? root.id : null,
-      // ⚠️ What was left out is SAID, in the same place a folder scan names the
-      // formats it refused — somebody whose library is half Apple Music
-      // downloads should not be left wondering where half of it went.
-      refusals: musicLibrarySkips(read),
+      // A quiet refresh says nothing: what was left out was said when the
+      // library was read by hand, and is still in Tune.
+      ...(quiet
+        ? {}
+        : {
+            progress: null,
+            stoppedEarly: stopped ? root.id : null,
+            // ⚠️ What was left out is SAID, in the same place a folder scan names the
+            // formats it refused — somebody whose library is half Apple Music
+            // downloads should not be left wondering where half of it went.
+            refusals: musicLibrarySkips(read),
+          }),
     })
     // The Mac: a `.lrc` saved beside a song becomes its lyrics, exactly as it
     // does in a folder scan, in the background. A refresh also drops the kept

@@ -38,6 +38,7 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestAccess", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "songs", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "modified", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "artwork", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "prepare", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "lyrics", returnType: CAPPluginReturnPromise),
@@ -67,6 +68,21 @@ public class AppleMusicPlugin: CAPPlugin, CAPBridgedPlugin {
         MPMediaLibrary.requestAuthorization { status in
             call.resolve(["status": Self.name(of: status)])
         }
+    }
+
+    /// When the Music library last changed (a sync from the Mac, an album
+    /// downloaded or removed), in milliseconds. Jukebox compares it with when
+    /// it last read the library and reads it again if it is newer (James,
+    /// 2026-12-20: refresh by itself whenever the iPhone's Music library
+    /// changes; a re-synced album had new persistent IDs and would not play).
+    /// No access, no answer: nothing to compare.
+    @objc func modified(_ call: CAPPluginCall) {
+        guard MPMediaLibrary.authorizationStatus() == .authorized else {
+            call.resolve([:])
+            return
+        }
+        let at = MPMediaLibrary.default().lastModifiedDate
+        call.resolve(["at": Int64(at.timeIntervalSince1970 * 1000)])
     }
 
     private static func name(of status: MPMediaLibraryAuthorizationStatus) -> String {

@@ -73,6 +73,7 @@ import { PRODUCT_TITLE, useJukeboxTitle } from '../lib/jukeboxTitle'
 import './native.css'
 import { applyListDefaults, useHold } from './listDefaults'
 import { bringPillBack, dismissPillUndo, usePillAway } from './pillAway'
+import { watchMusicLibrary } from '../lib/musicLibraryWatch'
 
 // The Albums shelf is the phone app's front door, with "Listen to this" under
 // it the first time (James, 2026-10-20: "I would like this to be the first
@@ -362,6 +363,9 @@ export default function NativeApp() {
 
   useEffect(() => {
     void hydrate()
+    // The iPhone's Music library read again by itself whenever it has changed
+    // since Jukebox last read it (`lib/musicLibraryWatch.ts`).
+    watchMusicLibrary()
   }, [hydrate])
 
   // Signed in, the podcast library follows the account (James, 2026-12-10).

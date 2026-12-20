@@ -79,6 +79,8 @@ interface MusicLibraryPlugin {
     lossless?: number
   }>
   artwork(options: { albumId: string; size?: number }): Promise<{ mime?: string; data?: string }>
+  /** iPhone only: when the Music library last changed, in ms; nothing without access. */
+  modified?(): Promise<{ at?: number }>
   prepare(options: { id: string }): Promise<{ uri: string; size: number }>
   lyrics(options: { id: string; quiet?: boolean }): Promise<{ text?: string; from?: string; formats?: string }>
   /** iPhone only: timed / plain / none for many songs in one call. */
@@ -238,6 +240,22 @@ export function songsToLibrary(
   return { tracks, albums: [...albums.values()], artworkFor }
 }
 
+/**
+ * When the iPhone's Music library last changed, in milliseconds, or null where
+ * that can't be known: the Mac, no access, or an older iPhone build without the
+ * call. See `lib/musicLibraryWatch.ts`.
+ */
+export async function musicLibraryModifiedAt(): Promise<number | null> {
+  if (musicLibraryOnMac() || !pluginRegistered(MUSIC_LIBRARY_PLUGIN)) return null
+  await load()
+  try {
+    const at = (await plugin!.modified?.())?.at
+    return typeof at === 'number' && at > 0 ? at : null
+  } catch {
+    return null
+  }
+}
+
 /** Ask for access — the system prompt the first time, the stored answer after. */
 export async function requestMusicLibraryAccess(): Promise<AccessStatus> {
   await load()
@@ -299,6 +317,11 @@ export async function readMusicLibrary(
   onProgress?: (progress: ScanProgress) => void,
   onReady?: (sofar: { tracks: Track[]; albums: Album[] }) => void,
   signal?: AbortSignal,
+  /**
+   * Albums whose sleeve is already in the library, not fetched again: a quiet
+   * refresh only wants the new ones' (`addScan` keeps the old sleeve).
+   */
+  hasArt?: (albumId: string) => boolean,
 ): Promise<MusicLibraryRead> {
   await load()
   const answer = await plugin!.songs()
@@ -336,7 +359,7 @@ export async function readMusicLibrary(
   let fetched = 0
   await inLanes(order, 4, signal, async (album) => {
     const libraryAlbumId = artworkFor.get(album.id)
-    if (libraryAlbumId) {
+    if (libraryAlbumId && !hasArt?.(album.id)) {
       try {
         const art = await plugin!.artwork({ albumId: libraryAlbumId, size: 600 })
         if (art.data) {
