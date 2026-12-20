@@ -36,6 +36,7 @@ const audiobooks: Draft['audiobooks'] = {
   'nothing': 'Nenhum livro encontrado para «{query}».',
   'nothing_here': 'Ainda não há livros aqui.',
   'more': 'Mais livros',
+  'explore': 'Explorar',
   'credit': 'Gravações do LibriVox, lidas por voluntários e no domínio público, alojadas pelo Internet Archive.',
   'remove': 'Remover',
   'remove_named': 'Remover {title} da sua estante',

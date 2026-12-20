@@ -317,6 +317,12 @@ function AudiobooksHome() {
   })
 
   const [fullCast, setFullCast] = useState(false)
+  // ⚠️ FOLDED AWAY ONCE THERE IS A SHELF (James, 2026-12-20: "once you have
+  // something on your shelf have an explore button below to open up the
+  // section"): the shelf is what somebody comes back for, so the browsing
+  // waits behind Explore. With nothing on the shelf it is the page; a search
+  // shows its results whatever this says.
+  const [exploring, setExploring] = useState(false)
   const found = useBookSearch(q, q ? null : genre, language, !q && fullCast)
   // Your language and English, then the languages you added from the search,
   // then All languages, which opens that search (James, 2026-12-18). Picking
@@ -381,6 +387,15 @@ function AudiobooksHome() {
 
       {!q && shelf.length === 0 && <p className="jx-card">{t('audiobooks.empty')}</p>}
 
+      {!q && shelf.length > 0 && (
+        <div className="jx-actions one">
+          <button type="button" className="jx-btn" aria-expanded={exploring} onClick={() => { setExploring(!exploring); haptic('tap') }}>
+            {t('audiobooks.explore')}
+          </button>
+        </div>
+      )}
+
+      {(q || shelf.length === 0 || exploring) && <>
       <p className="jx-label">{q ? t('audiobooks.results') : [genre ? t(`audiobooks.genre_${genre}`) : fullCast ? '' : t('audiobooks.popular'), fullCast ? t('audiobooks.full_cast') : ''].filter(Boolean).join(' · ')}</p>
       {/* The language, then the genres: tap a lit genre to go back to the most popular. */}
       <ChipGroup className="jx-book-chips" role="group" aria-label={t('audiobooks.language')}>
@@ -427,6 +442,7 @@ function AudiobooksHome() {
       )}
 
       <p className="jx-fine jx-book-credit">{t('audiobooks.credit')}</p>
+      </>}
       {undo.item && <UndoToast text={undo.item.text} onUndo={() => void undo.undo()} />}
     </div>
   )

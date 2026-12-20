@@ -35,6 +35,7 @@ export default {
   'nothing': 'No books found for “{query}”.', // a search found no book
   'nothing_here': 'No books here yet.', // a genre and language with no book
   'more': 'More books', // button under the list: the next page of books
+  'explore': 'Explore', // button under your shelf: opens the books to browse (languages, genres, most popular); tapped again, folds them away
   'credit': 'Recordings from LibriVox, read by volunteers and in the public domain, hosted by the Internet Archive.', // small print at the bottom of the tab and each book
   'remove': 'Remove', // swipe action: take the book off the shelf
   'remove_named': 'Remove {title} from your shelf', // that swipe action, for screen readers

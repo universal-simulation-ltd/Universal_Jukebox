@@ -36,6 +36,7 @@ const audiobooks: Draft['audiobooks'] = {
   'nothing': '“{query}” için kitap bulunamadı.',
   'nothing_here': 'Burada henüz kitap yok.',
   'more': 'Daha fazla kitap',
+  'explore': 'Keşfet',
   'credit': 'LibriVox kayıtları: gönüllüler tarafından okunmuş, kamu malı, Internet Archive’da barındırılıyor.',
   'remove': 'Kaldır',
   'remove_named': '{title} kitabını raftan kaldır',
