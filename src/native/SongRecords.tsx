@@ -8,8 +8,10 @@
  *   sideways.
  * - `RecordBins` (J, "Record bin"): a record shop's crate per run of letters,
  *   the records' tops showing over its front, a cream card before each letter.
- *   A tap lifts a record out (its title shows under the crate); a tap on the
- *   lifted one, or on its title, plays it.
+ *   Swiping along, the record in the middle pops up on its own (its title
+ *   shows under the crate; James, 2026-12-20: "as swiping pop the record up
+ *   automatically instead of by tapping"). A tap on another record brings it
+ *   to the middle; a tap on the popped one, or on its title, plays it.
  *
  * Both play the whole list from the song tapped, as the list does, and a hold
  * (or ⋯ in the bin) opens the song's options. The playing song's record turns.
@@ -209,22 +211,78 @@ function Bin({ bin, albumOf, hold, onPlay, onOptions, byLetter }: {
   const isPlaying = usePlayerStore((s) => s.playing)
   const row = useGrowingRow(bin.tracks.length)
   const playingHere = bin.tracks.findIndex((x) => x.id === playingId)
-  // The record out of the crate: the one picked, else the one playing, else the first.
+  // The record out of the crate: the one in the middle once it has been
+  // swiped, else the one playing, else the first.
   const [picked, setPicked] = useState<number | null>(null)
   const up = picked ?? (playingHere >= 0 ? playingHere : 0)
+  const upNow = useRef(up)
+  upNow.current = up
   const rowEl = useRef<HTMLDivElement>(null)
-  // Bring the playing song's record into view when the crate first shows.
+  /** While a tapped record glides to the middle, the ones it passes stay down. */
+  const steering = useRef<number | null>(null)
+  const frame = useRef(0)
+  const offsetOf = (j: number) => {
+    const el = rowEl.current
+    const rec = el?.querySelector<HTMLElement>(`.jx-bin-rec[data-j="${j}"]`)
+    if (!el || !rec) return 0
+    const box = el.getBoundingClientRect()
+    const r = rec.getBoundingClientRect()
+    return r.left + r.width / 2 - (box.left + el.clientWidth / 2)
+  }
+  /** The record nearest the middle of the crate, popped up. */
+  const popMiddle = () => {
+    const el = rowEl.current
+    if (!el || steering.current !== null) return
+    const box = el.getBoundingClientRect()
+    const mid = box.left + el.clientWidth / 2
+    let best = -1
+    let gap = Infinity
+    el.querySelectorAll<HTMLElement>('.jx-bin-rec').forEach((rec) => {
+      const r = rec.getBoundingClientRect()
+      const d = Math.abs(r.left + r.width / 2 - mid)
+      if (d < gap) {
+        gap = d
+        best = Number(rec.dataset.j)
+      }
+    })
+    if (best >= 0 && best !== upNow.current) {
+      haptic('tick')
+      setPicked(best)
+    }
+  }
+  const glideTo = (j: number) => {
+    const el = rowEl.current
+    if (!el) return
+    steering.current = j
+    setPicked(j)
+    haptic('tap')
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollBy({ left: offsetOf(j), behavior: still ? 'auto' : 'smooth' })
+    window.setTimeout(() => { if (steering.current === j) steering.current = null }, 600)
+  }
+  // The playing song's record in the middle when the crate first shows.
   useEffect(() => {
-    if (playingHere > 0) rowEl.current?.querySelector<HTMLElement>('.jx-bin-rec.up')?.scrollIntoView({ inline: 'center', block: 'nearest' })
-    // Only on mount: later picks are the person's own scrolling.
+    const el = rowEl.current
+    if (el && playingHere > 0) el.scrollLeft += offsetOf(playingHere)
+    // Only on mount: after that the crate is where the person swiped it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  useEffect(() => () => cancelAnimationFrame(frame.current), [])
   const lifted = bin.tracks[up]
   const shown = Math.max(row.shown, up + 1)
   return (
     <section className="jx-bin">
       <div className="jx-bin-box">
-        <div ref={rowEl} className="jx-bin-row" data-swipe-x="row" onScroll={row.onScroll}>
+        <div
+          ref={rowEl}
+          className="jx-bin-row"
+          data-swipe-x="row"
+          onScroll={(e) => {
+            row.onScroll(e)
+            cancelAnimationFrame(frame.current)
+            frame.current = requestAnimationFrame(popMiddle)
+          }}
+        >
           {bin.tracks.slice(0, shown).map((track, j) => {
             const i = bin.start + j
             const card = byLetter && (j === 0 || letterOf(bin.tracks[j - 1].title) !== letterOf(track.title))
@@ -235,16 +293,14 @@ function Bin({ bin, albumOf, hold, onPlay, onOptions, byLetter }: {
                 {card && <span className="jx-bin-card" aria-hidden><span>{letterOf(track.title)}</span></span>}
                 <button
                   type="button"
+                  data-j={j}
                   className={`jx-bin-rec${isUp ? ' up' : ''}${on && isPlaying ? ' playing' : ''}`}
                   aria-label={isUp ? t('native.bin_play', { title: track.title }) : t('native.bin_lift', { title: track.title })}
                   aria-current={on ? 'true' : undefined}
                   onClick={() => {
                     if (hold.consumed()) return
                     if (isUp) onPlay(i)
-                    else {
-                      haptic('tap')
-                      setPicked(j)
-                    }
+                    else glideTo(j)
                   }}
                   {...hold.props(i)}
                 >
