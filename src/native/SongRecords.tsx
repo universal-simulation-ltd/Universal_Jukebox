@@ -20,6 +20,11 @@
  *   Picks and so on, in a new order each visit, the letters it holds under it
  *   (James, 2026-12-20: "Label all record bins as things like 'bargain
  *   basement' and things you might see in a record shop").
+ *   The records are in brown paper sleeves, each with its title handwritten
+ *   on a strip of tape and the album's art in the sleeve's hole, and only the
+ *   crate in the middle of the screen has its record out of the sleeve
+ *   (James, 2026-12-20, of the sleeve proposals L and M: "Try M, with only the
+ *   currently focused shelf have a record popping out").
  *
  * Both play the whole list from the song tapped, as the list does, and a hold
  * (or ⋯ in the bin) opens the song's options. The playing song's record turns.
@@ -27,6 +32,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import Record45 from '../components/Record45'
+import Cover from '../components/Cover'
 import TrackOptions from '../components/TrackOptions'
 import { sortName } from '../lib/collate'
 import { shownName } from '../lib/format'
@@ -40,8 +46,10 @@ import { IconMore } from './icons'
 /** Songs drawn per shelf or crate at first; more as it is scrolled along. */
 const STEP = 24
 /** In Random order: songs per shelf or crate. */
-/** How far a crate's record stands up out of it (`.jx-bin-rec.up`): part of the crate as it is seen. */
+/** How far a crate's sleeve stands up out of it (`.jx-bin-rec.up`): part of the crate as it is seen. */
 const RECORD_UP = 76
+/** Each sleeve leans a little, as in a real crate; the one that is up stands straight. */
+const TILTS = ['-1.5deg', '1deg', '-0.5deg', '1.5deg', '-1deg', '0.5deg']
 
 /** The screen between the top bar and the dock (the mini player and tabs). */
 function openScreen(): { top: number; bottom: number } {
@@ -328,6 +336,46 @@ export function RecordBins({ tracks, albums, onPlay, byLetter }: { tracks: Track
     window.setTimeout(go, 450)
     window.setTimeout(go, 1000)
   }, [leadId, bins])
+  // ⚠️ ONLY THE CRATE IN THE MIDDLE OF THE SCREEN HAS ITS RECORD OUT (James,
+  // 2026-12-20: "with only the currently focused shelf have a record popping
+  // out"): the crate whose middle is nearest the open screen's, where the
+  // page's snap rests one. Followed as the page scrolls, once a frame at most.
+  const [focusAt, setFocusAt] = useState(-1)
+  useEffect(() => {
+    let frame = 0
+    const measure = () => {
+      const crates = binsEl.current?.querySelectorAll(':scope > .jx-bin')
+      if (!crates || crates.length === 0) return
+      const screen = openScreen()
+      const mid = (screen.top + screen.bottom) / 2
+      let best = -1
+      let gap = Infinity
+      crates.forEach((crate, n) => {
+        const box = crate.getBoundingClientRect()
+        const d = Math.abs((box.top - RECORD_UP + box.bottom) / 2 - mid)
+        if (d < gap) {
+          gap = d
+          best = n
+        }
+      })
+      setFocusAt(best)
+    }
+    const onScroll = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(measure)
+    }
+    measure()
+    // Again once the opening jump to the playing song's crate has run.
+    const later = window.setTimeout(measure, 1100)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(later)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [bins])
   const touch = () => {
     touched.current = true
   }
@@ -337,13 +385,13 @@ export function RecordBins({ tracks, albums, onPlay, byLetter }: { tracks: Track
         <TrackOptions track={tracks[options]} onPlay={() => onPlay(options)} onClose={() => setOptions(null)} />
       )}
       {bins.map((bin, n) => (
-        <Bin key={bin.key} bin={bin} name={names[n % names.length]} albumOf={albumOf} hold={hold} onPlay={onPlay} onOptions={setOptions} byLetter={byLetter} leadId={leadId} />
+        <Bin key={bin.key} bin={bin} name={names[n % names.length]} albumOf={albumOf} hold={hold} onPlay={onPlay} onOptions={setOptions} byLetter={byLetter} leadId={leadId} focused={n === focusAt} />
       ))}
     </div>
   )
 }
 
-function Bin({ bin, name, albumOf, hold, onPlay, onOptions, byLetter, leadId }: {
+function Bin({ bin, name, albumOf, hold, onPlay, onOptions, byLetter, leadId, focused }: {
   bin: Run
   /** The shop's name for it, on its front. */
   name: BinName
@@ -354,6 +402,8 @@ function Bin({ bin, name, albumOf, hold, onPlay, onOptions, byLetter, leadId }: 
   byLetter: boolean
   /** The song the view opens on, if it is in this crate. */
   leadId: string | null
+  /** The crate in the middle of the screen: its record is out of its sleeve. */
+  focused: boolean
 }) {
   const t = useT()
   const playingId = usePlayerStore((s) => currentTrack(s)?.id)
@@ -471,7 +521,8 @@ function Bin({ bin, name, albumOf, hold, onPlay, onOptions, byLetter, leadId }: 
                 <button
                   type="button"
                   data-j={j}
-                  className={`jx-bin-rec${isUp ? ' up' : ''}${on && isPlaying ? ' playing' : ''}`}
+                  className={`jx-bin-rec${isUp ? ' up' : ''}${isUp && focused ? ' out' : ''}${on && isPlaying ? ' playing' : ''}`}
+                  style={{ ['--tilt' as string]: TILTS[j % TILTS.length] }}
                   aria-label={isUp ? t('native.bin_play', { title: track.title }) : t('native.bin_lift', { title: track.title })}
                   aria-current={on ? 'true' : undefined}
                   onClick={() => {
@@ -481,7 +532,25 @@ function Bin({ bin, name, albumOf, hold, onPlay, onOptions, byLetter, leadId }: 
                   }}
                   {...hold.props(i)}
                 >
-                  {Math.abs(j - up) <= DRAWN_EITHER_SIDE ? <Record45 album={albumOf.get(track.albumId)} grooves={5} /> : <span className="jx-bin-blank" />}
+                  {/* The record behind its sleeve, out of it only in the
+                      crate in the middle of the screen (`.out`). */}
+                  {isUp && (
+                    <span className="jx-bag-rec" aria-hidden>
+                      <Record45 album={albumOf.get(track.albumId)} grooves={5} />
+                    </span>
+                  )}
+                  <span className="jx-bag" aria-hidden>
+                    {/* The art only near the one that is up: plain brown paper further along. */}
+                    {Math.abs(j - up) <= DRAWN_EITHER_SIDE && (
+                      <span className="jx-bag-hole">
+                        <Cover album={albumOf.get(track.albumId)} className="h-full w-full" rounded={false} />
+                      </span>
+                    )}
+                    <span className="jx-bag-tape">
+                      {track.title}
+                      {isUp && <small>{shownName(track.artist ?? track.albumArtist)}</small>}
+                    </span>
+                  </span>
                 </button>
               </span>
             )
