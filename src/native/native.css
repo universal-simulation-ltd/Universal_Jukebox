@@ -413,6 +413,14 @@ html.dark .jx-recs-plank, html.dark .jx-bin-front { background: linear-gradient(
 .jx-recs-item.playing .jx-recs-disc > span, .jx-bin-rec.playing > span { animation: jx-spin 3.2s linear infinite; }
 
 .jx-bin-box { position: relative; height: 222px; }
+/* The page springs to each crate (SongRecords.tsx, RecordBins): its top under the bar, with RECORD_UP_ROOM (88px) for the record standing up. */
+html.jx-bin-snap { scroll-snap-type: y mandatory; scroll-padding-top: var(--jx-bar-h, 0px); }
+html.jx-bin-snap .jx-bin { scroll-snap-align: start; scroll-margin-top: 88px; }
+html.jx-bin-snap .jx-main { scroll-snap-align: start; }
+/* The first crate already shows at the page's top: a snap of its own would be a 55px nudge. */
+html.jx-bin-snap .jx-bins > .jx-bin:first-of-type { scroll-snap-align: none; }
+html.jx-bin-snap .jx-bins ~ .jx-btn { scroll-snap-align: end; }
+html.jx-bin-snap .jx-bins::after { content: ''; scroll-snap-align: end; }
 /* Room either side so the first and last records can reach the middle, where they pop up. */
 .jx-bin-row { position: absolute; inset: 0 6px; align-items: flex-end; padding: 0 calc(50% - 73px) 16px; scroll-snap-type: x mandatory; }
 .jx-bin-slot { flex: none; display: flex; align-items: flex-end; }

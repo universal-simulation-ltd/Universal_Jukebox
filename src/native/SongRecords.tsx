@@ -254,6 +254,21 @@ export function RecordBins({ tracks, albums, onPlay, byLetter }: { tracks: Track
   }, [live])
   const [names] = useState(shuffledNames)
   const binsEl = useRef<HTMLDivElement>(null)
+  // ⚠️ THE PAGE SPRINGS TO EACH CRATE (James, 2026-12-20: "Instead of a free
+  // scroll, have a spring to each shelf on record bins"): the document snaps,
+  // while the bins are on screen, so a flick comes to rest with a crate at the
+  // top, under the bar, its record's room above it (`native.css`,
+  // `html.jx-bin-snap`). The page's top and its "Show more" are snap points
+  // too, or they could not be reached.
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.style.setProperty('--jx-bar-h', `${Math.round(document.querySelector('.jx-top')?.getBoundingClientRect().bottom ?? 0)}px`)
+    root.classList.add('jx-bin-snap')
+    return () => {
+      root.classList.remove('jx-bin-snap')
+      root.style.removeProperty('--jx-bar-h')
+    }
+  }, [])
   // Its crate at the TOP of the screen, under the bar, with room for its record
   // standing up out of it (James, 2026-12-20: "it jumps to the bottom of the
   // list instead of being at the top"); unless it is the first crate, where
