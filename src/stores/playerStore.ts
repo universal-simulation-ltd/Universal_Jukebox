@@ -124,7 +124,7 @@ interface PlayerState {
    */
   ceremony: boolean
   ceremonyDone: boolean
-  /** 2, 1 — or null when no countdown is running. */
+  /** 5…1 on the session's first play, 2, 1 after it — or null when no countdown is running. */
   ceremonyCount: number | null
   /**
    * A crossfade across a change of RECORD is running (`startBlend`): its length,
@@ -722,6 +722,15 @@ type Get = () => PlayerState
 // 270ms after the last one, the sound 510ms after the needle. The record's
 // arrival (`jb-deck-in`, 700ms) still lands before the needle does.
 const BEATS = { one: 780, land: 1050, start: 1560 }
+/**
+ * Where the countdown starts. The session's FIRST play counts from 5 (James,
+ * 2026-12-20: "for the first play have the countdown from 5 so you can
+ * register your choices"): it is the play that shows Cancel and "Don't show
+ * again", and 2, 1 is gone before they can be read. Every play after it is
+ * the quick 2, 1. Each extra numeral is one more `BEATS.one`.
+ */
+const FIRST_COUNT_FROM = 5
+const COUNT_FROM = 2
 
 /**
  * The change-over between two tracks (§ James, 2026-09-08 and 2026-09-09).
@@ -1299,9 +1308,11 @@ function startCeremonyOrPlay(set: Set, get: Get, track: Track | undefined) {
     return
   }
 
+  const from = ceremonyDone ? COUNT_FROM : FIRST_COUNT_FROM
+  const lead = (from - COUNT_FROM) * BEATS.one
   set({
     ceremony: true,
-    ceremonyCount: 2,
+    ceremonyCount: from,
     armDown: false,
     // ⚠️ The medium comes IN as the countdown runs (James, 2026-09-09: "load the
     // record player with an animation, e.g. the disc fading in from just above
@@ -1321,16 +1332,18 @@ function startCeremonyOrPlay(set: Set, get: Get, track: Track | undefined) {
   const at = (ms: number, fn: () => void) => {
     ceremonyTimers.push(setTimeout(fn, ms) as unknown as number)
   }
-  at(BEATS.one, () => {
-    set({ ceremonyCount: 1 })
-    countTick(true)
-  })
-  at(BEATS.land, () => {
+  for (let n = from - 1; n >= 1; n--) {
+    at((from - n) * BEATS.one, () => {
+      set({ ceremonyCount: n })
+      countTick(n === 1)
+    })
+  }
+  at(lead + BEATS.land, () => {
     set({ armDown: true, deckPhase: 'idle' })
     needleDrop(get().volume)
   })
   // This is what actually starts the sound.
-  at(BEATS.start, () => get().skipCeremony())
+  at(lead + BEATS.start, () => get().skipCeremony())
 }
 
 /**
