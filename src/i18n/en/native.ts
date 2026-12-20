@@ -80,6 +80,22 @@ export default {
   'layout_bin': 'Record bin', // chip: Songs as records in a record shop's crate, with letter cards between them
   'bin_play': 'Play {title}', // screen reader: the record lifted out of the crate; {title} is the song
   'bin_lift': 'Take out {title}', // screen reader: a record in the crate; a tap lifts it out of the crate (a second tap plays it)
+  'bin_name_1': 'Bargain Basement', // a record shop crate's name, painted on the Record bin's crate front (bargain bins, new arrivals…); keep short
+  'bin_name_2': 'New Arrivals',
+  'bin_name_3': 'Staff Picks',
+  'bin_name_4': 'Rare Grooves',
+  'bin_name_5': 'Crate Diggers',
+  'bin_name_6': 'Hidden Gems',
+  'bin_name_7': 'Golden Oldies',
+  'bin_name_8': 'Under the Counter',
+  'bin_name_9': 'Collector\'s Corner',
+  'bin_name_10': 'The Back Room',
+  'bin_name_11': 'Imports',
+  'bin_name_12': 'Everything Must Go',
+  'bin_name_13': 'Second Hand',
+  'bin_name_14': 'Just In',
+  'bin_name_15': 'Clearance',
+  'bin_name_16': 'Listening Booth',
   'opt_order': 'Order by', // chip naming the list's order; a tap shows the choices (A–Z, Random, Genre) beside it
   'opt_show': 'Show', // chip naming which albums or artists are listed; a tap shows the choices (Full albums, All albums)
   'opt_view': 'View', // chip naming the layout; a tap shows the choices (3 per row, Jukebox, List)

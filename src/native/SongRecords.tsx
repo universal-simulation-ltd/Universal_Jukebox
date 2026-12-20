@@ -16,6 +16,10 @@
  *   played when nothing is), and every other crate opens at its middle record
  *   (James, 2026-12-20: "Always start the view on the playing record (or last
  *   played if not playing), start each line in the middle of the bins").
+ *   Each crate has a record shop's name on its front, Bargain Basement, Staff
+ *   Picks and so on, in a new order each visit, the letters it holds under it
+ *   (James, 2026-12-20: "Label all record bins as things like 'bargain
+ *   basement' and things you might see in a record shop").
  *
  * Both play the whole list from the song tapped, as the list does, and a hold
  * (or ⋯ in the bin) opens the song's options. The playing song's record turns.
@@ -42,6 +46,25 @@ const BIN_MIN = 10
 /** …and a shelf of records this many, so a small library isn't a page of half-empty shelves. */
 const SHELF_MIN = 6
 const HOLD_MS = 450
+
+/** The crates' shop names (`native.bin_name_*`). */
+const BIN_NAMES = [
+  'native.bin_name_1', 'native.bin_name_2', 'native.bin_name_3', 'native.bin_name_4',
+  'native.bin_name_5', 'native.bin_name_6', 'native.bin_name_7', 'native.bin_name_8',
+  'native.bin_name_9', 'native.bin_name_10', 'native.bin_name_11', 'native.bin_name_12',
+  'native.bin_name_13', 'native.bin_name_14', 'native.bin_name_15', 'native.bin_name_16',
+] as const
+type BinName = (typeof BIN_NAMES)[number]
+
+/** The names in a fresh order: no two crates share one until all sixteen are used. */
+function shuffledNames(): BinName[] {
+  const out = [...BIN_NAMES]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
 
 /** The letter a song files under: its title without "The"/"A"/"An", accents off; '#' for anything else. */
 function letterOf(title: string): string {
@@ -201,6 +224,7 @@ export function RecordBins({ tracks, albums, onPlay, byLetter }: { tracks: Track
   useEffect(() => {
     if (!touched.current && live) setLeadId(live)
   }, [live])
+  const [names] = useState(shuffledNames)
   const binsEl = useRef<HTMLDivElement>(null)
   // Its crate brought into view, unless it is the first (the title stays on screen).
   useEffect(() => {
@@ -224,15 +248,17 @@ export function RecordBins({ tracks, albums, onPlay, byLetter }: { tracks: Track
       {options !== null && tracks[options] && (
         <TrackOptions track={tracks[options]} onPlay={() => onPlay(options)} onClose={() => setOptions(null)} />
       )}
-      {bins.map((bin) => (
-        <Bin key={bin.key} bin={bin} albumOf={albumOf} hold={hold} onPlay={onPlay} onOptions={setOptions} byLetter={byLetter} leadId={leadId} />
+      {bins.map((bin, n) => (
+        <Bin key={bin.key} bin={bin} name={names[n % names.length]} albumOf={albumOf} hold={hold} onPlay={onPlay} onOptions={setOptions} byLetter={byLetter} leadId={leadId} />
       ))}
     </div>
   )
 }
 
-function Bin({ bin, albumOf, hold, onPlay, onOptions, byLetter, leadId }: {
+function Bin({ bin, name, albumOf, hold, onPlay, onOptions, byLetter, leadId }: {
   bin: Run
+  /** The shop's name for it, on its front. */
+  name: BinName
   albumOf: Map<string, Album>
   hold: ReturnType<typeof useOwnHold>
   onPlay(i: number): void
@@ -364,7 +390,10 @@ function Bin({ bin, albumOf, hold, onPlay, onOptions, byLetter, leadId }: {
           })}
         </div>
         <div className="jx-bin-front" aria-hidden>
-          {bin.label && <span>{bin.label}</span>}
+          <span>
+            {t(name)}
+            {bin.label && <small>{bin.label}</small>}
+          </span>
         </div>
       </div>
       {lifted && (
