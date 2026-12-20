@@ -46,6 +46,7 @@ import { haptic } from '../lib/haptics'
 import type { Album, Track } from '../lib/types'
 import { useT } from '../i18n'
 import { readSession } from '../lib/session'
+import { resumeQueue } from '../lib/voicePlan'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
 import { usePlayCounts, MOST_PLAYED_MIN, type PlayCount } from '../lib/playCounts'
 import { IconMore } from './icons'
@@ -325,9 +326,18 @@ export function RecordBins({ tracks, albums, onPlay, byLetter, themeFrom, onPlay
   const queue = usePlayerStore((s) => s.queue)
   const order = usePlayerStore((s) => s.order)
   const cursor = usePlayerStore((s) => s.cursor)
+  // ⚠️ After a launch the player holds nothing until Play: the paused song
+  // the mini player shows is only the saved session, so the crate is made
+  // from that (James, 2026-12-20: launching should open at the top).
   const nowBin = useMemo<Run | null>(() => {
-    if (!themeFrom || !onPlayList || cursor < 0) return null
-    const list = order.slice(cursor, cursor + THEMED_SIZE).map((i) => queue[i]).filter(Boolean)
+    if (!themeFrom || !onPlayList) return null
+    let list: Track[]
+    if (cursor >= 0) list = order.slice(cursor, cursor + THEMED_SIZE).map((i) => queue[i]).filter(Boolean)
+    else {
+      const saved = readSession()
+      const found = saved ? resumeQueue(saved, themeFrom) : null
+      list = found ? found.tracks.slice(found.at, found.at + THEMED_SIZE) : []
+    }
     if (list.length === 0) return null
     return { key: `theme-now-${list[0].id}`, label: '', start: 0, tracks: list, name: 'native.bin_name_now', sub: 'native.bin_sub_now', own: true, now: true }
   }, [themeFrom, onPlayList, queue, order, cursor])
@@ -337,7 +347,11 @@ export function RecordBins({ tracks, albums, onPlay, byLetter, themeFrom, onPlay
     if (bin.now) {
       // The one playing goes on (or carries on if paused); a later one is a jump along the queue.
       const player = usePlayerStore.getState()
-      if (j === 0) {
+      if (player.cursor < 0) {
+        // Only the saved session: the one up picks it up where it was left.
+        if (j === 0) player.resume()
+        else onPlayList?.(bin.tracks, j)
+      } else if (j === 0) {
         if (!player.playing) player.resume()
       } else player.jumpTo(player.cursor + j)
     } else if (bin.own) onPlayList?.(bin.tracks, j)
@@ -387,58 +401,21 @@ export function RecordBins({ tracks, albums, onPlay, byLetter, themeFrom, onPlay
       root.style.removeProperty('--jx-dock-h')
     }
   }, [])
-  // Its crate in the MIDDLE of the screen, between the bar and the dock, its
-  // record standing up out of it counted in (James, 2026-12-20: "Show the
-  // currently focused bargain bin in the middle of the screen"), where the
-  // page's snap puts every crate it comes to rest on.
-  // Once per song: the list changing under a search is not a reason to jump,
-  // but a crate that was not there yet (the library still loading) is.
-  const placed = useRef<string | null>(null)
-  const binsNow = useRef(bins)
-  binsNow.current = bins
+  // ⚠️ THE VIEW OPENS AT THE TOP (James, 2026-12-20: "Launching jukebox
+  // songs went to here, I want it to go to the top of the list"), where the
+  // Now Spinning crate holds the song that is loaded. It used to centre the
+  // last-played song's A–Z crate, but on launch the player reloads its song a
+  // moment after the view opens, so Now Spinning came too late and the view
+  // was left halfway down. After the tab's own scroll to the top, and again
+  // for Safari, which lets the page drift when something above the crates
+  // (the Resume card, a banner) changes height; never once it is touched.
   useEffect(() => {
-    if (!leadId || touched.current || placed.current === leadId) return
-    if (bins[0]?.now) {
-      // Its crate is the first: the top of the page, after the tab's own
-      // scroll there, and again for Safari (below).
-      placed.current = leadId
-      const top = () => {
-        if (!touched.current && placed.current === leadId) window.scrollTo(0, 0)
-      }
-      window.setTimeout(top, 120)
-      window.setTimeout(top, 450)
-      window.setTimeout(top, 1000)
-      return
+    const top = () => {
+      if (!touched.current) window.scrollTo(0, 0)
     }
-    const at = bins.findIndex((b) => !b.own && b.tracks.some((x) => x.id === leadId))
-    if (at < 0) return
-    placed.current = leadId
-    // After the tab's own scroll to the top, which runs over the next two
-    // frames (`NativeApp`, `openTabAtTop`) and would undo this; and once more
-    // a little later, for a phone still laying a big library out. ⚠️ Not
-    // cleared when the crates change: this runs once per song, so a cleared
-    // timer would never be set again. Gone with the view, `binsEl` is null.
-    const go = () => {
-      if (touched.current || placed.current !== leadId) return
-      const now = binsNow.current.findIndex((b) => !b.own && b.tracks.some((x) => x.id === leadId))
-      const crate = now >= 0 ? binsEl.current?.querySelectorAll(':scope > .jx-bin')[now] : null
-      if (!crate || !binsEl.current) return
-      const screen = openScreen()
-      const box = crate.getBoundingClientRect()
-      const y = Math.max(0, Math.round(window.scrollY + (box.top - RECORD_UP + box.bottom) / 2 - (screen.top + screen.bottom) / 2))
-      // The last crates of a library cannot scroll that far: room is made
-      // under them so they can.
-      const short = y - (document.scrollingElement!.scrollHeight - window.innerHeight)
-      if (short > 0) binsEl.current.style.paddingBottom = `${Math.ceil(short)}px`
-      window.scrollTo(0, y)
-    }
-    // ⚠️ AND ONCE MORE AT A SECOND: Safari, unlike Chrome, does not hold the
-    // page still when something above the crates (the Resume card, a banner)
-    // changes height after the jump, so the crate would drift down.
-    window.setTimeout(go, 120)
-    window.setTimeout(go, 450)
-    window.setTimeout(go, 1000)
-  }, [leadId, bins])
+    const timers = [120, 450, 1000].map((ms) => window.setTimeout(top, ms))
+    return () => timers.forEach((t) => window.clearTimeout(t))
+  }, [])
   // ⚠️ ONLY THE CRATE IN THE MIDDLE OF THE SCREEN HAS ITS RECORD OUT (James,
   // 2026-12-20: "with only the currently focused shelf have a record popping
   // out"): the crate whose middle is nearest the open screen's, where the
