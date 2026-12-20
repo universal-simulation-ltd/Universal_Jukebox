@@ -93,6 +93,8 @@ const native: Draft['native'] = {
   'bin_sub_lately': 'Son dinlenenler',
   'bin_sub_oldest': 'En eskiler',
   'bin_sub_unplayed': 'Henüz dinlenmedi',
+  'bin_name_now': 'Şimdi Dönüyor',
+  'bin_sub_now': 'Şimdi, sonra sıradakiler',
   'default_set': 'Uygulama artık şu seçenekle açılıyor: {value}',
   'hold_hint': 'Varsayılanı ayarlamak için iki kez dokunun',
   'opt_order': 'Sırala',

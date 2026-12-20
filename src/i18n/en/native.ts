@@ -101,6 +101,8 @@ export default {
   'bin_sub_lately': 'Played lately',
   'bin_sub_oldest': 'Oldest first',
   'bin_sub_unplayed': 'Not played yet',
+  'bin_name_now': 'Now Spinning',
+  'bin_sub_now': 'Playing, then up next',
   'opt_order': 'Order by', // chip naming the list's order; a tap shows the choices (A–Z, Random, Genre) beside it
   'opt_show': 'Show', // chip naming which albums or artists are listed; a tap shows the choices (Full albums, All albums)
   'opt_view': 'View', // chip naming the layout; a tap shows the choices (3 per row, Jukebox, List)

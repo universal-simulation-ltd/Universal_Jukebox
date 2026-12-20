@@ -93,6 +93,8 @@ const native: Draft['native'] = {
   'bin_sub_lately': 'Ouvidas há pouco',
   'bin_sub_oldest': 'As mais antigas',
   'bin_sub_unplayed': 'Ainda por ouvir',
+  'bin_name_now': 'A tocar agora',
+  'bin_sub_now': 'Agora e as seguintes',
   'default_set': 'A aplicação abre agora com {value}',
   'hold_hint': 'Toque duas vezes para definir a predefinição',
   'opt_order': 'Ordenar por',

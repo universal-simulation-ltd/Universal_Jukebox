@@ -93,7 +93,7 @@ function mix(text: string, seed: number): number {
 const THEMED_SIZE = 12
 /** Fewer than this and the crate is left out: three records is not a crate. */
 const THEMED_MIN = 3
-type ThemeSub = 'native.bin_sub_new' | 'native.bin_sub_most' | 'native.bin_sub_lately' | 'native.bin_sub_oldest' | 'native.bin_sub_unplayed'
+type ThemeSub = 'native.bin_sub_now' | 'native.bin_sub_new' | 'native.bin_sub_most' | 'native.bin_sub_lately' | 'native.bin_sub_oldest' | 'native.bin_sub_unplayed'
 
 /**
  * The crates that are what their names say, from the whole list (not only the
@@ -145,9 +145,11 @@ interface Run {
   start: number
   tracks: Track[]
   /** A crate that is what its name says: its name, the line under it, and it plays its own songs. */
-  name?: BinName
+  name?: BinName | 'native.bin_name_now'
   sub?: ThemeSub
   own?: true
+  /** The Now Spinning crate: the song playing, then what is up next; it plays by moving the queue along. */
+  now?: true
 }
 
 /** Consecutive runs of songs, by letter (or a dozen at a time when there are no letters). */
@@ -316,10 +318,29 @@ export function RecordBins({ tracks, albums, onPlay, byLetter, themeFrom, onPlay
   // crate of its own, the small ones share. The themed crates go first.
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31))
   const themed = useMemo(() => (themeFrom && onPlayList ? themedBins(themeFrom, counts, seed) : []), [themeFrom, onPlayList, counts, seed])
-  const bins = useMemo(() => [...themed, ...groupsOf(tracks, byLetter, BIN_MIN)], [themed, tracks, byLetter])
+  // ⚠️ NOW SPINNING, FIRST (James, 2026-12-20: "When coming back from now
+  // playing (side swipe) be at the top of the list with the now playing one
+  // on the first crate"): while a song is loaded, a crate above the rest holds
+  // it, up, then what plays after it; and the view opens at the top.
+  const queue = usePlayerStore((s) => s.queue)
+  const order = usePlayerStore((s) => s.order)
+  const cursor = usePlayerStore((s) => s.cursor)
+  const nowBin = useMemo<Run | null>(() => {
+    if (!themeFrom || !onPlayList || cursor < 0) return null
+    const list = order.slice(cursor, cursor + THEMED_SIZE).map((i) => queue[i]).filter(Boolean)
+    if (list.length === 0) return null
+    return { key: `theme-now-${list[0].id}`, label: '', start: 0, tracks: list, name: 'native.bin_name_now', sub: 'native.bin_sub_now', own: true, now: true }
+  }, [themeFrom, onPlayList, queue, order, cursor])
+  const bins = useMemo(() => [...(nowBin ? [nowBin] : []), ...themed, ...groupsOf(tracks, byLetter, BIN_MIN)], [nowBin, themed, tracks, byLetter])
   const [options, setOptions] = useState<{ track: Track; play(): void } | null>(null)
   const playIn = (bin: Run, j: number) => {
-    if (bin.own) onPlayList?.(bin.tracks, j)
+    if (bin.now) {
+      // The one playing goes on (or carries on if paused); a later one is a jump along the queue.
+      const player = usePlayerStore.getState()
+      if (j === 0) {
+        if (!player.playing) player.resume()
+      } else player.jumpTo(player.cursor + j)
+    } else if (bin.own) onPlayList?.(bin.tracks, j)
     else onPlay(bin.start + j)
   }
   // The song the view opens on: the one playing (or paused), else the last
@@ -335,7 +356,7 @@ export function RecordBins({ tracks, albums, onPlay, byLetter, themeFrom, onPlay
   const [shuffled] = useState(shuffledNames)
   // The themed crates' names are theirs alone.
   const names = useMemo(() => {
-    const taken = new Set(themed.map((b) => b.name))
+    const taken = new Set<string | undefined>(themed.map((b) => b.name))
     return shuffled.filter((n) => !taken.has(n))
   }, [shuffled, themed])
   const binsEl = useRef<HTMLDivElement>(null)
@@ -377,6 +398,18 @@ export function RecordBins({ tracks, albums, onPlay, byLetter, themeFrom, onPlay
   binsNow.current = bins
   useEffect(() => {
     if (!leadId || touched.current || placed.current === leadId) return
+    if (bins[0]?.now) {
+      // Its crate is the first: the top of the page, after the tab's own
+      // scroll there, and again for Safari (below).
+      placed.current = leadId
+      const top = () => {
+        if (!touched.current && placed.current === leadId) window.scrollTo(0, 0)
+      }
+      window.setTimeout(top, 120)
+      window.setTimeout(top, 450)
+      window.setTimeout(top, 1000)
+      return
+    }
     const at = bins.findIndex((b) => !b.own && b.tracks.some((x) => x.id === leadId))
     if (at < 0) return
     placed.current = leadId
@@ -456,14 +489,14 @@ export function RecordBins({ tracks, albums, onPlay, byLetter, themeFrom, onPlay
         <Bin
           key={bin.key}
           bin={bin}
-          name={bin.name ?? names[(n - themed.length) % names.length]}
+          name={bin.name ?? names[(n - themed.length - (nowBin ? 1 : 0)) % names.length]}
           albumOf={albumOf}
           onPlay={(j) => playIn(bin, j)}
           onOptions={(j) => setOptions({ track: bin.tracks[j], play: () => playIn(bin, j) })}
           byLetter={byLetter && !bin.own}
           // The song the view opens on is found in its A–Z crate, not in
           // Listening Booth or Just In, which hold it as often as not.
-          leadId={bin.own ? null : leadId}
+          leadId={bin.now ? bin.tracks[0].id : bin.own ? null : leadId}
           focused={n === focusAt}
         />
       ))}
@@ -474,7 +507,7 @@ export function RecordBins({ tracks, albums, onPlay, byLetter, themeFrom, onPlay
 function Bin({ bin, name, albumOf, onPlay, onOptions, byLetter, leadId, focused }: {
   bin: Run
   /** The shop's name for it, on its front. */
-  name: BinName
+  name: BinName | 'native.bin_name_now'
   albumOf: Map<string, Album>
   /** Play from this crate's song `j`. */
   onPlay(j: number): void

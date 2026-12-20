@@ -96,6 +96,8 @@ const native: Draft['native'] = {
   'bin_sub_lately': 'Ouvidas há pouco',
   'bin_sub_oldest': 'As mais antigas',
   'bin_sub_unplayed': 'Ainda não ouvidas',
+  'bin_name_now': 'Tocando agora',
+  'bin_sub_now': 'Agora e as próximas',
   'opt_order': 'Ordenar por',
   'opt_show': 'Mostrar',
   'opt_view': 'Exibição',
