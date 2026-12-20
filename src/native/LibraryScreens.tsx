@@ -812,11 +812,14 @@ export function SongsScreen(props: ListProps) {
   // more", and in a real library the playing song is usually further down the
   // alphabet than that, so the bin had nothing to open on (James, 2026-12-20:
   // "Opening up songs it should show the now playing track first but
-  // didn't"). Enough pages are drawn to reach it.
+  // didn't"). Enough pages are drawn to reach it, and half a page past it, so
+  // its crate can sit at the top of the screen with more below (James,
+  // 2026-12-20: "it jumps to the bottom of the list instead of being at the
+  // top").
   const live = usePlayerStore((s) => currentTrack(s)?.id ?? null)
   const binLead = layout.columns === 'bin' && !query.trim() ? (live ?? readSession()?.trackId ?? null) : null
   const leadAt = useMemo(() => (binLead ? shown.findIndex((x) => x.id === binLead) : -1), [binLead, shown])
-  const limit = leadAt >= more ? Math.ceil((leadAt + 1) / PAGE) * PAGE : more
+  const limit = leadAt >= 0 ? Math.max(more, Math.ceil((leadAt + 1 + PAGE / 2) / PAGE) * PAGE) : more
 
   return (
     <Screen

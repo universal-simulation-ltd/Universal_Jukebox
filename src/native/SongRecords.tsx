@@ -40,6 +40,8 @@ import { IconMore } from './icons'
 /** Songs drawn per shelf or crate at first; more as it is scrolled along. */
 const STEP = 24
 /** In Random order: songs per shelf or crate. */
+/** Room above a crate for its record standing up out of it (`.jx-bin-rec.up`, 76px) and a little more. */
+const RECORD_UP_ROOM = 88
 /** Records either side of the one that is up drawn with their sleeve; the rest are plain discs. */
 const DRAWN_EITHER_SIDE = 10
 const RANDOM_RUN = 12
@@ -252,7 +254,10 @@ export function RecordBins({ tracks, albums, onPlay, byLetter }: { tracks: Track
   }, [live])
   const [names] = useState(shuffledNames)
   const binsEl = useRef<HTMLDivElement>(null)
-  // Its crate brought into view, unless it is the first (the title stays on screen).
+  // Its crate at the TOP of the screen, under the bar, with room for its record
+  // standing up out of it (James, 2026-12-20: "it jumps to the bottom of the
+  // list instead of being at the top"); unless it is the first crate, where
+  // the page's own top is already that.
   // Once per song: the list changing under a search is not a reason to jump,
   // but a crate that was not there yet (the library still loading) is.
   const placed = useRef<string | null>(null)
@@ -272,7 +277,15 @@ export function RecordBins({ tracks, albums, onPlay, byLetter }: { tracks: Track
     const go = () => {
       if (touched.current || placed.current !== leadId) return
       const now = binsNow.current.findIndex((b) => b.tracks.some((x) => x.id === leadId))
-      if (now > 0) binsEl.current?.children[now]?.scrollIntoView({ block: 'center' })
+      const crate = now > 0 ? binsEl.current?.querySelectorAll(':scope > .jx-bin')[now] : null
+      if (!crate || !binsEl.current) return
+      const bar = document.querySelector('.jx-top')?.getBoundingClientRect().bottom ?? 0
+      const y = Math.max(0, window.scrollY + crate.getBoundingClientRect().top - bar - RECORD_UP_ROOM)
+      // The last crates of a library cannot scroll that far: room is made
+      // under them so they can.
+      const short = y - (document.scrollingElement!.scrollHeight - window.innerHeight)
+      if (short > 0) binsEl.current.style.paddingBottom = `${Math.ceil(short)}px`
+      window.scrollTo(0, y)
     }
     window.setTimeout(go, 120)
     window.setTimeout(go, 450)
