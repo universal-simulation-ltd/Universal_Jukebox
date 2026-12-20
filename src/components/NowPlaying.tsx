@@ -1,7 +1,7 @@
 import { trackGenres } from '../lib/genres'
 import { useAlbumArt } from '../lib/madeSleeves'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { Chip, revealExpanded } from '@unisim/sdk'
+import { Chip, buttonClass, revealExpanded } from '@unisim/sdk'
 import { scrollToTopThen } from '../lib/scrollTop'
 import { useLandscapeStage } from '../lib/stageLayout'
 import { navBarBottom } from '../lib/scrollBelowBar'
@@ -144,6 +144,54 @@ export default function NowPlaying() {
   /** Centred while stacked; hard left in both column layouts. */
   const startAligned = landscape ? 'items-start' : 'items-center lg:items-start'
 
+  // ⚠️ The way out, offered AT THE MOMENT the thing happens. Burying "turn
+  // this off" in Settings only helps the person who already knows the page
+  // exists; the person who finds the animation irritating is looking at it
+  // right now. It also stops the animation immediately rather than only from
+  // next time.
+  //
+  // Cancel: tapped by mistake, so nothing starts (James, 2026-12-18: "During
+  // the countdown for something to go on, have a button to cancel it"). Any
+  // other tap still skips to the music.
+  //
+  // `inPlace`: on a phone it stands where the play button and the seeker are,
+  // in the thumb's reach, while they wait unseen underneath keeping their room
+  // so nothing on the page moves (James, 2026-12-20: "Could the cancel during
+  // countdown be at the bottom without breaking the page e.g. replace the play
+  // and seeker section with the countdown and cancel").
+  const ceremonyWayOut = (inPlace: boolean) => (
+    <div className={inPlace ? 'flex flex-col items-center gap-2' : `mt-3 flex flex-col gap-3 ${landscape ? 'items-start' : 'items-center lg:items-start'}`}>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          cancelCeremony()
+        }}
+        className={inPlace ? `${buttonClass()} min-w-[9rem] justify-center` : 'u-chip'}
+      >
+        {t('common.cancel')}
+      </button>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          // On the session's long first count it means THAT count: back
+          // to the usual 2, 1, now and on every play after (James,
+          // 2026-12-20). On the 2, 1 it turns the countdown off.
+          if (ceremonyLong) {
+            shortenCeremony()
+            return
+          }
+          setSetting('ceremonyMode', 'off')
+          skipCeremony()
+        }}
+        className="text-[12px] text-slate-500 underline-offset-2 hover:text-orange-700 hover:underline dark:text-slate-400 dark:hover:text-orange-400"
+      >
+        {t('player.dont_show_again')}
+      </button>
+    </div>
+  )
+
   const heading = (
     <>
         {/* ⚠️ The numerals REPLACE the title for two seconds; they do not sit on
@@ -152,44 +200,10 @@ export default function NowPlaying() {
           <div className={`flex flex-col justify-center ${landscape ? 'min-h-0' : 'min-h-[8rem]'} ${startAligned}`}>
             <CeremonyCount />
             <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{t('player.cueing_up')}</p>
-            {/* ⚠️ The way out, offered AT THE MOMENT the thing happens.
-                Burying "turn this off" in Settings only helps the person who
-                already knows the page exists; the person who finds a 2.3-second
-                animation irritating is looking at it right now. It also stops
-                the animation immediately rather than only from next time —
-                being told "we'll stop doing that later" while it carries on is
-                the worst version of this control. */}
-            {/* Cancel: tapped by mistake, so nothing starts (James, 2026-12-18:
-                "During the countdown for something to go on, have a button to
-                cancel it"). Any other tap still skips to the music. */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                cancelCeremony()
-              }}
-              className="u-chip mt-3"
-            >
-              {t('common.cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                // On the session's long first count it means THAT count: back
-                // to the usual 2, 1, now and on every play after (James,
-                // 2026-12-20). On the 2, 1 it turns the countdown off.
-                if (ceremonyLong) {
-                  shortenCeremony()
-                  return
-                }
-                setSetting('ceremonyMode', 'off')
-                skipCeremony()
-              }}
-              className="mt-3 text-[12px] text-slate-500 underline-offset-2 hover:text-orange-700 hover:underline dark:text-slate-400 dark:hover:text-orange-400"
-            >
-              {t('player.dont_show_again')}
-            </button>
+            {/* The way out, here only where there is no transport under the
+                record (the desktop's column): on a phone it takes the
+                transport's place instead (`ceremonyWayOut` below). */}
+            {!landscape && <div className="hidden lg:block">{ceremonyWayOut(false)}</div>}
           </div>
         ) : blendCount !== null ? (
           // A record crossfade's silent 3, 2, 1 (James, 2026-09-11), in the
@@ -321,7 +335,9 @@ export default function NowPlaying() {
             steps aside there too now (`PlayerBar`). */}
         {landscape && (
           <div className="mt-3">
-            <StageTransport compact after={<span className="ml-1 flex min-w-0"><LyricsToggle /></span>} />
+            <InPlaceOf ceremony={ceremony} wayOut={ceremonyWayOut(true)}>
+              <StageTransport compact after={<span className="ml-1 flex min-w-0"><LyricsToggle /></span>} />
+            </InPlaceOf>
           </div>
         )}
         {!landscape && (
@@ -329,7 +345,9 @@ export default function NowPlaying() {
             {/* Full width, so the scrubber is as long as the podcast player's
                 (James, 2026-12-05: both players "should follow same format"). */}
             <div className="mt-2 w-full lg:hidden">
-              <StageTransport />
+              <InPlaceOf ceremony={ceremony} wayOut={ceremonyWayOut(true)}>
+                <StageTransport />
+              </InPlaceOf>
             </div>
             {/* Desktop only, and over the album art — slate-400 here all but
                 vanished on a grey cover (James, 2026-10-08). */}
@@ -867,4 +885,20 @@ function SleeveWash({ album }: { album: Album | undefined }) {
 /** A spec chip: the suite's Orbit chip at the small size. */
 function SpecChip({ children }: { children: React.ReactNode }) {
   return <Chip size="sm">{children}</Chip>
+}
+
+/**
+ * The countdown's Cancel in the transport's place (James, 2026-12-20). The
+ * transport stays drawn, unseen and out of reach, so it keeps its height and
+ * nothing above or below it moves when the count starts or ends.
+ */
+function InPlaceOf({ ceremony, wayOut, children }: { ceremony: boolean; wayOut: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      <div className={ceremony ? 'invisible' : undefined} aria-hidden={ceremony || undefined} {...(ceremony ? { inert: '' } : {})}>
+        {children}
+      </div>
+      {ceremony && <div className="absolute inset-0 flex items-center justify-center">{wayOut}</div>}
+    </div>
+  )
 }
