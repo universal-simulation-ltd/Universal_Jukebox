@@ -603,7 +603,7 @@ function Bin({ bin, name, albumOf, onPlay, onOptions, byLetter, leadId, focused 
                 <button
                   type="button"
                   data-j={j}
-                  className={`jx-bin-rec${isUp ? ' up' : ''}${isUp && focused ? ' out' : ''}${on && isPlaying ? ' playing' : ''}`}
+                  className={`jx-bin-rec${isUp && focused ? ' up out' : ''}${on && isPlaying ? ' playing' : ''}`}
                   style={{ ['--tilt' as string]: TILTS[j % TILTS.length] }}
                   aria-label={isUp ? t('native.bin_play', { title: track.title }) : t('native.bin_lift', { title: track.title })}
                   aria-current={on ? 'true' : undefined}
@@ -614,6 +614,9 @@ function Bin({ bin, name, albumOf, onPlay, onOptions, byLetter, leadId, focused 
                   }}
                   {...hold.props(i)}
                 >
+                  {/* Only the crate in the middle of the screen lifts a sleeve
+                      (2026-12-20: "On a line not in focus have no sleeves in
+                      the air"); the others stand level. */}
                   {/* The record behind its sleeve, out of it only in the
                       crate in the middle of the screen (`.out`). Its
                       neighbours keep theirs in the sleeve too, so a swipe
