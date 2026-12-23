@@ -159,10 +159,10 @@ infinitive/impersonal in pt-PT (avoid *tu* and *você*), and Turkish neutral
 polite (*-in/-ın* imperatives; buttons the bare verb stem) without spelling out
 *siz* where the sentence works without it.
 
-**The knowledge base** (`src/knowledge/`) was written formally in German (*Sie*)
-and Spanish (*usted*) — the same split as Universal QR, whose knowledge base is
-also formal. Keep each knowledge-base file in its own register; the UI labels it
-quotes in bold must match the app's labels word for word.
+**The knowledge base** (`src/knowledge/`) uses the same register: **du** in
+German and **tú** in Spanish too (James, 2026-12-23; it was *Sie* and *usted*
+before). `address.test.ts` fails if either comes back. The UI labels it quotes
+in bold must match the app's labels word for word.
 
 ## Style
 
