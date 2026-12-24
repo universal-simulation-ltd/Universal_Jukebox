@@ -50,7 +50,7 @@ import { resumeQueue } from '../lib/voicePlan'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
 import { usePlayCounts, MOST_PLAYED_MIN, type PlayCount } from '../lib/playCounts'
 import { IconMore } from './icons'
-import { openScreen, usePageSnap } from './pageSnap'
+import { focusLine, usePageSnap } from './pageSnap'
 
 /** Songs drawn per shelf or crate at first; more as it is scrolled along. */
 const STEP = 24
@@ -371,6 +371,22 @@ export function RecordBins({ tracks, albums, onPlay, byLetter, themeFrom, onPlay
   const binsEl = useRef<HTMLDivElement>(null)
   // The page springs to each crate, its record's room above it.
   usePageSnap()
+  // The first crate stands on the focus line with the page at its top, as the
+  // albums' first shelf does (`Shelves`, `lift`): room above it to make it so.
+  const binCount = bins.length
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = binsEl.current
+      const first = el?.querySelector<HTMLElement>(':scope > .jx-bin')
+      if (!el || !first) return
+      const top = el.getBoundingClientRect().top + window.scrollY
+      const lift = focusLine() - top - (first.offsetHeight - RECORD_UP) / 2
+      el.style.paddingTop = `${Math.max(4, Math.round(lift))}px`
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [binCount])
   // ⚠️ THE VIEW OPENS AT THE TOP (James, 2026-12-20: "Launching jukebox
   // songs went to here, I want it to go to the top of the list"), where the
   // Now Spinning crate holds the song that is loaded. It used to centre the
@@ -386,9 +402,9 @@ export function RecordBins({ tracks, albums, onPlay, byLetter, themeFrom, onPlay
     const timers = [120, 450, 1000].map((ms) => window.setTimeout(top, ms))
     return () => timers.forEach((t) => window.clearTimeout(t))
   }, [])
-  // ⚠️ ONLY THE CRATE IN THE MIDDLE OF THE SCREEN HAS ITS RECORD OUT (James,
+  // ⚠️ ONLY THE CRATE IN FOCUS HAS ITS RECORD OUT (James,
   // 2026-12-20: "with only the currently focused shelf have a record popping
-  // out"): the crate whose middle is nearest the open screen's, where the
+  // out"): the crate whose middle is nearest the focus line, where the
   // page's snap rests one. Followed as the page scrolls, once a frame at most.
   const [focusAt, setFocusAt] = useState(-1)
   useEffect(() => {
@@ -396,8 +412,7 @@ export function RecordBins({ tracks, albums, onPlay, byLetter, themeFrom, onPlay
     const measure = () => {
       const crates = binsEl.current?.querySelectorAll(':scope > .jx-bin')
       if (!crates || crates.length === 0) return
-      const screen = openScreen()
-      const mid = (screen.top + screen.bottom) / 2
+      const mid = focusLine()
       let best = -1
       let gap = Infinity
       crates.forEach((crate, n) => {

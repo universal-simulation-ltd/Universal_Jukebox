@@ -40,9 +40,11 @@ interface AlbumGridProps {
   genre?: string
   /** A long press on a sleeve in the shelf layout — the phone's sheet (`native/CollectionHold`). */
   hold?(album: Album): void
+  /** Where on the screen the first shelf's middle stands (`native/pageSnap`); the screen's middle without it. */
+  restAt?(): number
 }
 
-export default function AlbumGrid({ query, order, genre: inGenre, hold }: AlbumGridProps) {
+export default function AlbumGrid({ query, order, genre: inGenre, hold, restAt }: AlbumGridProps) {
   const t = useT()
   const allAlbums = useLibraryStore((s) => s.albums)
   const allTracks = useLibraryStore((s) => s.tracks)
@@ -155,7 +157,7 @@ export default function AlbumGrid({ query, order, genre: inGenre, hold }: AlbumG
             of the first shelf, and in genre mode the first shelf is a genre it
             probably is not in — which would put a stray record on the Blues
             shelf and quietly make the shelf a lie. */}
-        <Shelf albums={listed} lead={genre ? undefined : resumeAlbum} groups={genre?.groups} hold={hold} />
+        <Shelf albums={listed} lead={genre ? undefined : resumeAlbum} groups={genre?.groups} hold={hold} restAt={restAt} />
         {genre && <GenreFootnote hidden={genre.hidden} />}
       </>
     )

@@ -7,11 +7,24 @@ export function openScreen(): { top: number; bottom: number } {
   return { top, bottom: dock && dock > top ? dock : window.innerHeight }
 }
 
+/** How far under the middle the shelf in focus rests, as a share of the open screen. */
+const DROP = 0.1
+
+/**
+ * ⚠️ A BIT BELOW THE MIDDLE, in reach of a thumb (James, 2026-12-24: "have the
+ * focused shelves a bit lower down on the page so easier to navigate with one
+ * hand"): the line on the screen the middle of the shelf in focus rests on.
+ */
+export function focusLine(): number {
+  const { top, bottom } = openScreen()
+  return (top + bottom) / 2 + (bottom - top) * DROP
+}
+
 /**
  * ⚠️ THE PAGE SPRINGS TO EACH SHELF (James, 2026-12-20: "Instead of a free
  * scroll, have a spring to each shelf on record bins"; 2026-12-24, the same
  * for the albums' shelves): while `on`, the document snaps, so a flick comes
- * to rest with a shelf in the middle of the open screen (`native.css`,
+ * to rest with a shelf on `focusLine` (`native.css`,
  * `html.jx-page-snap`). The page's top is a snap point too, or it could not be
  * reached.
  */
@@ -19,11 +32,11 @@ export function usePageSnap(on = true): void {
   useLayoutEffect(() => {
     if (!on) return
     const root = document.documentElement
-    // The open screen, for the snap to centre in; again whenever the dock
-    // changes (the mini player comes and goes).
+    // The box the snap centres in, its middle on `focusLine`; again whenever
+    // the dock changes (the mini player comes and goes).
     const measure = () => {
-      const { top, bottom } = openScreen()
-      root.style.setProperty('--jx-bar-h', `${Math.round(top)}px`)
+      const { bottom } = openScreen()
+      root.style.setProperty('--jx-bar-h', `${Math.round(2 * focusLine() - bottom)}px`)
       root.style.setProperty('--jx-dock-h', `${Math.round(window.innerHeight - bottom)}px`)
     }
     measure()

@@ -42,7 +42,7 @@ import { ChipToggle, DEFAULT_VIEW_DOUBLE_TAP_MS, openThenFocus, SelectCheckbox, 
 import RemoveBar from '../components/RemoveBar'
 import { removeManyFromJukebox, removeSongsFromJukebox } from '../lib/selectSeveral'
 import { PullDrawer } from './PullDrawer'
-import { usePageSnap } from './pageSnap'
+import { focusLine, usePageSnap } from './pageSnap'
 import { markTipSeen, useHintTurn } from '../lib/tips'
 import { makeDefault, useListDefaults } from './listDefaults'
 import LyricsMark from '../components/LyricsMark'
@@ -627,7 +627,7 @@ export function AlbumsScreen(props: ListProps) {
       ) : layout.shelf || genre ? (
         <>
           {held.sheet}
-          <div className="jx-web"><AlbumGrid query={query} order={layout.effective} genre={genre} hold={(album) => held.open({ kind: 'album', album })} /></div>
+          <div className="jx-web"><AlbumGrid query={query} order={layout.effective} genre={genre} restAt={focusLine} hold={(album) => held.open({ kind: 'album', album })} /></div>
         </>
       ) : (
         <>

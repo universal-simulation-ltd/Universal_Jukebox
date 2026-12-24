@@ -76,7 +76,7 @@ const LAUNCH_SEED = newSeed()
  * get a shelf at all.
  */
 function Shelves<T>({
-  items, label, row, lead, groups, maxRows = SHELF_MAX_ROWS, kind,
+  items, label, row, lead, groups, maxRows = SHELF_MAX_ROWS, kind, restAt,
 }: {
   items: T[]
   /** Which "Listen to this …" the resume card says — `ResumeCard`. */
@@ -87,6 +87,8 @@ function Shelves<T>({
   groups?: { genre: string; items: T[] }[]
   /** How many shelves at most — ten for the records, twenty for the songs. */
   maxRows?: number
+  /** Where on the screen the first shelf's middle stands: its middle, without it. */
+  restAt?(): number
 }) {
   const t = useT()
   // ⚠️ THE RESUME ITEM JOINS THE FIRST SHELF; IT DOES NOT RESHUFFLE THE REST
@@ -125,12 +127,12 @@ function Shelves<T>({
       const first = el?.querySelector('section')
       if (!el || !first) return
       const top = el.getBoundingClientRect().top + window.scrollY
-      setLift(Math.max(0, Math.round(window.innerHeight / 2 - top - first.offsetHeight / 2)))
+      setLift(Math.max(0, Math.round((restAt?.() ?? window.innerHeight / 2) - top - first.offsetHeight / 2)))
     }
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [items])
+  }, [items, restAt])
 
   return (
     <div ref={box} className="space-y-10" style={{ paddingTop: lift }}>
@@ -236,13 +238,14 @@ function LazyShelf({
   )
 }
 
-export default function Shelf({ albums, lead, groups, hold }: { albums: Album[]; lead?: Album; groups?: { genre: string; items: Album[] }[]; hold?(album: Album): void }) {
+export default function Shelf({ albums, lead, groups, hold, restAt }: { albums: Album[]; lead?: Album; groups?: { genre: string; items: Album[] }[]; hold?(album: Album): void; restAt?(): number }) {
   const t = useT()
   const withLyrics = useAlbumsWithLyrics()
   return (
     <Shelves
       items={albums}
       kind="album"
+      restAt={restAt}
       lead={lead}
       groups={groups}
       label={t('shelves.albums_on_the_shelf')}
