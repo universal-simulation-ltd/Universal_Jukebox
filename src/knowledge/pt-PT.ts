@@ -203,7 +203,7 @@ Como a coleção é escrita por voluntários, uma ou outra letra pode estar impr
 
 Algumas letras têm uma marca de tempo no início de cada linha. Chamam-se letras sincronizadas e estão muitas vezes num formato conhecido como LRC. Com elas, o painel de letras acompanha a música enquanto toca, e tocar numa linha salta para esse momento da música. As letras sem marcas de tempo aparecem como texto simples.
 
-As letras sincronizadas permitem ainda dois extras opcionais, ambos em Ajustar esta aplicação, na secção Letras: **Letra à volta do disco**, que escreve as palavras à volta do disco a girar à medida que são cantadas, e **Letra no ecrã de bloqueio**, que mostra a linha que está a ser cantada nos controlos de música do telemóvel.`,
+Com letras sincronizadas, as palavras também aparecem à volta do disco a girar à medida que são cantadas. Se preferir não as ver aí, assinale **Sem letra à volta do disco** em Ajustar esta aplicação, na secção Letras. No mesmo sítio, **Letra no ecrã de bloqueio** mostra a linha que está a ser cantada nos controlos de música do telemóvel.`,
   },
   {
     id: 'lyrics-with-lrcget',

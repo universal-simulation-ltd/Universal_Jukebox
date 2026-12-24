@@ -203,7 +203,7 @@ Koleksiyon gönüllüler tarafından yazıldığı için ara sıra bir söz metn
 
 Bazı sözlerde her satırın başında bir zaman damgası bulunur. Bunlara eşzamanlı sözler denir ve genellikle LRC adlı bir biçimdedir. Bu sözlerle, sözler paneli şarkıyı çalarken takip eder ve bir satıra dokunmak şarkının o noktasına atlar. Zaman damgası olmayan sözler düz metin olarak gösterilir.
 
-Eşzamanlı sözler, ikisi de **Bu uygulamayı ayarla** sayfasında Şarkı sözleri bölümünde bulunan iki isteğe bağlı özelliği de mümkün kılar: sözleri söylendikçe dönen plağın çevresine yazan **Plağın çevresinde şarkı sözleri** ve söylenen satırı telefonunuzun müzik denetimlerinde gösteren **Kilit ekranında şarkı sözleri**.`,
+Eşzamanlı sözlerde kelimeler, söylendikçe dönen plağın çevresine de yazılır. Orada görmek istemiyorsanız **Bu uygulamayı ayarla** sayfasının Şarkı sözleri bölümünde **Plağın çevresinde şarkı sözü yok** seçeneğini işaretleyin. Aynı yerdeki **Kilit ekranında şarkı sözleri**, söylenen satırı telefonunuzun müzik denetimlerinde gösterir.`,
   },
   {
     id: 'lyrics-with-lrcget',

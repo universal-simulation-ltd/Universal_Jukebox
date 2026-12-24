@@ -203,7 +203,7 @@ Comme la collection est rédigée par des bénévoles, il arrive qu’un texte s
 
 Certaines paroles comportent un repère temporel au début de chaque ligne. On parle de paroles synchronisées, souvent dans un format appelé LRC. Avec elles, le panneau des paroles suit le morceau pendant la lecture, et toucher une ligne fait sauter à ce moment du morceau. Les paroles sans repères s’affichent comme du texte simple.
 
-Les paroles synchronisées permettent aussi deux options, toutes deux dans Régler cette application, rubrique Paroles : **Paroles autour du disque**, qui écrit les mots autour du disque qui tourne à mesure qu’ils sont chantés, et **Paroles sur l’écran verrouillé**, qui affiche la ligne chantée dans les commandes de musique de votre téléphone.`,
+Avec des paroles synchronisées, les mots s’écrivent aussi autour du disque qui tourne à mesure qu’ils sont chantés. Si vous préférez vous en passer, cochez **Pas de paroles autour du disque** dans Régler cette application, rubrique Paroles. Au même endroit, **Paroles sur l’écran verrouillé** affiche la ligne chantée dans les commandes de musique de votre téléphone.`,
   },
   {
     id: 'lyrics-with-lrcget',

@@ -203,7 +203,7 @@ Da die Sammlung von Freiwilligen erstellt wird, kann ein Text gelegentlich ungen
 
 Manche Songtexte haben am Anfang jeder Zeile eine Zeitmarke. Man spricht von synchronisierten Songtexten, oft in einem Format namens LRC. Damit folgt die Textanzeige dem Song während der Wiedergabe, und ein Tippen auf eine Zeile springt an diese Stelle im Song. Texte ohne Zeitmarken werden als normaler Text angezeigt.
 
-Synchronisierte Texte ermöglichen außerdem zwei optionale Extras, beide in „Diese App anpassen“ unter „Songtexte“: **Songtext rund um die Platte** schreibt die Worte beim Singen rund um die sich drehende Platte, und **Songtext auf dem Sperrbildschirm** zeigt die gerade gesungene Zeile in den Musiksteuerelementen deines Smartphones.`,
+Bei synchronisierten Texten laufen die Worte beim Singen auch rund um die sich drehende Platte. Wenn du sie dort nicht haben möchtest, setze in „Diese App anpassen“ unter „Songtexte“ das Häkchen bei **Kein Songtext rund um die Platte**. An derselben Stelle zeigt **Songtext auf dem Sperrbildschirm** die gerade gesungene Zeile in den Musiksteuerelementen deines Smartphones.`,
   },
   {
     id: 'lyrics-with-lrcget',

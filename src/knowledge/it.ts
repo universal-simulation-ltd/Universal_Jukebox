@@ -203,7 +203,7 @@ Poiché la raccolta è scritta da volontari, può capitare che un testo sia impr
 
 Alcuni testi hanno un’indicazione di tempo all’inizio di ogni riga. Si chiamano testi sincronizzati, spesso in un formato noto come LRC. Con questi, il pannello dei testi segue il brano durante la riproduzione, e toccando una riga si salta a quel punto del brano. I testi senza indicazioni di tempo vengono mostrati come testo semplice.
 
-I testi sincronizzati rendono possibili anche due opzioni, entrambe in Regola questa app, nella sezione Testi: **Testo intorno al disco**, che scrive le parole intorno al disco che gira mentre vengono cantate, e **Testo sulla schermata di blocco**, che mostra la riga cantata nei controlli musicali del telefono.`,
+Con i testi sincronizzati, le parole compaiono anche intorno al disco che gira mentre vengono cantate. Se preferisci non vederle lì, spunta **Nessun testo intorno al disco** in Regola questa app, nella sezione Testi. Nello stesso punto, **Testo sulla schermata di blocco** mostra la riga cantata nei controlli musicali del telefono.`,
   },
   {
     id: 'lyrics-with-lrcget',

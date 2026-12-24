@@ -203,7 +203,7 @@ Because the collection is written by volunteers, an occasional sheet may be inac
 
 Some lyrics include a timestamp at the start of every line. These are called synced lyrics, often in a format known as LRC. With them, the lyrics panel follows the song as it plays, and tapping a line jumps to that point in the song. Lyrics without timestamps are shown as plain text.
 
-Synced lyrics also make two optional extras possible, both in Tune this app under Lyrics: **Lyrics around the record**, which writes the words around the spinning record as they are sung, and **Lyrics on the lock screen**, which shows the line being sung in your phone’s music controls.`,
+With synced lyrics, the words are also written around the spinning record as they are sung. If you would rather not have them there, tick **No lyrics around the record** in Tune this app, under Lyrics. **Lyrics on the lock screen**, in the same place, shows the line being sung in your phone’s music controls.`,
   },
   {
     id: 'lyrics-with-lrcget',
