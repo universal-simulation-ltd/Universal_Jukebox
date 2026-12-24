@@ -415,6 +415,8 @@ html.dark .jx-recs-plank, html.dark .jx-bin-front { background: linear-gradient(
 .jx-bin-box { position: relative; height: 222px; }
 /* The page springs to each crate (SongRecords.tsx, RecordBins), a bit below the middle of the open screen (pageSnap.ts, focusLine), its record standing up (RECORD_UP, 76px) counted in. */
 html.jx-page-snap { scroll-snap-type: y mandatory; scroll-padding: var(--jx-bar-h, 0px) 0 var(--jx-dock-h, 0px); }
+/* By touch the page is moved by shelfDrag.ts, not by snapping: only the shelves' own sideways swipe is the phone's. */
+html.jx-page-drag .jx-main, html.jx-page-drag .jx-main .jx-bin-row, html.jx-page-drag .jx-main [data-swipe-x] { touch-action: pan-x; }
 html.jx-page-snap .jx-bin:not(:first-of-type) { scroll-snap-align: center; scroll-margin-top: 76px; }
 /* A line at the very top, not the page itself: anything taller than the screen may rest wherever it fills it, which let the page stop between two shelves. */
 html.jx-page-snap .jx-main::before { content: ''; position: absolute; top: 0; left: 0; width: 1px; height: 1px; scroll-snap-align: start; }

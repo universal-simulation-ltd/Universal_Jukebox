@@ -1,4 +1,8 @@
 import { useLayoutEffect } from 'react'
+import { driveShelves } from './shelfDrag'
+
+/** How far a crate's sleeve stands up out of it (`.jx-bin-rec.up`): part of the crate as it is seen. */
+export const RECORD_UP = 76
 
 /** The screen between the top bar and the dock (the mini player and tabs). */
 export function openScreen(): { top: number; bottom: number } {
@@ -20,13 +24,30 @@ export function focusLine(): number {
   return (top + bottom) / 2 + (bottom - top) * DROP
 }
 
+/** Every scroll position a shelf (or crate) rests on `focusLine` at: the page's top for the first, then one each, then its end. */
+function shelfStops(): number[] {
+  const line = focusLine() - window.scrollY
+  const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+  const stops = [0]
+  document.querySelectorAll<HTMLElement>('.jx-main .jx-web [data-shelf], .jx-main .jx-bins > .jx-bin').forEach((el, i) => {
+    if (i === 0) return
+    const box = el.getBoundingClientRect()
+    const up = el.classList.contains('jx-bin') ? RECORD_UP : 0
+    stops.push(Math.min(max, Math.round((box.top - up + box.bottom) / 2 - line)))
+  })
+  // "Show more", under the last crate.
+  if (max - stops[stops.length - 1] > 40) stops.push(max)
+  return stops
+}
+
 /**
  * ⚠️ THE PAGE SPRINGS TO EACH SHELF (James, 2026-12-20: "Instead of a free
  * scroll, have a spring to each shelf on record bins"; 2026-12-24, the same
  * for the albums' shelves): while `on`, the document snaps, so a flick comes
  * to rest with a shelf on `focusLine` (`native.css`,
  * `html.jx-page-snap`). The page's top is a snap point too, or it could not be
- * reached.
+ * reached. Under a finger the page is moved by `driveShelves` instead, which
+ * says why; the snapping is for a mouse or trackpad.
  */
 export function usePageSnap(on = true): void {
   useLayoutEffect(() => {
@@ -44,11 +65,17 @@ export function usePageSnap(on = true): void {
     // scroll is put back at once and again two frames on (`NativeApp`), as the
     // shelves find their heights. Snapping before that caught the wrong shelf
     // as they grew, and Back came down one shelf too far.
+    const page = document.querySelector<HTMLElement>('.jx-main')
+    const byTouch = page && window.matchMedia('(pointer: coarse)').matches ? page : null
+    let letGo: (() => void) | undefined
     let frame = 0
     const after = (frames: number) => {
       frame = requestAnimationFrame(() => {
         if (frames > 1) after(frames - 1)
-        else root.classList.add('jx-page-snap')
+        else if (byTouch) {
+          root.classList.add('jx-page-drag')
+          letGo = driveShelves(byTouch, shelfStops)
+        } else root.classList.add('jx-page-snap')
       })
     }
     after(3)
@@ -58,7 +85,8 @@ export function usePageSnap(on = true): void {
     return () => {
       cancelAnimationFrame(frame)
       ro?.disconnect()
-      root.classList.remove('jx-page-snap')
+      letGo?.()
+      root.classList.remove('jx-page-snap', 'jx-page-drag')
       root.style.removeProperty('--jx-bar-h')
       root.style.removeProperty('--jx-dock-h')
     }

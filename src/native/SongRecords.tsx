@@ -50,13 +50,11 @@ import { resumeQueue } from '../lib/voicePlan'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
 import { usePlayCounts, MOST_PLAYED_MIN, type PlayCount } from '../lib/playCounts'
 import { IconMore } from './icons'
-import { focusLine, usePageSnap } from './pageSnap'
+import { focusLine, RECORD_UP, usePageSnap } from './pageSnap'
 
 /** Songs drawn per shelf or crate at first; more as it is scrolled along. */
 const STEP = 24
 /** In Random order: songs per shelf or crate. */
-/** How far a crate's sleeve stands up out of it (`.jx-bin-rec.up`): part of the crate as it is seen. */
-const RECORD_UP = 76
 /** Each sleeve leans a little, as in a real crate; the one that is up stands straight. */
 const TILTS = ['-1.5deg', '1deg', '-0.5deg', '1.5deg', '-1deg', '0.5deg']
 
