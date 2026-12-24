@@ -414,11 +414,16 @@ html.dark .jx-recs-plank, html.dark .jx-bin-front { background: linear-gradient(
 
 .jx-bin-box { position: relative; height: 222px; }
 /* The page springs to each crate (SongRecords.tsx, RecordBins), in the middle of the screen between the bar and the dock, its record standing up (RECORD_UP, 76px) counted in. */
-html.jx-bin-snap { scroll-snap-type: y mandatory; scroll-padding: var(--jx-bar-h, 0px) 0 var(--jx-dock-h, 0px); }
-html.jx-bin-snap .jx-bin { scroll-snap-align: center; scroll-margin-top: 76px; }
-html.jx-bin-snap .jx-main { scroll-snap-align: start; }
-html.jx-bin-snap .jx-bins ~ .jx-btn { scroll-snap-align: end; }
-html.jx-bin-snap .jx-bins::after { content: ''; scroll-snap-align: end; }
+html.jx-page-snap { scroll-snap-type: y mandatory; scroll-padding: var(--jx-bar-h, 0px) 0 var(--jx-dock-h, 0px); }
+html.jx-page-snap .jx-bin { scroll-snap-align: center; scroll-margin-top: 76px; }
+/* A line at the very top, not the page itself: anything taller than the screen may rest wherever it fills it, which let the page stop between two shelves. */
+html.jx-page-snap .jx-main::before { content: ''; position: absolute; top: 0; left: 0; width: 1px; height: 1px; scroll-snap-align: start; }
+html.jx-page-snap .jx-bins ~ .jx-btn { scroll-snap-align: end; }
+html.jx-page-snap .jx-bins::after { content: ''; scroll-snap-align: end; }
+/* The albums' shelves (Shelf.tsx, LazyShelf) the same way.
+   The first shelf's stop is the page's top, which already stands it mid-screen (`lift`): one of its own, a few px further
+   down, opened the page with its heading under the bar, and would hide an open search box. */
+html.jx-page-snap .jx-web [data-shelf]:not(:first-child) { scroll-snap-align: center; }
 /* Room either side so the first and last records can reach the middle, where they pop up. */
 .jx-bin-row { position: absolute; inset: 0 6px; align-items: flex-end; padding: 0 calc(50% - 73px) 16px; scroll-snap-type: x mandatory; }
 .jx-bin-slot { flex: none; display: flex; align-items: flex-end; }

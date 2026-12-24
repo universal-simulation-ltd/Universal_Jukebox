@@ -50,6 +50,7 @@ import { resumeQueue } from '../lib/voicePlan'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
 import { usePlayCounts, MOST_PLAYED_MIN, type PlayCount } from '../lib/playCounts'
 import { IconMore } from './icons'
+import { openScreen, usePageSnap } from './pageSnap'
 
 /** Songs drawn per shelf or crate at first; more as it is scrolled along. */
 const STEP = 24
@@ -59,12 +60,6 @@ const RECORD_UP = 76
 /** Each sleeve leans a little, as in a real crate; the one that is up stands straight. */
 const TILTS = ['-1.5deg', '1deg', '-0.5deg', '1.5deg', '-1deg', '0.5deg']
 
-/** The screen between the top bar and the dock (the mini player and tabs). */
-function openScreen(): { top: number; bottom: number } {
-  const top = document.querySelector('.jx-top')?.getBoundingClientRect().bottom ?? 0
-  const dock = document.querySelector('.jx-dock')?.getBoundingClientRect().top
-  return { top, bottom: dock && dock > top ? dock : window.innerHeight }
-}
 /** Records either side of the one that is up drawn with their sleeve; the rest are plain discs. */
 const DRAWN_EITHER_SIDE = 10
 const RANDOM_RUN = 12
@@ -374,33 +369,8 @@ export function RecordBins({ tracks, albums, onPlay, byLetter, themeFrom, onPlay
     return shuffled.filter((n) => !taken.has(n))
   }, [shuffled, themed])
   const binsEl = useRef<HTMLDivElement>(null)
-  // ⚠️ THE PAGE SPRINGS TO EACH CRATE (James, 2026-12-20: "Instead of a free
-  // scroll, have a spring to each shelf on record bins"): the document snaps,
-  // while the bins are on screen, so a flick comes to rest with a crate at the
-  // top, under the bar, its record's room above it (`native.css`,
-  // `html.jx-bin-snap`). The page's top and its "Show more" are snap points
-  // too, or they could not be reached.
-  useLayoutEffect(() => {
-    const root = document.documentElement
-    // The open screen, for the snap to centre in; again whenever the dock
-    // changes (the mini player comes and goes).
-    const measure = () => {
-      const { top, bottom } = openScreen()
-      root.style.setProperty('--jx-bar-h', `${Math.round(top)}px`)
-      root.style.setProperty('--jx-dock-h', `${Math.round(window.innerHeight - bottom)}px`)
-    }
-    measure()
-    root.classList.add('jx-bin-snap')
-    const dock = document.querySelector('.jx-dock')
-    const ro = dock && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
-    if (dock) ro?.observe(dock)
-    return () => {
-      ro?.disconnect()
-      root.classList.remove('jx-bin-snap')
-      root.style.removeProperty('--jx-bar-h')
-      root.style.removeProperty('--jx-dock-h')
-    }
-  }, [])
+  // The page springs to each crate, its record's room above it.
+  usePageSnap()
   // ⚠️ THE VIEW OPENS AT THE TOP (James, 2026-12-20: "Launching jukebox
   // songs went to here, I want it to go to the top of the list"), where the
   // Now Spinning crate holds the song that is loaded. It used to centre the

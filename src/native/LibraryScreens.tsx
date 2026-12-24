@@ -42,6 +42,7 @@ import { ChipToggle, DEFAULT_VIEW_DOUBLE_TAP_MS, openThenFocus, SelectCheckbox, 
 import RemoveBar from '../components/RemoveBar'
 import { removeManyFromJukebox, removeSongsFromJukebox } from '../lib/selectSeveral'
 import { PullDrawer } from './PullDrawer'
+import { usePageSnap } from './pageSnap'
 import { markTipSeen, useHintTurn } from '../lib/tips'
 import { makeDefault, useListDefaults } from './listDefaults'
 import LyricsMark from '../components/LyricsMark'
@@ -585,6 +586,8 @@ export function AlbumsScreen(props: ListProps) {
   const setSetting = useSettingsStore((s) => s.set)
   const shuffleAlbums = usePlayerStore((s) => s.shuffleAlbums)
   const layout = useLayout('albums', order, genre)
+  // The page springs to each shelf, as it does to each crate of the Record bin.
+  usePageSnap(layout.shelf && !layout.genreList)
   const shown = useMemo(() => {
     const pool = fullOnly ? seen.albums.filter(isFullAlbum) : seen.albums
     const ordered = layout.effective.kind === 'random' ? seededOrder(pool, (a) => a.id, layout.effective.seed) : [...pool].sort((a, b) => compareName(a.title, b.title))

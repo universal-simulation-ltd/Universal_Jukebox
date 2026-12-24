@@ -228,7 +228,9 @@ function LazyShelf({
   }, [shown, onMeasure])
 
   return (
-    <div ref={box} style={shown ? undefined : { height: height || SHELF_GUESS_PX }}>
+    // `data-shelf`: where the phone's page comes to rest (`native/pageSnap.ts`);
+    // on this box, so a shelf still waiting to be drawn is a stop too.
+    <div ref={box} data-shelf style={shown ? undefined : { height: height || SHELF_GUESS_PX }}>
       {shown ? children : null}
     </div>
   )
