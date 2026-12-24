@@ -268,15 +268,17 @@ function PodcastHome() {
   // the top"). The pull that refreshed is gone: the ↻ by the heading does it.
   const [drawer, setDrawer] = useState(false)
   const openDrawer = () => { setDrawer(true); markTipSeen('podcastPull') }
-  // A second pull brings up a search box over them, for everything: your
-  // shows, Apple's, and episodes of any show (`GlobalResults`).
-  const [searchOpen, setSearchOpen] = useState(false)
+  // Over them the search box, for everything: your shows, Apple's to follow,
+  // and episodes of any show (`GlobalResults`). It took a second pull until
+  // James, 2026-12-24: "in podcast pull down have search bar which also acts
+  // as search for new podcasts to add too". A second pull now raises the
+  // keyboard, as on the library tabs.
   const [query, setQuery] = useState('')
   const searchInput = useRef<HTMLInputElement>(null)
   const q = query.trim()
   const closeSearch = () => {
     setQuery('')
-    setSearchOpen(false)
+    setDrawer(false)
     searchInput.current?.blur()
   }
   // Tapping Podcasts again while on it opens the drawer with the search box
@@ -284,10 +286,7 @@ function PodcastHome() {
   // the podcasts"). The second tap of a double tap shuts it again.
   useSearchRequests({
     onOpen: () => {
-      openThenFocus(() => {
-        setDrawer(true)
-        setSearchOpen(true)
-      }, searchInput)
+      openThenFocus(() => setDrawer(true), searchInput)
       const field = searchInput.current
       if (field && field.value) field.setSelectionRange(0, field.value.length)
       markTipSeen('podcastPull')
@@ -295,7 +294,6 @@ function PodcastHome() {
     onShut: () => {
       if (query.trim()) return
       searchInput.current?.blur()
-      setSearchOpen(false)
       setDrawer(false)
     },
   })
@@ -347,15 +345,12 @@ function PodcastHome() {
       <PullDrawer
         shown={drawer || q !== ''}
         onOpen={openDrawer}
-        onScrolledAway={q ? undefined : () => { setDrawer(false); setSearchOpen(false) }}
-        onPullAgain={() => {
-          setSearchOpen(true)
-          searchInput.current?.focus({ preventScroll: true })
-        }}
+        onScrolledAway={q ? undefined : () => setDrawer(false)}
+        onPullAgain={() => searchInput.current?.focus({ preventScroll: true })}
       >
       {/* The keyboard's search key puts the keyboard away: the results are
           already there, Apple's a moment after typing stops. */}
-      <div className={`jx-pod-gsearch${searchOpen || q ? ' on' : ''}`} onKeyDown={(e) => { if (e.key === 'Enter') searchInput.current?.blur() }}>
+      <div onKeyDown={(e) => { if (e.key === 'Enter') searchInput.current?.blur() }}>
         <SearchBox input={searchInput} query={query} setQuery={setQuery} label={t('podcasts.search_everything')} onClose={closeSearch} />
       </div>
       <ul className="jx-list">

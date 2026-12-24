@@ -22,7 +22,7 @@ const podcasts: Draft['podcasts'] = {
   'find_shows': 'Programlar', // the switch on the Find page: search for shows
   'find_episodes': 'Bölümler', // the switch on the Find page: search episodes of any show
   'find_episodes_heading': 'Bölüm bul', // the Find page's heading while searching episodes
-  'search_everything': 'Podcast ve bölüm ara', // the Podcasts page's search box, pulled down twice
+  'search_everything': 'Podcast ara veya ekle', // the Podcasts page's search box, in its pull-down
   'search_your_shows': 'Programların', // search results: shows you follow
   'search_your_episodes': 'Bölümlerin', // search results: episodes of shows you follow
   'search_all_episodes': 'Tüm podcast’lerden bölümler', // search results: episodes of any show, from Apple

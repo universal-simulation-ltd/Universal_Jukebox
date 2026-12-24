@@ -22,7 +22,7 @@ const podcasts: Draft['podcasts'] = {
   'find_shows': 'Programmi', // the switch on the Find page: search for shows
   'find_episodes': 'Episodi', // the switch on the Find page: search episodes of any show
   'find_episodes_heading': 'Trova episodi', // the Find page's heading while searching episodes
-  'search_everything': 'Cerca podcast ed episodi', // the Podcasts page's search box, pulled down twice
+  'search_everything': 'Cerca o aggiungi podcast', // the Podcasts page's search box, in its pull-down
   'search_your_shows': 'I tuoi programmi', // search results: shows you follow
   'search_your_episodes': 'I tuoi episodi', // search results: episodes of shows you follow
   'search_all_episodes': 'Episodi da tutti i podcast', // search results: episodes of any show, from Apple

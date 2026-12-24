@@ -21,7 +21,7 @@ export default {
   'find_shows': 'Shows', // the switch on the Find page: search for shows
   'find_episodes': 'Episodes', // the switch on the Find page: search episodes of any show
   'find_episodes_heading': 'Find episodes', // the Find page's heading while searching episodes
-  'search_everything': 'Search podcasts and episodes', // the Podcasts page's search box, pulled down twice
+  'search_everything': 'Search or add podcasts', // the Podcasts page's search box, in its pull-down
   'search_your_shows': 'Your shows', // search results: shows you follow
   'search_your_episodes': 'Your episodes', // search results: episodes of shows you follow
   'search_all_episodes': 'Episodes from all podcasts', // search results: episodes of any show, from Apple
