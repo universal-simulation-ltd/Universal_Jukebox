@@ -24,16 +24,54 @@ export function focusLine(): number {
   return (top + bottom) / 2 + (bottom - top) * DROP
 }
 
+const SHELVES = '.jx-main .jx-web [data-shelf], .jx-main .jx-bins > .jx-bin'
+
+/** The middle of a shelf (or crate) on the screen, a crate's record standing up counted in. */
+function middleOf(el: HTMLElement): number {
+  const box = el.getBoundingClientRect()
+  return (box.top - (el.classList.contains('jx-bin') ? RECORD_UP : 0) + box.bottom) / 2
+}
+
+/**
+ * A SPOTLIGHT ON THE SHELF IN FOCUS (James, 2026-12-24: "slightly fade the
+ * other rows out"): the rest carry `data-dim`, which `native.css` fades. Set
+ * here, not through React: it follows every scroll, on both pages.
+ */
+function lightShelves(page: HTMLElement): () => void {
+  let frame = 0
+  const light = () => {
+    const line = focusLine()
+    const shelves = Array.from(document.querySelectorAll<HTMLElement>(SHELVES))
+    const gaps = shelves.map((el) => Math.abs(middleOf(el) - line))
+    const lit = gaps.indexOf(Math.min(...gaps))
+    shelves.forEach((el, i) => el.toggleAttribute('data-dim', i !== lit))
+  }
+  const soon = () => {
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(light)
+  }
+  light()
+  window.addEventListener('scroll', soon, { passive: true })
+  window.addEventListener('resize', soon)
+  // Shelves arriving, or a search leaving fewer of them.
+  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(soon)
+  ro?.observe(page)
+  return () => {
+    cancelAnimationFrame(frame)
+    window.removeEventListener('scroll', soon)
+    window.removeEventListener('resize', soon)
+    ro?.disconnect()
+    document.querySelectorAll('[data-dim]').forEach((el) => el.removeAttribute('data-dim'))
+  }
+}
+
 /** Every scroll position a shelf (or crate) rests on `focusLine` at: the page's top for the first, then one each, then its end. */
 function shelfStops(): number[] {
   const line = focusLine() - window.scrollY
   const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
   const stops = [0]
-  document.querySelectorAll<HTMLElement>('.jx-main .jx-web [data-shelf], .jx-main .jx-bins > .jx-bin').forEach((el, i) => {
-    if (i === 0) return
-    const box = el.getBoundingClientRect()
-    const up = el.classList.contains('jx-bin') ? RECORD_UP : 0
-    stops.push(Math.min(max, Math.round((box.top - up + box.bottom) / 2 - line)))
+  document.querySelectorAll<HTMLElement>(SHELVES).forEach((el, i) => {
+    if (i > 0) stops.push(Math.min(max, Math.round(middleOf(el) - line)))
   })
   // "Show more", under the last crate.
   if (max - stops[stops.length - 1] > 40) stops.push(max)
@@ -67,6 +105,7 @@ export function usePageSnap(on = true): void {
     // as they grew, and Back came down one shelf too far.
     const page = document.querySelector<HTMLElement>('.jx-main')
     const byTouch = page && window.matchMedia('(pointer: coarse)').matches ? page : null
+    const unlight = page ? lightShelves(page) : undefined
     let letGo: (() => void) | undefined
     let frame = 0
     const after = (frames: number) => {
@@ -86,6 +125,7 @@ export function usePageSnap(on = true): void {
       cancelAnimationFrame(frame)
       ro?.disconnect()
       letGo?.()
+      unlight?.()
       root.classList.remove('jx-page-snap', 'jx-page-drag')
       root.style.removeProperty('--jx-bar-h')
       root.style.removeProperty('--jx-dock-h')

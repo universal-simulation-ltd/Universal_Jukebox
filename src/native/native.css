@@ -426,6 +426,9 @@ html.jx-page-snap .jx-bins::after { content: ''; scroll-snap-align: end; }
    The first shelf's (and the first crate's) stop is the page's top, which already stands it on the focus line (`lift`): one of its own, a few px further
    down, opened the page with its heading under the bar, and would hide an open search box. */
 html.jx-page-snap .jx-web [data-shelf]:not(:first-child) { scroll-snap-align: center; }
+/* The shelf in focus in a spotlight: the others a little faded (pageSnap.ts, lightShelves). */
+.jx-main .jx-bin, .jx-main .jx-web [data-shelf] { transition: opacity 260ms ease-out; }
+.jx-main [data-dim] { opacity: .6; }
 /* Room either side so the first and last records can reach the middle, where they pop up. */
 .jx-bin-row { position: absolute; inset: 0 6px; align-items: flex-end; padding: 0 calc(50% - 73px) 16px; scroll-snap-type: x mandatory; }
 .jx-bin-slot { flex: none; display: flex; align-items: flex-end; }
@@ -498,7 +501,7 @@ html.dark .jx-bin-card > span { color: var(--jx-acc); }
 .jx-bin-title small { max-width: 100%; font-size: 13px; color: var(--jx-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) {
   .jx-recs-item.playing .jx-recs-disc > span, .jx-bin-rec.playing .jx-bag-rec > span { animation: none; }
-  .jx-bin-rec, .jx-bag-rec { transition: none; }
+  .jx-bin-rec, .jx-bag-rec, .jx-main .jx-bin, .jx-main .jx-web [data-shelf] { transition: none; }
 }
 .jx-no { width: 28px; flex: none; text-align: right; color: var(--jx-mute); font-variant-numeric: tabular-nums; font-size: 14px; }
 .jx-chev { color: var(--jx-mute); font-size: 22px; padding: 0 4px; }
