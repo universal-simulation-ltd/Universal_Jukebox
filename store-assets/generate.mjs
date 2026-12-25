@@ -14,11 +14,13 @@
 // The screens are the real app: dist/ is served to the browser through
 // Playwright's request routing (no local server, no port), at each store
 // device's viewport and pixel ratio, and driven like a person would drive it.
-// Anything that is not the app itself is refused.
+// Anything that is not the app itself is refused; the Podcasts and Audiobooks
+// captures get made-up answers instead (see "Podcasts and Audiobooks" below).
 //
 // ⚠️ EVERYTHING ON SCREEN IS THE EXAMPLE LIBRARY. Its "Example library"
 // banner is hidden in the captures only (James, 2026-09-27), by `captureMode`
-// below; the app itself always shows it. Its five artists, ten
+// below; the app itself always shows it. Podcasts and Audiobooks are the two
+// exceptions: made-up shows, and classics out of copyright. Its five artists, ten
 // records, sleeves, music and lyrics are all made up and made by the app
 // (`src/lib/exampleLibrary.ts`), so no real artist, cover or lyric appears in a
 // store image — the store-listing rule that every name and face is invented.
@@ -70,8 +72,11 @@ const TYPES = {
 // position, the welcome screen's button), never by English words, so the same
 // steps capture every language.
 
-/** The tab bar, left to right: Artists · Albums · Tracks · Shelves · Mix · Tune. */
-const TAB = { artists: 0, albums: 1, tracks: 2, shelves: 3, mix: 4, tune: 5 }
+// ⚠️ TABS BY NAME, never by position: Podcasts and Audiobooks joined the bar
+// before Tune in 1.1, and anybody can reorder it. The names are `data-tab`'s
+// (NativeApp.tsx): artists, albums, tracks, jukebox (Shelves), mix, podcasts,
+// audiobooks, settings (Tune).
+const tabButton = (page, name) => page.locator(`.jx-tab[data-tab="${name}"]`)
 
 async function exampleLibrary(page) {
   await page.locator('.jx-welcome .jx-btn.primary').click()
@@ -79,10 +84,10 @@ async function exampleLibrary(page) {
   await page.waitForTimeout(1500)
 }
 async function tab(page, name) {
-  await page.locator('.jx-tab').nth(TAB[name]).click()
+  await tabButton(page, name).click()
   await page.waitForTimeout(700)
 }
-/** Play a song from the Tracks list (its title is the example library's, the same in every language). */
+/** Play a song from the Songs list, which `settings` asks for in place of the Record bin (its title is the example library's, the same in every language). */
 async function play(page, song) {
   await tab(page, 'tracks')
   await page.locator('.jx-song .jx-row', { hasText: song }).first().click()
@@ -102,11 +107,43 @@ async function pullDown(page, ctx) {
 /**
  * Settings the capture starts with, written before the app loads. Everything
  * not named keeps the app's own default. The first-run tips are marked seen:
- * a "Tap here" bubble belongs to somebody's first minute, not to a screenshot.
+ * a "Tap here" bubble belongs to somebody's first minute, not to a screenshot
+ * (`TIP_IDS`, src/stores/settingsStore.ts).
+ *
+ * Songs is asked for as its list (2): since 1.1 it opens as the Record bin,
+ * whose crates have no rows to find a song by. `longFirstCount` off: the first
+ * play's longer countdown shows Cancel and Don't show again and holds the song
+ * back. `podcastHideSuggestions`: Popular shows are real shows.
  */
 function settings(extra = {}) {
-  return { tipsSeen: ['record', 'cover', 'hold', 'shelfPlay', 'foldUp'], lyricsAround: true, lyricsAroundStyle: 'orbit', ...extra }
+  return {
+    tipsSeen: ['record', 'cover', 'hold', 'shelfPlay', 'foldUp', 'pullDown', 'podcastPull', 'moreEpisodes'],
+    lyricsAround: true,
+    lyricsAroundStyle: 'orbit',
+    homeTab: 'albums',
+    libraryColumns: { artists: 5, albums: 'jukebox', tracks: 2 },
+    longFirstCount: false,
+    podcastHideSuggestions: true,
+    ...extra,
+  }
 }
+
+/**
+ * The app's once-only moves to a new default (`adoptOnce`, settingsStore.ts and
+ * NativeApp.tsx), marked as done: each would write its own default over
+ * `settings` at the first launch (Songs back to the Record bin). And the
+ * first-open tab chooser (TabChooser.tsx), marked as answered.
+ */
+const DONE_ONCE = [
+  'jukebox:shelf-standard',
+  'jukebox:stable-volume-standard',
+  'jukebox:library-standard-2026-09-27',
+  'jukebox:albums-shelf-tracks-list-2026-09-29',
+  'jukebox:round-buttons-2026-10-11',
+  'jukebox:lyrics-orbit-2026-10-12',
+  'jukebox:phone-albums-home-2026-10-20',
+  'jukebox:tabs-chosen',
+]
 
 /**
  * Runs in the page before the app: the phone screens on, and the banners above
@@ -118,7 +155,7 @@ function captureMode() {
   // The settings written before load make the app think it was already
   // installed, so the "New features" sheet would open over every capture.
   // Bump this with the newest release in `src/native/whatsNew.tsx`.
-  try { localStorage.setItem('unisim:whats-new-seen:jukebox', '1.0.18') } catch { /* as above */ }
+  try { localStorage.setItem('unisim:whats-new-seen:jukebox', '1.1') } catch { /* as above */ }
   // ⚠️ Playwright's request routing never sees an AudioWorklet's module
   // fetch, so the Mix tab's engine fails to start ("Mixing needs a newer
   // system"). Fetch the module through the page (routed) and hand the
@@ -149,6 +186,126 @@ function captureMode() {
     document.head.append(style)
   })
 }
+
+// ── Podcasts and Audiobooks (1.1) ──────────────────────────────────────────
+// ⚠️ NOTHING HERE COMES FROM THE NETWORK. The shows and episodes are made up
+// (no real show's name or picture belongs in a store image), served by
+// `podcastNetwork` from an address that does not exist. The books are classics
+// long out of copyright, but the covers are drawn here, not LibriVox's own, and
+// `bookNetwork` answers in the Internet Archive's place. Any other address is
+// still refused (`serve`).
+
+/** Five made-up shows a language: [show, its newest episode]. */
+const SHOWS = {
+  'en-GB': [['The Tin Lighthouse', 'A letter in the lamp room'], ['Ninepence to Saturn', 'Why the rings are vanishing'], ['Marrow and Thyme', 'Soup for eleven people'], ['The Paper Bridge', 'How much can folded paper hold?'], ['Slow Allotment', 'What to sow in the rain']],
+  'de-DE': [['Der Blechleuchtturm', 'Ein Brief im Lampenraum'], ['Neun Groschen zum Saturn', 'Warum die Ringe verschwinden'], ['Kürbis und Thymian', 'Suppe für elf Leute'], ['Die Papierbrücke', 'Wie viel trägt gefaltetes Papier?'], ['Langsam im Beet', 'Was man bei Regen sät']],
+  'es-ES': [['El faro de hojalata', 'Una carta en la sala de la lámpara'], ['Nueve monedas a Saturno', 'Por qué desaparecen los anillos'], ['Calabaza y tomillo', 'Sopa para once'], ['El puente de papel', '¿Cuánto aguanta el papel doblado?'], ['Huerto sin prisa', 'Qué sembrar cuando llueve']],
+  'fr-FR': [['Le phare en fer-blanc', 'Une lettre dans la lanterne'], ['Neuf sous pour Saturne', 'Pourquoi les anneaux disparaissent'], ['Courge et thym', 'Une soupe pour onze'], ['Le pont de papier', 'Que peut porter une feuille pliée ?'], ['Potager lent', 'Que semer sous la pluie']],
+  'it-IT': [['Il faro di latta', 'Una lettera nella lanterna'], ['Nove soldi per Saturno', 'Perché gli anelli svaniscono'], ['Zucca e timo', 'Zuppa per undici'], ['Il ponte di carta', 'Quanto regge un foglio piegato?'], ['Orto lento', 'Cosa seminare quando piove']],
+  'pt-BR': [['O farol de lata', 'Uma carta na sala da lâmpada'], ['Nove moedas até Saturno', 'Por que os anéis estão sumindo'], ['Abóbora e tomilho', 'Sopa para onze pessoas'], ['A ponte de papel', 'Quanto aguenta o papel dobrado?'], ['Horta sem pressa', 'O que semear na chuva']],
+  'pt-PT': [['O farol de lata', 'Uma carta na sala da lanterna'], ['Nove tostões até Saturno', 'Porque estão a desaparecer os anéis'], ['Abóbora e tomilho', 'Sopa para onze pessoas'], ['A ponte de papel', 'Quanto aguenta o papel dobrado?'], ['Horta sem pressa', 'O que semear à chuva']],
+  'tr-TR': [['Teneke Deniz Feneri', 'Fener odasındaki mektup'], ['Satürn’e Dokuz Kuruş', 'Halkalar neden kayboluyor?'], ['Kabak ve Kekik', 'On bir kişilik çorba'], ['Kâğıt Köprü', 'Katlanmış kâğıt ne kadar taşır?'], ['Yavaş Bostan', 'Yağmurda ne ekilir?']],
+}[LOCALE]
+
+/**
+ * Classics out of copyright, in the language the tab opens with (LibriVox has
+ * no Turkish books, so Turkish opens on English): [title, author, chapters].
+ * The first two are on the shelf.
+ */
+const ENGLISH_BOOKS = [['The Adventures of Sherlock Holmes', 'Arthur Conan Doyle', 12], ['Pride and Prejudice', 'Jane Austen', 61], ['Treasure Island', 'Robert Louis Stevenson'], ['Frankenstein', 'Mary Shelley'], ['The Time Machine', 'H. G. Wells'], ['Alice’s Adventures in Wonderland', 'Lewis Carroll'], ['Great Expectations', 'Charles Dickens']]
+const BOOKS = {
+  'en-GB': ENGLISH_BOOKS,
+  'de-DE': [['Heidis Lehr- und Wanderjahre', 'Johanna Spyri', 14], ['Die Verwandlung', 'Franz Kafka', 3], ['Faust', 'Johann Wolfgang von Goethe'], ['Kinder- und Hausmärchen', 'Brüder Grimm'], ['Also sprach Zarathustra', 'Friedrich Nietzsche'], ['Der Sandmann', 'E. T. A. Hoffmann'], ['Der Schimmelreiter', 'Theodor Storm']],
+  'es-ES': [['Don Quijote de la Mancha', 'Miguel de Cervantes', 52], ['Marianela', 'Benito Pérez Galdós', 22], ['La Celestina', 'Fernando de Rojas'], ['Leyendas', 'Gustavo Adolfo Bécquer'], ['Novelas ejemplares', 'Miguel de Cervantes'], ['La Regenta', 'Leopoldo Alas'], ['Cuentos de la selva', 'Horacio Quiroga']],
+  'fr-FR': [['Candide', 'Voltaire', 30], ['Le Comte de Monte-Cristo', 'Alexandre Dumas', 117], ['Les Misérables', 'Victor Hugo'], ['Vingt mille lieues sous les mers', 'Jules Verne'], ['Madame Bovary', 'Gustave Flaubert'], ['Germinal', 'Émile Zola'], ['Fables', 'Jean de La Fontaine']],
+  'it-IT': [['Le avventure di Pinocchio', 'Carlo Collodi', 36], ['I promessi sposi', 'Alessandro Manzoni', 38], ['La Divina Commedia', 'Dante Alighieri'], ['Il fu Mattia Pascal', 'Luigi Pirandello'], ['Cuore', 'Edmondo De Amicis'], ['I Malavoglia', 'Giovanni Verga'], ['Decameron', 'Giovanni Boccaccio']],
+  'pt-BR': [['Dom Casmurro', 'Machado de Assis', 148], ['Memórias Póstumas de Brás Cubas', 'Machado de Assis', 160], ['O Cortiço', 'Aluísio Azevedo'], ['Iracema', 'José de Alencar'], ['O Alienista', 'Machado de Assis'], ['Os Lusíadas', 'Luís de Camões'], ['A Cidade e as Serras', 'Eça de Queirós']],
+  'pt-PT': [['Os Lusíadas', 'Luís de Camões', 10], ['A Cidade e as Serras', 'Eça de Queirós', 16], ['Amor de Perdição', 'Camilo Castelo Branco'], ['Os Maias', 'Eça de Queirós'], ['Dom Casmurro', 'Machado de Assis'], ['Iracema', 'José de Alencar'], ['O Alienista', 'Machado de Assis']],
+  'tr-TR': ENGLISH_BOOKS,
+}[LOCALE]
+
+const PALETTE = [['#0f3d4c', '#f2b84b'], ['#2b1d52', '#ff9466'], ['#1f4d36', '#f4e3b2'], ['#8c2f1b', '#ffd9a0'], ['#22406b', '#9fd8c8'], ['#5a2347', '#f3b7c4'], ['#3b3a36', '#e0a458']]
+const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 900 900">${body}</svg>`
+
+/** A show's picture: a plain drawing, no words (a lighthouse, a ringed planet, a leaf, a bridge, rows of a bed). */
+function showCover(i) {
+  const [ground, ink] = PALETTE[i % PALETTE.length]
+  const drawing = [
+    `<path d="M380 760 L410 330 H490 L520 760 Z"/><rect x="395" y="230" width="110" height="80" rx="10"/><path d="M385 220 L450 150 L515 220 Z"/><path d="M520 250 L830 150 V390 Z M380 250 L70 150 V390 Z" opacity=".35"/>`,
+    `<circle cx="450" cy="450" r="180"/><ellipse cx="450" cy="450" rx="350" ry="90" fill="none" stroke="${ink}" stroke-width="30" transform="rotate(-20 450 450)"/>`,
+    `<path d="M450 150 C720 300 720 600 450 760 C180 600 180 300 450 150 Z"/><path d="M450 230 V760" stroke="${ground}" stroke-width="22"/>`,
+    `<path d="M80 620 Q450 180 820 620" fill="none" stroke="${ink}" stroke-width="40"/><rect x="60" y="610" width="780" height="40"/><path d="M260 480 V620 M450 400 V620 M640 480 V620" stroke="${ink}" stroke-width="26"/>`,
+    `<g fill="none" stroke="${ink}" stroke-width="44" stroke-linecap="round"><path d="M140 700 Q450 620 760 700 M140 560 Q450 480 760 560 M140 420 Q450 340 760 420"/></g><circle cx="650" cy="220" r="85"/>`,
+  ][i % 5]
+  return svg(`<rect width="900" height="900" fill="${ground}"/><g fill="${ink}">${drawing}</g>`)
+}
+
+/** A book's cover, drawn here: its title and author on cloth. */
+function bookCover(i) {
+  const [title, author] = BOOKS[i]
+  const [ground, ink] = PALETTE[i % PALETTE.length]
+  const lines = title.split(' ').reduce((all, word) => {
+    const last = all[all.length - 1]
+    if (last && `${last} ${word}`.length <= 13) all[all.length - 1] = `${last} ${word}`
+    else all.push(word)
+    return all
+  }, [])
+  const size = Math.min(120, Math.floor(1150 / Math.max(...lines.map((l) => l.length))))
+  const top = 400 - ((lines.length - 1) * size * 1.15) / 2
+  return svg(`<rect width="900" height="900" fill="${ground}"/><rect x="45" y="45" width="810" height="810" fill="none" stroke="${ink}" stroke-width="8"/>
+    <g fill="${ink}" font-family="Georgia, serif" text-anchor="middle">${lines.map((l, n) => `<text x="450" y="${Math.round(top + n * size * 1.15)}" font-size="${size}" font-weight="700">${xml(l)}</text>`).join('')}
+    <text x="450" y="770" font-size="50">${xml(author)}</text></g>`)
+}
+
+const FEEDS = 'https://feeds.capture.test'
+const DAY = 86_400_000
+/** Newest first: a day, two, four, six and nine days old when the capture is taken. */
+const AGE = [1, 2, 4, 6, 9]
+const feedXml = ([show, episode], i) => `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>${xml(show)}</title><itunes:image href="${FEEDS}/${i}.svg"/>
+<item><title>${xml(episode)}</title><guid>${i}-1</guid><pubDate>${new Date(Date.now() - AGE[i] * DAY).toUTCString()}</pubDate><itunes:duration>${1500 + i * 420}</itunes:duration><enclosure url="${FEEDS}/${i}-1.mp3" type="audio/mpeg" length="1000"/></item></channel></rss>`
+
+const SVG_TYPE = 'image/svg+xml'
+function podcastNetwork(url) {
+  if (url.origin !== FEEDS) return null
+  const [, n, kind] = /^\/(\d)\.(xml|svg)$/.exec(url.pathname) ?? []
+  if (!SHOWS[n]) return null
+  return kind === 'xml' ? { body: feedXml(SHOWS[n], Number(n)), contentType: 'application/rss+xml' } : { body: showCover(Number(n)), contentType: SVG_TYPE }
+}
+function bookNetwork(url) {
+  if (url.origin !== 'https://archive.org') return null
+  if (url.pathname === '/advancedsearch.php') {
+    const docs = BOOKS.slice(2).map(([title, creator], i) => ({ identifier: `capture_${i + 2}`, title, creator }))
+    return { body: JSON.stringify({ response: { docs } }), contentType: 'application/json' }
+  }
+  const [, n] = /^\/services\/img\/capture_(\d)$/.exec(url.pathname) ?? []
+  return BOOKS[n] ? { body: bookCover(Number(n)), contentType: SVG_TYPE } : null
+}
+
+/** The podcast library (`LIBRARY_KEY`, lib/podcasts/library.ts): the made-up shows followed, the two newest episodes not seen yet. */
+const podcastLibrary = (progress = {}) => ({
+  version: 1,
+  shows: SHOWS.map(([title], i) => ({ id: `capture-${i}`, feedUrl: `${FEEDS}/${i}.xml`, title, artwork: `${FEEDS}/${i}.svg`, followedAt: Date.now() - (60 - i) * DAY, seenUpTo: Date.now() - 3 * DAY })),
+  progress,
+  queue: [],
+  current: null,
+  updatedAt: Date.now(),
+})
+
+/** The Audiobooks shelf (`SHELF_KEY`, stores/audiobookStore.ts): the first two books, three chapters into the first. */
+const chapterId = (book, n) => `ab:capture_${book}/${n}.mp3`
+const bookShelf = () => BOOKS.slice(0, 2).map(([title, author, count], b) => ({
+  id: `capture_${b}`,
+  title,
+  author,
+  addedAt: Date.now() - b * DAY,
+  chapters: Array.from({ length: count }, (_, i) => ({ id: chapterId(b, i + 1), n: i + 1, title: String(i + 1), url: `https://archive.org/download/capture_${b}/${i + 1}.mp3` })),
+}))
+const chaptersHeard = () => Object.fromEntries([1, 2, 3].filter((n) => n < BOOKS[0][2]).map((n) => [chapterId(0, n), { sec: 0, played: true, at: Date.now() }]))
+
+/** Every picture on the page drawn. */
+const picturesDrawn = (page) => page.waitForFunction(() => [...document.querySelectorAll('.jx-pod-art img')].every((img) => img.complete && img.naturalWidth > 0), null, { timeout: 15000 })
 
 const CAPTURES = {
   // 01: the record on the turntable, the words going round it.
@@ -236,10 +393,12 @@ const CAPTURES = {
       const record = page.locator('button[aria-label*="Second Pressing"]').first()
       // ⚠️ Exactly one tap once it is in the middle: the carousel stays
       // "visible" under the album page, and a tap too many plays the record.
-      const width = page.viewportSize().width
+      // The shelf says which record is in the middle (`aria-current`, Shelf.tsx).
+      // Brought into view first: since 1.1 the page springs to rest on a shelf.
+      await record.scrollIntoViewIfNeeded()
+      await page.waitForTimeout(900)
       for (let i = 0; i < 4; i++) {
-        const box = await record.boundingBox()
-        const centred = box && Math.abs(box.x + box.width / 2 - width / 2) < 30
+        const centred = (await record.getAttribute('aria-current')) === 'true'
         await record.click()
         await page.waitForTimeout(900)
         if (centred) break
@@ -256,10 +415,11 @@ const CAPTURES = {
   mix: {
     settings: settings(),
     async run(page) {
-      await page.locator('.jx-tab').nth(TAB.mix).click()
+      await tabButton(page, 'mix').click()
       await page.locator('.jx-mix').waitFor()
       // Both tempos known, then both decks playing.
-      await page.waitForFunction(() => document.querySelectorAll('.jx-mix-bpm b[aria-label]').length === 2, null, { timeout: 60000 })
+      // Told by both Sync buttons coming on: "working it out" has a label too.
+      await page.waitForFunction(() => document.querySelectorAll('.jx-mix-tempo button:not([disabled])').length === 2, null, { timeout: 60000 })
       for (const button of await page.locator('.jx-mix-play').all()) await button.click()
       await page.locator('.jx-mix-tempo button').nth(1).click()
       await page.locator('.jx-mix-fader input').evaluate((el) => {
@@ -290,16 +450,48 @@ const CAPTURES = {
       await page.waitForTimeout(2500)
     },
   },
+  // 07: the Podcasts tab: the newest episodes on the shelf, the shows below.
+  podcasts: {
+    settings: settings(),
+    storage: () => ({ 'jukebox:podcasts:v1': podcastLibrary() }),
+    network: podcastNetwork,
+    async run(page) {
+      await tab(page, 'podcasts')
+      await page.locator('.jx-pod-latest [data-shelf-item]').nth(SHOWS.length - 1).waitFor({ state: 'attached' })
+      await picturesDrawn(page)
+      await page.waitForTimeout(1500)
+      await top(page)
+      await page.waitForTimeout(400)
+    },
+  },
+  // 08: the Audiobooks tab: two books on the shelf, then the catalogue, which
+  // folds behind Explore once there is a shelf.
+  audiobooks: {
+    settings: settings(),
+    storage: () => ({ 'jukebox:audiobooks': bookShelf(), 'jukebox:podcasts:v1': { ...podcastLibrary(chaptersHeard()), shows: [] } }),
+    network: bookNetwork,
+    async run(page) {
+      await tab(page, 'audiobooks')
+      await page.locator('.jx-actions .jx-btn[aria-expanded="false"]').click()
+      await page.locator('.jx-list .jx-row', { hasText: BOOKS[2][0] }).waitFor()
+      await top(page)
+      await page.waitForTimeout(1500)
+    },
+  },
 }
 
 function pngInfo(buf) {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20), colourType: buf[25] }
 }
 
-async function serve(ctx) {
+async function serve(ctx, network) {
   await ctx.route('**/*', async (route) => {
     const url = new URL(route.request().url())
-    if (url.origin !== ORIGIN) return route.abort()
+    if (url.origin !== ORIGIN) {
+      // A capture's own made-up answers, with the CORS header a real browser wants.
+      const made = network?.(url)
+      return made ? route.fulfill({ ...made, headers: { 'access-control-allow-origin': '*' } }) : route.abort()
+    }
     let p = decodeURIComponent(url.pathname)
     if (p.endsWith('/')) p += 'index.html'
     try {
@@ -323,10 +515,12 @@ for (const dev of devices) {
       viewport: { width: dev.width, height: dev.height }, deviceScaleFactor: dev.dpr,
       isMobile: true, hasTouch: true, colorScheme: 'light', locale: LOCALE,
     })
-    await serve(ctx)
-    await ctx.addInitScript((blob) => {
+    await serve(ctx, capture.network)
+    await ctx.addInitScript(({ blob, done, storage }) => {
       localStorage.setItem('unisim-jukebox-settings', JSON.stringify(blob))
-    }, capture.settings)
+      for (const key of done) localStorage.setItem(key, '1')
+      for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, JSON.stringify(value))
+    }, { blob: capture.settings, done: DONE_ONCE, storage: capture.storage?.() ?? {} })
     await ctx.addInitScript(captureMode)
     await ctx.addInitScript((lang) => {
       try { localStorage.setItem('universal:language:jukebox', lang) } catch { /* captured in English, and the check below says so */ }

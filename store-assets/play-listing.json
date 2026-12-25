@@ -3,11 +3,11 @@
   "details": {
     "defaultLanguage": "en-GB",
     "contactEmail": "inbox@unisim.co.uk",
-    "contactWebsite": "https://www.unisim.co.uk"
+    "contactWebsite": "https://www.unisim.co.uk/jukebox-app"
   },
   "listing": {
     "title": "Universal Jukebox: Turntable",
-    "shortDescription": "Your own music on a turntable, cassette or jukebox, with the words going round.",
+    "shortDescription": "MP3 player with turntable and cassette decks, plus podcasts and audiobooks.",
     "fullDescription": [
       "Your records are already on your phone. Universal Jukebox puts them on a turntable.",
       "",
@@ -16,7 +16,13 @@
       "Pick what it plays on: a turntable, a portable CD player, a personal cassette player, a reel-to-reel deck, a jukebox or a pocket player. Or let each album play on the machine of its year, so a 1979 record spins on vinyl and a 2003 one goes in the CD player.",
       "",
       "The words go round the record",
-      "When your songs carry timed lyrics, the lines turn round the spinning record as they are sung, follow along in the lyrics panel, and can show on your lock screen. A lyrics file saved beside a song (Song.lrc next to Song.mp3) is read too, and you can add one to any song yourself. For songs with none, you can switch on an online lookup; it is off until you do.",
+      "When your songs carry timed lyrics, the lines turn round the spinning record as they are sung and follow along in the lyrics panel. A lyrics file saved beside a song (Song.lrc next to Song.mp3) is read too, and you can add one to any song yourself. For songs with none, you can switch on an online lookup; it is off until you do.",
+      "",
+      "Two decks, one mix",
+      "Put a record on each side. Hold one to scratch it, turn its edge to nudge it, match the tempo with Sync, and blend with the crossfader.",
+      "",
+      "Podcasts and audiobooks",
+      "Follow shows, carry on where you left off, change the speed, queue episodes and download them to hear offline. Bring your shows from another app with an OPML file. Audiobooks are classics read by LibriVox volunteers: search or browse, keep them on your shelf and carry on chapter by chapter.",
       "",
       "Made for listening",
       "• Crossfade and fades between songs, and Stable volume, which brings a loud track down to meet the rest.",
@@ -26,8 +32,8 @@
       "• Artists, albums or tracks, in A–Z, random or genre order, as a grid, a list or a jukebox shelf.",
       "• Shelves that play as playlists, and a list of the music you still want to get.",
       "",
-      "Yours, and only yours",
-      "Nothing is uploaded and there is no account to make. No ads, no tracking, no third-party analytics. To see it before adding your own music, try the example library: ten made-up records, made on your phone.",
+      "Yours",
+      "Your music stays on your phone, and playing it needs no account. No ads from us, no tracking, no third-party analytics. To have your podcasts on your other devices, sign in with your Universal ID: the shows you follow, your place in each episode or book chapter, Up Next and your settings are then kept with your account. To try it before adding your own music, use the example library: ten made-up records, made on your phone.",
       "",
       "Universal Jukebox is open source (AGPL-3.0). The code is on GitHub: github.com/universal-simulation-ltd/Universal_Jukebox",
       "",

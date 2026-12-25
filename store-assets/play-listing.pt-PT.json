@@ -3,11 +3,11 @@
   "details": {
     "defaultLanguage": "en-GB",
     "contactEmail": "inbox@unisim.co.uk",
-    "contactWebsite": "https://www.unisim.co.uk"
+    "contactWebsite": "https://www.unisim.co.uk/jukebox-app"
   },
   "listing": {
     "title": "Universal Jukebox: Gira-discos",
-    "shortDescription": "A sua música num gira-discos, cassete ou jukebox, com a letra a girar à volta.",
+    "shortDescription": "Leitor de MP3 com gira-discos e cassete, mais podcasts e audiolivros.",
     "fullDescription": [
       "Os seus discos já estão no telemóvel. O Universal Jukebox põe-nos num gira-discos.",
       "",
@@ -16,7 +16,13 @@
       "Escolha onde toca: um gira-discos, um leitor de CD portátil, um leitor de cassetes portátil, um gravador de bobinas, um jukebox ou um leitor de bolso. Ou deixe cada álbum tocar na aparelhagem do seu ano, para que um disco de 1979 gire em vinil e um de 2003 entre no leitor de CD.",
       "",
       "A letra gira à volta do disco",
-      "Quando as suas músicas têm letras sincronizadas, os versos giram à volta do disco à medida que são cantados, acompanham a música no painel da letra e podem aparecer no ecrã de bloqueio. Um ficheiro de letra guardado ao lado de uma música (Musica.lrc ao lado de Musica.mp3) também é lido, e pode adicionar um a qualquer música. Para as músicas que não têm nenhuma, pode ativar uma pesquisa online; fica desligada até a ativar.",
+      "Quando as suas músicas têm letras sincronizadas, os versos giram à volta do disco à medida que são cantados e acompanham a música no painel da letra. Um ficheiro de letra guardado ao lado de uma música (Musica.lrc ao lado de Musica.mp3) também é lido, e pode adicionar um a qualquer música. Para as músicas que não têm nenhuma, pode ativar uma pesquisa online; fica desligada até a ativar.",
+      "",
+      "Dois pratos, uma mistura",
+      "Ponha um disco de cada lado. Segure num para fazer scratch, rode a borda para lhe dar um empurrão, acerte o tempo com o Sync e misture com o crossfader.",
+      "",
+      "Podcasts e audiolivros",
+      "Siga programas, continue onde parou, mude a velocidade, ponha episódios na fila e transfira-os para ouvir offline. Traga os seus programas de outra app com um ficheiro OPML. Os audiolivros são clássicos lidos por voluntários do LibriVox: pesquise ou explore, guarde-os na sua estante e continue capítulo a capítulo.",
       "",
       "Feito para ouvir",
       "• Transição cruzada e desvanecimentos entre músicas, e Volume estável, que baixa uma faixa mais alta para ficar ao nível das restantes.",
@@ -26,8 +32,8 @@
       "• Artistas, álbuns ou faixas, por ordem de A a Z, aleatória ou por género, em grelha, em lista ou numa prateleira de jukebox.",
       "• Prateleiras que tocam como playlists, e uma lista da música que ainda quer arranjar.",
       "",
-      "Seu, e só seu",
-      "Nada é carregado e não há conta para criar. Sem anúncios, sem rastreio, sem análises de terceiros. Para o ver antes de adicionar a sua música, experimente a biblioteca de exemplo: dez discos inventados, feitos no seu telemóvel.",
+      "Seu",
+      "A sua música fica no seu telemóvel, e para a ouvir não precisa de conta. Sem anúncios nossos, sem rastreio, sem análises de terceiros. Para ter os seus podcasts nos seus outros dispositivos, inicie sessão com o seu Universal ID: os programas que segue, o ponto em que está em cada episódio ou capítulo de livro, a fila e as suas definições ficam então guardados na sua conta. Para experimentar antes de adicionar a sua música, use a biblioteca de exemplo: dez discos inventados, feitos no seu telemóvel.",
       "",
       "O Universal Jukebox é de código aberto (AGPL-3.0). O código está no GitHub: github.com/universal-simulation-ltd/Universal_Jukebox",
       "",

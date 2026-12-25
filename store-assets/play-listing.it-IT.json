@@ -3,11 +3,11 @@
   "details": {
     "defaultLanguage": "en-GB",
     "contactEmail": "inbox@unisim.co.uk",
-    "contactWebsite": "https://www.unisim.co.uk"
+    "contactWebsite": "https://www.unisim.co.uk/jukebox-app"
   },
   "listing": {
     "title": "Universal Jukebox: Giradischi",
-    "shortDescription": "La tua musica su giradischi, cassetta o jukebox, con le parole che girano.",
+    "shortDescription": "Lettore MP3 con giradischi e cassetta, più podcast e audiolibri.",
     "fullDescription": [
       "I tuoi dischi sono già sul tuo telefono. Universal Jukebox li mette su un giradischi.",
       "",
@@ -16,7 +16,13 @@
       "Scegli su cosa suona: un giradischi, un lettore CD portatile, un mangianastri portatile, un registratore a bobine, un jukebox o un lettore tascabile. Oppure lascia che ogni album suoni sull’apparecchio del suo anno: un disco del 1979 gira sul vinile e uno del 2003 finisce nel lettore CD.",
       "",
       "Le parole girano intorno al disco",
-      "Quando i tuoi brani contengono testi sincronizzati, le righe girano intorno al disco mentre vengono cantate, scorrono nel pannello del testo e possono comparire sulla schermata di blocco. Viene letto anche un file di testo salvato accanto a un brano (Brano.lrc accanto a Brano.mp3), e puoi aggiungerne uno tu a qualsiasi brano. Per i brani che non ne hanno, puoi attivare una ricerca online, disattivata finché non lo fai.",
+      "Quando i tuoi brani contengono testi sincronizzati, le righe girano intorno al disco mentre vengono cantate e scorrono nel pannello del testo. Viene letto anche un file di testo salvato accanto a un brano (Brano.lrc accanto a Brano.mp3), e puoi aggiungerne uno tu a qualsiasi brano. Per i brani che non ne hanno, puoi attivare una ricerca online, disattivata finché non lo fai.",
+      "",
+      "Due piatti, un mix",
+      "Metti un disco su ogni lato. Tienine fermo uno per fare scratch, gira il suo bordo per dargli una spinta, allinea il tempo con Sync e sfuma con il crossfader.",
+      "",
+      "Podcast e audiolibri",
+      "Segui i podcast, riprendi da dove eri rimasto, cambia la velocità, metti gli episodi in coda e scaricali per ascoltarli offline. Porta i tuoi podcast da un’altra app con un file OPML. Gli audiolibri sono classici letti dai volontari di LibriVox: cerca o sfoglia, tienili sul tuo scaffale e riprendi capitolo per capitolo.",
       "",
       "Pensato per ascoltare",
       "• Dissolvenza incrociata e dissolvenze tra i brani, e Volume stabile, che abbassa una traccia troppo forte al livello delle altre.",
@@ -26,8 +32,8 @@
       "• Artisti, album o brani, in ordine dalla A alla Z, casuale o per genere, in griglia, in elenco o su uno scaffale da jukebox.",
       "• Scaffali che si riproducono come playlist e un elenco della musica che vuoi ancora procurarti.",
       "",
-      "Tua, e solo tua",
-      "Non viene caricato nulla e non serve creare un account. Niente pubblicità, niente tracciamento, niente analisi di terze parti. Per vederlo prima di aggiungere la tua musica, prova la libreria di esempio: dieci dischi inventati, creati sul tuo telefono.",
+      "Tua",
+      "La tua musica resta sul tuo telefono e per ascoltarla non serve un account. Niente pubblicità da parte nostra, niente tracciamento, niente analisi di terze parti. Per avere i tuoi podcast sugli altri dispositivi, accedi con il tuo Universal ID: i podcast che segui, il punto a cui sei in ogni episodio o capitolo di libro, la coda e le tue impostazioni vengono allora conservati con il tuo account. Per provarlo prima di aggiungere la tua musica, usa la libreria di esempio: dieci dischi inventati, creati sul tuo telefono.",
       "",
       "Universal Jukebox è open source (AGPL-3.0). Il codice è su GitHub: github.com/universal-simulation-ltd/Universal_Jukebox",
       "",

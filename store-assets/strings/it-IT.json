@@ -5,10 +5,10 @@
    "*sul giradischi*"
   ],
   "label": "Universal Jukebox · 33⅓ · Lato A ·",
-  "strap": "Un lettore offline per i file musicali che hai già",
+  "strap": "Un lettore per i file musicali che hai già",
   "chips": [
-   "Offline",
-   "Niente streaming",
+   "I tuoi file",
+   "Musica offline",
    "Niente abbonamento"
   ]
  },
@@ -21,7 +21,7 @@
   "chips": [
    "Scratch",
    "BPM e Sync",
-   "Registra il mix"
+   "Crossfader"
   ]
  },
  "03-album": {
@@ -39,7 +39,7 @@
   "caption": "Testi sincronizzati dai tuoi file, cantati mentre il disco gira",
   "chips": [
    "Intorno al disco",
-   "Sulla schermata di blocco",
+   "Foglio dei testi",
    "I tuoi file .lrc"
   ]
  },
@@ -66,6 +66,30 @@
    "Comodino",
    "Timer di spegnimento",
    "Resta acceso"
+  ]
+ },
+ "07-podcasts": {
+  "headline": [
+   "I tuoi podcast",
+   "*sullo scaffale*"
+  ],
+  "caption": "Segui i programmi, metti gli episodi in coda e riprendi da dove eri rimasto",
+  "chips": [
+   "Prossimi",
+   "Velocità",
+   "Importa OPML"
+  ]
+ },
+ "08-audiobooks": {
+  "headline": [
+   "Classici",
+   "*ad alta voce*"
+  ],
+  "caption": "Audiolibri letti dai volontari di LibriVox, capitolo per capitolo",
+  "chips": [
+   "LibriVox",
+   "Il tuo scaffale",
+   "Per genere"
   ]
  },
  "feature-graphic": {

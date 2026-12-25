@@ -2,8 +2,9 @@
 
 The exact answers for both forms, and the code each one rests on. Checked
 against the code on 2026-11-26; updated 2026-12-10 for the Podcasts tab's
-sign-in and sync (below). Neither store's API can fill these forms, so
-they are filled by hand. This file only says what to enter.
+sign-in and sync, and 2026-12-25 for 1.1 (Audiobooks, podcast hosts, podcast
+alerts: the declared data types did not change). Neither store's API can fill
+these forms, so they are filled by hand. This file only says what to enter.
 
 **Why it is no longer "Data Not Collected":** when the phone holds a UNI·SIM
 session, Jukebox uses it (`src/main.tsx`: `noAccounts` is set only for the
@@ -19,23 +20,35 @@ account** (App Review 5.1.1(v)). Signed in:
 - Tune this app's own settings are kept with the account, so they follow the
   person to the website (`src/stores/settingsStore.ts`, `createSyncedSettings`).
   These are display choices (colour scheme, language, default views, the app
-  name). Settings that belong to one device stay on that device. None of it
-  names a song, an artist or a file.
+  name), and the **podcast alerts**: each alert's subject as typed, and the ids
+  of the episodes it has already reported (iPhone and iPad; `podcastAlerts`).
+  Settings that belong to one device stay on that device (`DEVICE_ONLY`). None
+  of it names a song or a file in the music library.
 - **the podcast library follows the account** (2026-12-10,
   `src/lib/podcasts/sync.ts`): three `user_app_prefs` rows holding the shows
   followed (feed address, title, when followed, pinned), where the person is
   in each episode and which are played (the 150 most recent), and the episode
-  on with Up Next (episode and audio addresses, titles). Never a download,
-  never anything about the music.
+  on with Up Next (the first 20; episode and audio addresses, titles). A LibriVox
+  chapter counts as an episode here, so **the place in each audiobook chapter
+  goes too**. The Audiobooks shelf stays on the phone, and so does the place in
+  an audiobook from the person's own files. Never a download, never anything
+  about the music.
 
 **Still not collected:** no "app opened" event on the phone (`<UsageTracker />`
 is website-only, `src/App.tsx`), no install id or open count, and no device IDs.
 The music, its tags, artwork and lyrics never leave the phone. The Apple Watch
-app talks only to the paired iPhone.
+app talks only to the paired iPhone. Signing in on the phone counts nothing
+either: no usage event is sent, signed in or out.
+
+**Deleting the account:** in the app. Tune this app ▸ Your Universal ID ▸ Delete
+account (`src/components/Settings.tsx`, `DeleteAccountDialog`), shown in both
+phone apps to anybody signed in. That is App Review 5.1.1(v) and Google Play's
+in-app route; Play also wants the web link (step 4 below).
 
 **Lookups that go straight from the phone to a public service, never to us**
 (not "collected" under either store's definition: we never receive or keep
-them):
+them). Every one of these servers sees the phone's **IP address**, as any server
+does, and may keep logs under its own policy:
 
 | Lookup | Sends | When | Platforms |
 |---|---|---|---|
@@ -44,7 +57,9 @@ them):
 | iTunes Search (Find a picture, Requests) | what you typed | only when you tap Search | all |
 | iTunes Search (Podcasts: Find shows) | what you typed, the phone's country | only when you search | phone apps |
 | Apple's Top Podcasts chart and iTunes lookup (Podcasts: Popular shows to try) | the phone's country; a suggested show's Apple id when you follow it | when the Podcasts page opens (once per session); the lookup when you tap a suggestion | phone apps |
-| Each followed show's own server (Podcasts) | a normal request for the show's feed, artwork and episodes | when the Podcasts tab refreshes, or you play or download an episode | phone apps |
+| Each followed show's own servers (Podcasts): the feed host, and whatever audio and artwork hosts its addresses lead to | a normal request for the feed, artwork and episodes, so the IP address and which episode was asked for. The publisher may count the download, as with any podcast app | when the Podcasts tab refreshes, you open a show, or you play or download an episode | phone apps |
+| iTunes Search (Podcast alerts) | each alert's subject, the phone's country | in the background, only while an alert is set | iPhone and iPad (`JukeboxAlerts`) |
+| Internet Archive, archive.org (Audiobooks: LibriVox's catalogue, covers and recordings) | the words typed, the genre and language picked, and which book and chapter is opened or played. Nothing else about the person | when the Audiobooks tab opens with nothing on the shelf (the popular list), on a search, on opening a book, and while a chapter streams | phone apps |
 | ListenBrainz, MusicBrainz, Wikidata (Hits shelf) | song title and artist name | off by default (`hitsOnline`) | Android, web (never iOS: `barsHits()`) |
 
 ---
@@ -60,7 +75,8 @@ App Store Connect → Apps → Universal Jukebox → **App Privacy** → Data Ty
    - **Contact Info → Name**
    - **Contact Info → Email Address**
    - **Identifiers → User ID**
-   - **User Content → Other User Content** (the podcast library, 2026-12-10)
+   - **User Content → Other User Content** (the podcast library, places in
+     audiobook chapters, podcast alert subjects)
    - **Other Data → Other Data Types** (Tune this app's settings)
 3. For each of the five, **Set Up**:
    - Purposes: **App Functionality** only.
@@ -84,6 +100,25 @@ review may want an account to try it with; nothing else needs one.
 
 ## Google Play Console: Data safety
 
+⚠️ **James approves these before they are sent.** As far as this repo records,
+Play still shows the last import (2026-10-12), "no data collected", so 1.1 changes
+the public Data safety section. Answer by answer:
+
+| Question | Last recorded import (2026-10-12) | For 1.1 |
+|---|---|---|
+| Collects or shares user data | No | **Yes** |
+| Encrypted in transit | not asked | **Yes** |
+| Account creation | not asked | **Username and other authentication**, and **OAuth** |
+| Account deletion link | not asked | `https://www.unisim.co.uk/privacy#retention` |
+| Users can ask for data to be deleted | not asked | **Yes**, same link |
+| Name, Email address, User IDs | not collected | **Collected**, optional, App functionality |
+| Other user-generated content | not collected | **Collected**, optional, App functionality |
+| Other actions | not collected | **Collected**, optional, App functionality |
+| Shared with third parties | No | No |
+
+`data-safety.json` and `out/play/data-safety.csv` already hold the right-hand
+column (since 2026-12-10). Checking 1.1 changed no answer in either.
+
 Play Console → App content → **Data safety**. Quickest: **Import from CSV**
 with `store-assets/out/play/data-safety.csv`, built from
 `store-assets/data-safety.json`. By hand:
@@ -98,7 +133,7 @@ with `store-assets/out/play/data-safety.csv`, built from
    - **Personal info → Name**
    - **Personal info → Email address**
    - **Personal info → User IDs**
-   - **App activity → Other user-generated content** (the podcast library)
+   - **App activity → Other user-generated content** (the podcast library, places in audiobook chapters)
    - **App activity → Other actions** (Tune this app's settings)
 6. For each of the five:
    - Collected: **Yes**. Shared: **No**.

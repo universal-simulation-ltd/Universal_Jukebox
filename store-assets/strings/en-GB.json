@@ -5,10 +5,10 @@
    "*on the turntable*"
   ],
   "label": "Universal Jukebox · 33⅓ · Side A ·",
-  "strap": "An offline player for music files you already have",
+  "strap": "A player for the music files you already have",
   "chips": [
-   "Offline",
-   "No streaming",
+   "Your own files",
+   "Music plays offline",
    "No subscription"
   ]
  },
@@ -21,7 +21,7 @@
   "chips": [
    "Scratch",
    "BPM & Sync",
-   "Record your mix"
+   "Crossfader"
   ]
  },
  "03-album": {
@@ -39,7 +39,7 @@
   "caption": "Timed lyrics from your own files, sung as it turns",
   "chips": [
    "Around the record",
-   "On the lock screen",
+   "Lyric sheet",
    "Your .lrc files"
   ]
  },
@@ -66,6 +66,30 @@
    "Bedside",
    "Sleep timer",
    "Keep awake"
+  ]
+ },
+ "07-podcasts": {
+  "headline": [
+   "Your podcasts,",
+   "*on the shelf*"
+  ],
+  "caption": "Follow shows, queue episodes and carry on where you left off",
+  "chips": [
+   "Up Next",
+   "Speed",
+   "OPML import"
+  ]
+ },
+ "08-audiobooks": {
+  "headline": [
+   "Books read",
+   "*aloud*"
+  ],
+  "caption": "Classics read by LibriVox volunteers, chapter by chapter",
+  "chips": [
+   "LibriVox",
+   "Your shelf",
+   "By genre"
   ]
  },
  "feature-graphic": {

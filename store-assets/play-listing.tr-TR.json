@@ -3,11 +3,11 @@
   "details": {
     "defaultLanguage": "en-GB",
     "contactEmail": "inbox@unisim.co.uk",
-    "contactWebsite": "https://www.unisim.co.uk"
+    "contactWebsite": "https://www.unisim.co.uk/jukebox-app"
   },
   "listing": {
     "title": "Universal Jukebox: Pikap",
-    "shortDescription": "Kendi müziğiniz pikapta, kasette ya da jukebox’ta; sözler çevresinde döner.",
+    "shortDescription": "Pikap ve kasetçalarlı MP3 çalar, ayrıca podcast’ler ve sesli kitaplar.",
     "fullDescription": [
       "Plaklarınız zaten telefonunuzda. Universal Jukebox onları bir pikaba koyar.",
       "",
@@ -16,7 +16,13 @@
       "Ne üzerinde çalacağını seçin: pikap, taşınabilir CD çalar, taşınabilir kasetçalar, makaralı teyp, jukebox ya da cep müzik çalar. Ya da her albüm kendi yılının çalarında çalsın: 1979 tarihli bir plak pikapta döner, 2003 tarihli bir albüm CD çalara girer.",
       "",
       "Sözler plağın çevresinde döner",
-      "Şarkılarınızda zamanlamalı sözler varsa satırlar, söylendikçe dönen plağın çevresinde döner, sözler panelinde şarkıyı takip eder ve kilit ekranınızda görünebilir. Bir şarkının yanına kaydedilmiş söz dosyası da okunur (Şarkı.mp3 ile yan yana Şarkı.lrc) ve istediğiniz şarkıya kendiniz de bir tane ekleyebilirsiniz. Sözü olmayan şarkılar için çevrimiçi aramayı açabilirsiniz; siz açana kadar kapalıdır.",
+      "Şarkılarınızda zamanlamalı sözler varsa satırlar, söylendikçe dönen plağın çevresinde döner ve sözler panelinde şarkıyı takip eder. Bir şarkının yanına kaydedilmiş söz dosyası da okunur (Şarkı.mp3 ile yan yana Şarkı.lrc) ve istediğiniz şarkıya kendiniz de bir tane ekleyebilirsiniz. Sözü olmayan şarkılar için çevrimiçi aramayı açabilirsiniz; siz açana kadar kapalıdır.",
+      "",
+      "İki pikap, tek miks",
+      "Her tarafa bir plak koyun. Scratch için birini basılı tutun, hafifçe itmek için kenarını çevirin, tempoyu Sync ile eşitleyin ve crossfader ile geçiş yapın.",
+      "",
+      "Podcast’ler ve sesli kitaplar",
+      "Podcast’leri takip edin, kaldığınız yerden devam edin, hızı değiştirin, bölümleri sıraya alın ve çevrimdışı dinlemek için indirin. Podcast’lerinizi başka bir uygulamadan OPML dosyasıyla getirin. Sesli kitaplar, LibriVox gönüllülerinin okuduğu klasiklerdir: arayın ya da göz atın, rafınızda tutun ve bölüm bölüm devam edin.",
       "",
       "Dinlemek için yapıldı",
       "• Şarkılar arasında çapraz geçiş ve yavaş açılıp kapanma; yüksek bir parçayı diğerlerinin düzeyine indiren Sabit ses düzeyi.",
@@ -26,8 +32,8 @@
       "• Sanatçılar, albümler ya da parçalar; A–Z, rastgele ya da türe göre; ızgara, liste ya da jukebox rafı olarak.",
       "• Çalma listesi gibi çalan raflar ve hâlâ edinmek istediğiniz müziklerin listesi.",
       "",
-      "Sizin, yalnızca sizin",
-      "Hiçbir şey yüklenmez ve hesap açmanız gerekmez. Reklam yok, izleme yok, üçüncü taraf analitiği yok. Kendi müziğinizi eklemeden önce görmek için örnek kitaplığı deneyin: telefonunuzda üretilen on uydurma plak.",
+      "Sizin",
+      "Müziğiniz telefonunuzda kalır ve çalmak için hesap gerekmez. Bizden reklam yok, izleme yok, üçüncü taraf analitiği yok. Podcast’lerinizin diğer cihazlarınızda da olması için Universal ID’nizle oturum açın: takip ettiğiniz podcast’ler, her bölümde ya da kitap bölümünde kaldığınız yer, sıradakiler ve ayarlarınız o zaman hesabınızda saklanır. Kendi müziğinizi eklemeden önce denemek için örnek kitaplığı kullanın: telefonunuzda üretilen on uydurma plak.",
       "",
       "Universal Jukebox açık kaynaktır (AGPL-3.0). Kod GitHub’da: github.com/universal-simulation-ltd/Universal_Jukebox",
       "",

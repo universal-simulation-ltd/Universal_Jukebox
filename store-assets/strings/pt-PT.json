@@ -5,10 +5,10 @@
    "*no gira-discos*"
   ],
   "label": "Universal Jukebox · 33⅓ · Lado A ·",
-  "strap": "Um leitor offline para os ficheiros de música que já tem",
+  "strap": "Um leitor para os ficheiros de música que já tem",
   "chips": [
-   "Offline",
-   "Sem streaming",
+   "Os seus ficheiros",
+   "Música offline",
    "Sem subscrição"
   ]
  },
@@ -21,7 +21,7 @@
   "chips": [
    "Scratch",
    "BPM e Sync",
-   "Grave a mistura"
+   "Crossfader"
   ]
  },
  "03-album": {
@@ -39,7 +39,7 @@
   "caption": "Letras sincronizadas dos seus ficheiros, cantadas enquanto o disco gira",
   "chips": [
    "À volta do disco",
-   "No ecrã de bloqueio",
+   "Folha da letra",
    "Os seus ficheiros .lrc"
   ]
  },
@@ -66,6 +66,30 @@
    "Cabeceira",
    "Temporizador de suspensão",
    "Ecrã ligado"
+  ]
+ },
+ "07-podcasts": {
+  "headline": [
+   "Os seus podcasts",
+   "*na estante*"
+  ],
+  "caption": "Siga programas, ponha episódios na fila e continue onde parou",
+  "chips": [
+   "A seguir",
+   "Velocidade",
+   "Importar OPML"
+  ]
+ },
+ "08-audiobooks": {
+  "headline": [
+   "Clássicos",
+   "*em voz alta*"
+  ],
+  "caption": "Audiolivros lidos por voluntários do LibriVox, capítulo a capítulo",
+  "chips": [
+   "LibriVox",
+   "A sua estante",
+   "Por género"
   ]
  },
  "feature-graphic": {

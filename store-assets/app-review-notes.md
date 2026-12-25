@@ -1,70 +1,74 @@
-# App Review notes — Universal Jukebox (iOS)
+# App Review notes: Universal Jukebox (iOS)
 
-For the **next App Store submission** (1.0.19, build 10019, 2026-12-04; 1.0.16 was withdrawn the same day to add the Mix screenshots, the recording and the example-song BPM fix), after 1.0.13 was
-rejected on 2026-10-20 under 4.3(a)/(b) spam and 4.2.6 (see the backlog's
-Jukebox item and the handover's 2026-10-20 entry). Last time the notes were
-minimal and Apple's nine 4.3 questions went unanswered. This time they go in
-the **App Review Information ▸ Notes** field up front (limit 4,000 characters;
-the text below is about 2,700).
+For **1.1 (build 10100)**, the first version to go public on the App Store.
+1.0.13 was rejected on 2026-10-20 under 4.3(a)/(b) spam and 4.2.6, with Apple's
+nine 4.3 questions unanswered; 1.0.19 was withdrawn before release. The answers
+go in the **App Review Information ▸ Notes** field up front (limit 4,000
+characters; the text below is 3,293).
 
 ## Before pasting, check
 
-- [x] **Widget** line: filled in. The widget ships in 1.0.15 (`ios/App/JukeboxWidget`).
-- [ ] **Siri** line: `130f524` is in the build (it's in everything after 1.0.13).
-- [ ] **Testing** line: "tested internally" (James, 2026-10-20) unless an
-      external TestFlight group has run first; then say so, with how many testers.
-- [ ] Hits is off on iPhone/iPad (`barsHits`, `5fdd72a`), so "offline" is
-      true and nothing about the music is collected. Re-read this if Hits comes back on iOS.
-      Debug builds from Xcode have it ON (`isIosDebugBuild`, 2026-11-13): submit
-      a Release archive only, never a Debug build.
-- [ ] Age rating: answer the new `socialMedia` / `socialMediaAgeRestricted`
-      questions first (submissions fail without them).
-- [x] Screen recording attached (2026-12-04, 52 s, iPhone 17 Pro simulator, Release build of 1.0.19: welcome, Now Playing with lyrics, Mix with BPM, Sync, scratch and crossfader; `jukebox-app-review.mp4`, not in the repo). Originally: attach a short screen recording if possible (the Mix tab first: two records, a scratch, the crossfader; then Siri, lock screen, widget, Bedside).
-- [ ] The build includes the Mix tab (`9dc0d30`, 2026-11-05) and James has tried it on a device.
-- [x] Version numbers: the notes and reply say 1.0.19 (build 10019, 2026-12-04).
-- [ ] **Apple Watch** line: the watch app (`ios/App/JukeboxWatch`, 2026-11-21) is
-      embedded in the build, and Apple Watch screenshots are on the listing
-      (`out/<locale>/watch/`). A reviewer without a watch can still read it; with
-      one, the phone's example library plays from the watch only with Jukebox
-      open on the iPhone (its songs are made in the app) — say so.
+Nothing here has been ticked for 1.1 yet. Tick a line only once it has been done
+with the build being submitted.
 
-- [ ] **Podcasts sign-in** (the 1.1 build, 2026-12-10): the notes below say
-      "no account of its own", which stops being true. Tune this app ▸ Podcasts
-      offers an optional Universal ID sign-in (it keeps the podcast library on
-      the account), and Tune ▸ Your Universal ID has Delete account (5.1.1(v)).
-      Reword that line, and give review a way in (a demo account, or say a
-      code sign-in with any address works). Music still needs no account.
+- [ ] A Release archive, never a Debug build (Debug has features Release leaves out).
+- [ ] James has had this build on his phone: Mix, Podcasts, Books, background audio with the phone locked.
+- [ ] **Siri**: "Hey Siri, play The Tone Arms on Jukebox" tried with the app open. With only the
+      example library and the app closed, Siri offers to open the app instead (the engine can't
+      play songs made in the app on its own: `PlayMediaHandler`, `ios/App/App/SiriIntents.swift`).
+- [ ] **Widget and Apple Watch** both present in the uploaded build; Watch screenshots
+      (`out/<locale>/watch/`) match it.
+- [ ] **Podcast alert** seen to arrive on a real phone (iPhone and iPad only).
+- [ ] **Sign-in and Delete account** tried with a throwaway address. A reviewer can use any address:
+      it is a code by email. If review asks for a demo account, James supplies it in App Store
+      Connect's sign-in fields. Never write a password in this file.
+- [ ] **Screen recording**: the existing one is of 1.0.19 (2026-12-04) and shows neither Podcasts nor
+      Audiobooks. Make a new one from this build, or attach none. If one is attached, add
+      "A screen recording is attached." to the notes.
+- [ ] **App Privacy** published with the answers in `privacy-answers.md`.
+- [ ] **Age rating** answered again for podcasts and audiobooks, plus the `socialMedia` /
+      `socialMediaAgeRestricted` questions (submissions fail without them).
+- [ ] **What's New**: App Store Connect may refuse this field for an app's first public version. If
+      it does, leave it out (remove `whatsNew` from `app-store.*.json` for that upload).
+- [ ] A line on testing, only if it is true for this build ("Tested internally on iPhone and iPad through TestFlight").
 
 ## Notes (paste into App Review Information ▸ Notes)
 
-> Universal Jukebox is not made from a template or by an app-generation service. It is designed, written and published by Universal Simulation Ltd (UNI·SIM), a small UK company, and its code is our own.
+> Universal Jukebox is not made from a template or by an app-generation service. It is designed, written and published by Universal Simulation Ltd (UNI·SIM), a small UK company, and the code is our own.
 >
-> WHAT IT DOES AND WHO IT'S FOR: an offline player for music files people already own, presented as a real record player or cassette deck. No streaming, no subscription and no account of its own; nothing about your music leaves the phone. (If the phone is already signed in to another UNI·SIM app, Jukebox recognises it: the title shows that name, and Tune this app's settings are kept with that account. This is declared in App Privacy.) It is for people with their own collection (ripped CDs, downloads, files synced through Apple Music).
+> WHAT IT IS: a player for the music files people already own, shown as a real record player, cassette deck, CD player or jukebox. Music plays offline and never leaves the phone. There is no subscription. Podcasts and audiobooks are streamed, and podcast episodes can be downloaded.
 >
-> THE GAP IT FILLS: most players today are streaming catalogues. Jukebox is built around your own records: sleeves on a shelf, a turning record, a lyric sheet read from your own lyric files, play counts kept on the device.
+> TRY IT IN A MINUTE (no account needed for anything below)
+> 1. On the welcome screen tap "Try it with the example library": ten records by five made-up artists, synthesised on the device, with timed lyrics.
+> 2. Tap an album, then a song. The words turn round the record. Tap the record to pause.
+> 3. Mix tab: a record is already on each deck. Play both, tap Sync, move the crossfader. Hold a record to scratch it, turn its edge to nudge it. "Record the mix" is under the crossfader.
+> 4. Podcasts tab: tap +, search for a show, follow it, play an episode.
+> 5. Books tab: search or pick a genre, open a book, play a chapter.
+> 6. With the app open: "Hey Siri, play The Tone Arms on Jukebox".
 >
-> NEW IN THIS BUILD:
-> • A Mix tab: two turntables playing at once. Hold a record to stop it and turn it to scratch (backwards too), turn its edge to nudge the speed, set each deck's speed, and blend the two with a crossfader. Each deck shows the song's tempo (BPM, worked out on the device) and a Sync button matches one deck's speed to the other's. Our own audio engine reads each song at any speed and direction under the finger; no other music player we know of lets you mix your own files this way
-> • Siri: "Hey Siri, play Mika on Jukebox" (SiriKit INPlayMediaIntent, handled in the app)
-> • A "Resume listening" widget for the Home Screen (small, medium) and Lock Screen (rectangular, circular, inline): the last song on the record that played it, with the tonearm down on it while it plays; one tap carries on from the same second
-> • An Apple Watch app that is a remote for the iPhone: what is playing (with the Digital Crown on the iPhone's volume), play/pause and skip, and the phone's own Albums, Artists and Shelves to start from the wrist. It holds no music; the iPhone plays everything, also while locked in a pocket. To try it with the example library, keep Jukebox open on the iPhone
-> • A Discography card on each artist page, lyric marks on every song and album with lyrics, and the Albums shelf as the first screen
+> WHERE PODCASTS AND AUDIOBOOKS COME FROM
+> • Podcasts: search and the popular list use Apple's public podcast directory. Each show is its publisher's own public RSS feed, or a feed address or OPML file the listener adds. Artwork and audio come straight from the publisher's host. We host none of it.
+> • Audiobooks: LibriVox recordings, which their volunteers release into the public domain, streamed from the Internet Archive (archive.org).
 >
-> NATIVE iOS FEATURES: our own AVPlayer audio engine, so crossfades, fades, the sleep fade and ReplayGain play in the background; lock-screen and Control Centre controls showing the current lyric; AirPlay; import from the Music library or Files; Bedside mode.
+> SIGN-IN IS OPTIONAL: Tune ▸ Podcasts offers a Universal ID (email code, Apple or Google). It keeps the shows followed, the place in each episode or book chapter, Up Next and the app's settings (podcast alert subjects included) with the account, for the person's other devices. No music or download is uploaded. If the phone is already signed in to another UNI·SIM app, Jukebox recognises it. Signed in, Tune ▸ Your Universal ID ▸ Delete account deletes the account in the app.
 >
-> TESTING: tested internally by our team on iPhone and iPad through TestFlight builds before each submission.
+> BUILT FOR iPHONE AND iPAD
+> • Background audio: our own playback engine keeps music, crossfades, the sleep fade and podcasts playing with the screen locked, with lock-screen and Control Centre controls.
+> • Widget: "Resume listening" for the Home Screen and Lock Screen.
+> • Apple Watch: a remote for the iPhone. It holds no music. With the example library, keep Jukebox open on the iPhone.
+> • Siri: SiriKit INPlayMediaIntent plays an artist, album or song by name.
+> • Podcast alerts: optional, set by the listener for a subject. Background refresh checks Apple's directory and sends a local notification.
+> • AirPlay, import from the Music library or Files, Bedside mode.
 >
-> HOW IT DIFFERS FROM OUR OTHER APPS / WHY IT IS SEPARATE: our other apps are a PDF editor and other utilities; none plays music. Jukebox has its own screens, icon, colours, screenshots and listing. Merging a music player into a PDF editor would serve neither.
+> WHY IT IS A SEPARATE APP: most players today are streaming catalogues. This one is built round your own records: sleeves on a shelf, a turning record, two decks to mix by hand. Our other apps are a PDF editor and other utilities; none plays music. It has its own screens, icon and listing.
 >
-> SHARED AND THIRD-PARTY CODE: our apps share our own internal code library, not a template. Open-source components: Capacitor, React, Zustand. No app builder, white-label service or AI app generator. Not made for a client.
+> THIRD-PARTY CODE: Capacitor, React and Zustand, plus our own shared library. No app builder, white-label service or AI app generator. Not made for a client.
 >
-> HOW TO TRY IT: no account is needed. On first launch choose "Example library": ten albums by five made-up artists, from indie to a folk waltz (music and a sung melody synthesised on the device, sleeves from public-domain photos). Every song has its own words, sung and timed, so the lyrics around the record, the lyric sheet and the lock-screen line can all be tried. Some plays are already counted and some songs already loved, so the Shelves tab shows Most played and Loved shelves. Mix opens with a record on each deck: press play on one, then Sync on the other. A screen recording is attached.
->
-> If a particular screen reads as duplicated or template-like, please tell us which one and we will change it.
+> If a screen reads as duplicated or template-like, please tell us which one and we will change it.
 
-## Resolution Center reply (send once the new build is submitted)
+## Resolution Center reply (only if the old rejection thread is still open)
 
-> Thank you for your review. We have submitted a new build, 1.0.19, which adds features built for iPhone and iPad: a Mix tab with two turntables you scratch and blend by hand, Siri ("Hey Siri, play Mika on Jukebox"), a Home Screen and Lock Screen "Resume listening" widget, and more. We have answered each of your questions in the App Review notes. If a particular screen still reads as template-like, please tell us which one and we will change it.
+> Thank you for your review. We have submitted a new build, 1.1, with features made for iPhone and iPad: a Mix tab with two turntables you scratch and blend by hand, Podcasts and Audiobooks tabs, Siri ("Hey Siri, play The Tone Arms on Jukebox"), a Home Screen and Lock Screen widget and an Apple Watch remote. We have answered each of your questions in the App Review notes. If a particular screen still reads as template-like, please tell us which one and we will change it.
 
-If 1.0.19 is rejected again under 4.3: appeal to the App Review Board
+If 1.1 is rejected again under 4.3: appeal to the App Review Board
 (developer.apple.com/contact/app-store/?topic=appeal), not another Resolution Center message.

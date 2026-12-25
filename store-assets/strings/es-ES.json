@@ -5,10 +5,10 @@
    "*en el tocadiscos*"
   ],
   "label": "Universal Jukebox · 33⅓ · Cara A ·",
-  "strap": "Un reproductor sin conexión para tus archivos de música",
+  "strap": "Un reproductor para los archivos de música que ya tienes",
   "chips": [
-   "Sin conexión",
-   "Sin streaming",
+   "Tus archivos",
+   "Música sin conexión",
    "Sin suscripción"
   ]
  },
@@ -21,7 +21,7 @@
   "chips": [
    "Scratch",
    "BPM y Sync",
-   "Graba tu mezcla"
+   "Crossfader"
   ]
  },
  "03-album": {
@@ -39,7 +39,7 @@
   "caption": "Letras sincronizadas de tus propios archivos, cantadas mientras gira",
   "chips": [
    "Alrededor del disco",
-   "Pantalla de bloqueo",
+   "Hoja de letra",
    "Tus archivos .lrc"
   ]
  },
@@ -66,6 +66,30 @@
    "Mesilla",
    "Temporizador de apagado",
    "No apagar"
+  ]
+ },
+ "07-podcasts": {
+  "headline": [
+   "Tus pódcasts,",
+   "*en el estante*"
+  ],
+  "caption": "Sigue programas, pon episodios en cola y continúa donde lo dejaste",
+  "chips": [
+   "A continuación",
+   "Velocidad",
+   "Importar OPML"
+  ]
+ },
+ "08-audiobooks": {
+  "headline": [
+   "Clásicos",
+   "*en voz alta*"
+  ],
+  "caption": "Audiolibros leídos por voluntarios de LibriVox, capítulo a capítulo",
+  "chips": [
+   "LibriVox",
+   "Tu estantería",
+   "Por género"
   ]
  },
  "feature-graphic": {

@@ -5,10 +5,10 @@
    "*pikapta*"
   ],
   "label": "Universal Jukebox · 33⅓ · A Yüzü ·",
-  "strap": "Zaten sahip olduğunuz müzik dosyaları için çevrimdışı bir oynatıcı",
+  "strap": "Zaten sahip olduğunuz müzik dosyaları için bir çalar",
   "chips": [
-   "Çevrimdışı",
-   "Akış yok",
+   "Kendi dosyalarınız",
+   "Müzik çevrimdışı çalar",
    "Abonelik yok"
   ]
  },
@@ -21,7 +21,7 @@
   "chips": [
    "Scratch",
    "BPM ve Sync",
-   "Miksi kaydet"
+   "Crossfader"
   ]
  },
  "03-album": {
@@ -39,7 +39,7 @@
   "caption": "Kendi dosyalarınızdan zamanlamalı sözler, plak dönerken söylenir",
   "chips": [
    "Plağın çevresinde",
-   "Kilit ekranında",
+   "Söz sayfası",
    ".lrc dosyalarınız"
   ]
  },
@@ -66,6 +66,30 @@
    "Başucu",
    "Uyku zamanlayıcısı",
    "Ekran açık"
+  ]
+ },
+ "07-podcasts": {
+  "headline": [
+   "Podcast’leriniz",
+   "*rafta*"
+  ],
+  "caption": "Podcast’leri takip edin, bölümleri sıraya alın, kaldığınız yerden devam edin",
+  "chips": [
+   "Sıradakiler",
+   "Hız",
+   "OPML içe aktarma"
+  ]
+ },
+ "08-audiobooks": {
+  "headline": [
+   "Klasikler",
+   "*sesli kitapta*"
+  ],
+  "caption": "LibriVox gönüllüleri okur; bölüm bölüm dinleyin",
+  "chips": [
+   "LibriVox",
+   "Rafınız",
+   "Türe göre"
   ]
  },
  "feature-graphic": {

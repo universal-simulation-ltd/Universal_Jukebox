@@ -70,6 +70,18 @@
       "hot": 0
     },
     {
+      "id": "07-podcasts",
+      "layout": "sleeve-dark",
+      "raw": "podcasts",
+      "hot": 0
+    },
+    {
+      "id": "08-audiobooks",
+      "layout": "sleeve-paper",
+      "raw": "audiobooks",
+      "hot": 0
+    },
+    {
       "id": "header",
       "layout": "sleeve-header",
       "raw": [

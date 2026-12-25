@@ -3,11 +3,11 @@
   "details": {
     "defaultLanguage": "en-GB",
     "contactEmail": "inbox@unisim.co.uk",
-    "contactWebsite": "https://www.unisim.co.uk"
+    "contactWebsite": "https://www.unisim.co.uk/jukebox-app"
   },
   "listing": {
     "title": "Universal Jukebox : Platine",
-    "shortDescription": "Votre musique sur platine, cassette ou juke-box, les paroles autour du disque.",
+    "shortDescription": "Lecteur MP3 avec platine et cassette, plus des podcasts et des livres audio.",
     "fullDescription": [
       "Vos disques sont déjà sur votre téléphone. Universal Jukebox les pose sur une platine.",
       "",
@@ -16,7 +16,13 @@
       "Choisissez la machine : une platine vinyle, un lecteur CD portable, un lecteur de cassettes portable, un magnétophone à bandes, un juke-box ou un baladeur. Ou laissez chaque album passer sur la machine de son année : un disque de 1979 tourne sur la platine vinyle, un album de 2003 va dans le lecteur CD.",
       "",
       "Les paroles tournent autour du disque",
-      "Quand vos morceaux contiennent des paroles synchronisées, les lignes tournent autour du disque à mesure qu’elles sont chantées, défilent dans le panneau des paroles et peuvent s’afficher sur l’écran verrouillé. Un fichier de paroles placé à côté d’un morceau (Morceau.lrc à côté de Morceau.mp3) est lu lui aussi, et vous pouvez en ajouter un vous-même à n’importe quel morceau. Pour les morceaux qui n’en ont pas, vous pouvez activer une recherche en ligne ; elle reste désactivée tant que vous ne le faites pas.",
+      "Quand vos morceaux contiennent des paroles synchronisées, les lignes tournent autour du disque à mesure qu’elles sont chantées et défilent dans le panneau des paroles. Un fichier de paroles placé à côté d’un morceau (Morceau.lrc à côté de Morceau.mp3) est lu lui aussi, et vous pouvez en ajouter un vous-même à n’importe quel morceau. Pour les morceaux qui n’en ont pas, vous pouvez activer une recherche en ligne ; elle reste désactivée tant que vous ne le faites pas.",
+      "",
+      "Deux platines, un mix",
+      "Posez un disque de chaque côté. Maintenez-en un pour le scratcher, tournez son bord pour le pousser légèrement, calez le tempo avec Sync et passez de l’un à l’autre avec le crossfader.",
+      "",
+      "Podcasts et livres audio",
+      "Suivez des émissions, reprenez là où vous en étiez, changez la vitesse, mettez des épisodes en file d’attente et téléchargez-les pour les écouter hors ligne. Importez vos émissions d’une autre app avec un fichier OPML. Les livres audio sont des classiques lus par les bénévoles de LibriVox : cherchez ou parcourez, gardez-les sur votre étagère et reprenez chapitre par chapitre.",
       "",
       "Pensé pour l’écoute",
       "• Fondu enchaîné et fondus entre les morceaux, et Volume stable, qui ramène un morceau trop fort au niveau des autres.",
@@ -26,8 +32,8 @@
       "• Artistes, albums ou morceaux, de A à Z, au hasard ou par genre, en grille, en liste ou sur une étagère Jukebox.",
       "• Des étagères qui se lisent comme des playlists, et une liste de la musique que vous voulez encore vous procurer.",
       "",
-      "À vous, et rien qu’à vous",
-      "Rien n’est envoyé en ligne et il n’y a aucun compte à créer. Pas de publicité, pas de pistage, pas d’outils d’analyse tiers. Pour découvrir l’app avant d’ajouter votre propre musique, essayez la bibliothèque d’exemple : dix disques imaginaires, créés sur votre téléphone.",
+      "À vous",
+      "Votre musique reste sur votre téléphone, et l’écouter ne demande aucun compte. Pas de publicité de notre part, pas de pistage, pas d’outils d’analyse tiers. Pour retrouver vos podcasts sur vos autres appareils, connectez-vous avec votre Universal ID : les émissions que vous suivez, votre position dans chaque épisode ou chapitre de livre, la file d’attente et vos réglages sont alors conservés avec votre compte. Pour essayer avant d’ajouter votre propre musique, utilisez la bibliothèque d’exemple : dix disques imaginaires, créés sur votre téléphone.",
       "",
       "Universal Jukebox est open source (AGPL-3.0). Le code est sur GitHub : github.com/universal-simulation-ltd/Universal_Jukebox",
       "",

@@ -3,11 +3,11 @@
   "details": {
     "defaultLanguage": "en-GB",
     "contactEmail": "inbox@unisim.co.uk",
-    "contactWebsite": "https://www.unisim.co.uk"
+    "contactWebsite": "https://www.unisim.co.uk/jukebox-app"
   },
   "listing": {
     "title": "Universal Jukebox: Tocadiscos",
-    "shortDescription": "Tu propia música en un tocadiscos, casete o jukebox, con la letra girando.",
+    "shortDescription": "Reproductor MP3 con tocadiscos y casete, más pódcasts y audiolibros.",
     "fullDescription": [
       "Tus discos ya están en tu móvil. Universal Jukebox los pone en un tocadiscos.",
       "",
@@ -16,7 +16,13 @@
       "Elige en qué suena: un tocadiscos, un reproductor de CD portátil, un reproductor de casete portátil, un magnetófono de bobinas, un jukebox o un reproductor de bolsillo. O deja que cada álbum suene en el aparato de su año, para que un disco de 1979 gire en vinilo y uno de 2003 vaya al reproductor de CD.",
       "",
       "La letra gira con el disco",
-      "Cuando tus canciones llevan letras sincronizadas, las líneas giran alrededor del disco a medida que se cantan, se siguen en el panel de letras y pueden aparecer en la pantalla de bloqueo. También se lee un archivo de letra guardado junto a una canción (Cancion.lrc al lado de Cancion.mp3), y puedes añadir uno tú mismo a cualquier canción. Para las canciones que no tienen, puedes activar una búsqueda en internet; está desactivada hasta que lo hagas.",
+      "Cuando tus canciones llevan letras sincronizadas, las líneas giran alrededor del disco a medida que se cantan y se siguen en el panel de letras. También se lee un archivo de letra guardado junto a una canción (Cancion.lrc al lado de Cancion.mp3), y puedes añadir uno tú mismo a cualquier canción. Para las canciones que no tienen, puedes activar una búsqueda en internet; está desactivada hasta que lo hagas.",
+      "",
+      "Dos platos, una mezcla",
+      "Pon un disco en cada lado. Mantén uno pulsado para hacer scratch, gira su borde para empujarlo un poco, iguala el tempo con Sync y mezcla con el crossfader.",
+      "",
+      "Pódcasts y audiolibros",
+      "Sigue programas, continúa donde lo dejaste, cambia la velocidad, pon episodios en cola y descárgalos para escucharlos sin conexión. Trae tus programas de otra app con un archivo OPML. Los audiolibros son clásicos leídos por voluntarios de LibriVox: busca o explora, guárdalos en tu estantería y sigue capítulo a capítulo.",
       "",
       "Hecho para escuchar",
       "• Fundido encadenado y fundidos entre canciones, y Volumen estable, que baja una pista muy alta para igualarla con las demás.",
@@ -26,8 +32,8 @@
       "• Artistas, álbumes o pistas, por orden de la A a la Z, aleatorio o por género, en cuadrícula, en lista o en un estante de jukebox.",
       "• Estantes que se reproducen como listas, y una lista de la música que aún quieres conseguir.",
       "",
-      "Tuya, y solo tuya",
-      "No se sube nada y no hay que crear ninguna cuenta. Sin anuncios, sin rastreo y sin analíticas de terceros. Para verla antes de añadir tu propia música, prueba la biblioteca de ejemplo: diez discos inventados, creados en tu móvil.",
+      "Tuya",
+      "Tu música se queda en tu móvil y para escucharla no hace falta cuenta. Sin anuncios nuestros, sin rastreo y sin analíticas de terceros. Para tener tus pódcasts en tus otros dispositivos, inicia sesión con tu Universal ID: los programas que sigues, por dónde vas en cada episodio o capítulo de libro, la cola y tus ajustes se guardan entonces en tu cuenta. Para probarla antes de añadir tu propia música, usa la biblioteca de ejemplo: diez discos inventados, creados en tu móvil.",
       "",
       "Universal Jukebox es de código abierto (AGPL-3.0). El código está en GitHub: github.com/universal-simulation-ltd/Universal_Jukebox",
       "",

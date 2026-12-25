@@ -5,10 +5,10 @@
    "*sur la platine*"
   ],
   "label": "Universal Jukebox · 33⅓ · Face A ·",
-  "strap": "Un lecteur hors ligne pour les fichiers musicaux que vous avez déjà",
+  "strap": "Un lecteur pour les fichiers musicaux que vous avez déjà",
   "chips": [
-   "Hors ligne",
-   "Pas de streaming",
+   "Vos fichiers",
+   "Musique hors ligne",
    "Sans abonnement"
   ]
  },
@@ -21,7 +21,7 @@
   "chips": [
    "Scratch",
    "BPM et Sync",
-   "Enregistrer le mix"
+   "Crossfader"
   ]
  },
  "03-album": {
@@ -39,7 +39,7 @@
   "caption": "Les paroles synchronisées de vos fichiers, chantées pendant qu’il tourne",
   "chips": [
    "Autour du disque",
-   "Sur l’écran verrouillé",
+   "Feuille de paroles",
    "Vos fichiers .lrc"
   ]
  },
@@ -66,6 +66,30 @@
    "Chevet",
    "Minuteur de veille",
    "Anti-veille"
+  ]
+ },
+ "07-podcasts": {
+  "headline": [
+   "Vos podcasts",
+   "*sur l’étagère*"
+  ],
+  "caption": "Suivez des émissions, mettez des épisodes en file et reprenez où vous en étiez",
+  "chips": [
+   "À suivre",
+   "Vitesse",
+   "Import OPML"
+  ]
+ },
+ "08-audiobooks": {
+  "headline": [
+   "Des classiques",
+   "*à écouter*"
+  ],
+  "caption": "Des livres lus par les bénévoles de LibriVox, chapitre par chapitre",
+  "chips": [
+   "LibriVox",
+   "Votre étagère",
+   "Par genre"
   ]
  },
  "feature-graphic": {

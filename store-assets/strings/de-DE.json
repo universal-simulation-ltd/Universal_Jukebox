@@ -5,10 +5,10 @@
    "*auf Platte*"
   ],
   "label": "Universal Jukebox · 33⅓ · Seite A ·",
-  "strap": "Ein Offline-Player für Musikdateien, die du schon hast",
+  "strap": "Ein Player für Musikdateien, die du schon hast",
   "chips": [
-   "Offline",
-   "Kein Streaming",
+   "Deine Dateien",
+   "Musik läuft offline",
    "Kein Abo"
   ]
  },
@@ -21,7 +21,7 @@
   "chips": [
    "Scratchen",
    "BPM & Sync",
-   "Mix aufnehmen"
+   "Crossfader"
   ]
  },
  "03-album": {
@@ -39,7 +39,7 @@
   "caption": "Synchronisierte Songtexte aus deinen eigenen Dateien, passend zur drehenden Platte",
   "chips": [
    "Rund um die Platte",
-   "Auf dem Sperrbildschirm",
+   "Songtext-Blatt",
    "Deine .lrc-Dateien"
   ]
  },
@@ -48,7 +48,7 @@
    "Wähl dein",
    "*Abspielgerät*"
   ],
-  "caption": "Oder eines davon – jedes mit eigenem Aussehen und Startgeräusch",
+  "caption": "Oder eines davon, jedes mit eigenem Aussehen und Startgeräusch",
   "chips": [
    "CD",
    "Kassette",
@@ -66,6 +66,30 @@
    "Nachttisch",
    "Sleep-Timer",
    "Bildschirm an"
+  ]
+ },
+ "07-podcasts": {
+  "headline": [
+   "Podcasts",
+   "*im Regal*"
+  ],
+  "caption": "Folge Sendungen, reihe Folgen ein und hör dort weiter, wo du aufgehört hast",
+  "chips": [
+   "Als Nächstes",
+   "Tempo",
+   "OPML-Import"
+  ]
+ },
+ "08-audiobooks": {
+  "headline": [
+   "Klassiker",
+   "*zum Hören*"
+  ],
+  "caption": "Hörbücher, gelesen von LibriVox-Freiwilligen, Kapitel für Kapitel",
+  "chips": [
+   "LibriVox",
+   "Dein Regal",
+   "Nach Genre"
   ]
  },
  "feature-graphic": {
