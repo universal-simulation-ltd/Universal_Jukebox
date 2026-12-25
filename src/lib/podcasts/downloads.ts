@@ -6,6 +6,12 @@
 // Library folder is the app's own, out of sight and out of iCloud backups (an
 // episode can always be fetched again).
 //
+// ⚠️ ANDROID HAS NO SUCH FOLDER: the plugin's Android half doesn't know the name
+// and every download fails. There it is `DATA`, the app's own private files,
+// made first (the Android download does not make folders), and left out of
+// Google's backup by `res/xml/backup_rules.xml` and `data_extraction_rules.xml`:
+// a backup over 25 MB is dropped whole, settings and all.
+//
 // Which episodes are downloaded is a list on this device only
 // (`DOWNLOADS_KEY`): files on one phone mean nothing to another, so a later
 // sign-in syncs the library document (`library.ts`), never this.
@@ -59,7 +65,9 @@ export function extensionFor(url: string, type?: string): string {
 }
 
 async function fs() {
-  return import('@capacitor/filesystem')
+  const [{ Filesystem, Directory }, { Capacitor }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/core')])
+  const android = Capacitor.getPlatform() === 'android'
+  return { Filesystem, android, directory: android ? Directory.Data : Directory.LibraryNoCloud }
 }
 
 /**
@@ -68,25 +76,27 @@ async function fs() {
  * half file behind).
  */
 export async function downloadEpisode(id: string, url: string, type: string | undefined, onProgress: (fraction: number) => void): Promise<Download> {
-  const { Filesystem, Directory } = await fs()
+  const { Filesystem, android, directory } = await fs()
   const path = `podcasts/${id}.${extensionFor(url, type)}`
   const listener = await Filesystem.addListener('progress', (p) => {
     if (p.url !== url && p.url !== url.replace(/^http:/i, 'https:')) return
     onProgress(p.contentLength > 0 ? Math.min(1, p.bytes / p.contentLength) : -1)
   })
-  const attempt = (from: string) => Filesystem.downloadFile({ url: from, path, directory: Directory.LibraryNoCloud, progress: true, recursive: true })
+  const attempt = (from: string) => Filesystem.downloadFile({ url: from, path, directory, progress: true, recursive: true })
   try {
+    // Refused when it is there already, which is fine.
+    if (android) await Filesystem.mkdir({ path: 'podcasts', directory, recursive: true }).catch(() => undefined)
     try {
       await attempt(/^http:\/\//i.test(url) ? url.replace(/^http:/i, 'https:') : url)
     } catch (error) {
       if (!/^http:\/\//i.test(url)) throw error
       await attempt(url)
     }
-    const stat = await Filesystem.stat({ path, directory: Directory.LibraryNoCloud })
+    const stat = await Filesystem.stat({ path, directory })
     if (!stat.size) throw new Error('empty download')
     return { path, bytes: stat.size, at: Date.now() }
   } catch (error) {
-    await Filesystem.deleteFile({ path, directory: Directory.LibraryNoCloud }).catch(() => undefined)
+    await Filesystem.deleteFile({ path, directory }).catch(() => undefined)
     throw error
   } finally {
     await listener.remove()
@@ -94,16 +104,16 @@ export async function downloadEpisode(id: string, url: string, type: string | un
 }
 
 export async function deleteDownload(path: string): Promise<void> {
-  const { Filesystem, Directory } = await fs()
-  await Filesystem.deleteFile({ path, directory: Directory.LibraryNoCloud }).catch(() => undefined)
+  const { Filesystem, directory } = await fs()
+  await Filesystem.deleteFile({ path, directory }).catch(() => undefined)
 }
 
 /** The file's `file://` address, for the iPhone's player (which plays files directly). */
 export async function fileUri(path: string): Promise<string | null> {
   try {
-    const { Filesystem, Directory } = await fs()
-    const { uri } = await Filesystem.getUri({ path, directory: Directory.LibraryNoCloud })
-    await Filesystem.stat({ path, directory: Directory.LibraryNoCloud })
+    const { Filesystem, directory } = await fs()
+    const { uri } = await Filesystem.getUri({ path, directory })
+    await Filesystem.stat({ path, directory })
     return uri
   } catch {
     return null

@@ -43,9 +43,9 @@ if ([major, minor, patch].some((n) => !Number.isInteger(n))) {
   process.exit(1)
 }
 const build = major * 10000 + minor * 100 + patch
-// The store shows a two-part version (James, 2026-12-05): 1.1.0 -> "1.1", as in
-// android/app/build.gradle.
-const marketing = patch === 0 ? `${major}.${minor}` : version
+// The store shows a two-part version (James, 2026-12-05), whatever the patch:
+// 1.1.1 -> "1.1" build 10101, as in android/app/build.gradle.
+const marketing = `${major}.${minor}`
 
 const before = readFileSync(PBXPROJ, 'utf8')
 

@@ -92,7 +92,7 @@ export default defineConfig(({ mode }) => {
     // app on another one's port — which is how two apps end up sharing a
     // localStorage origin and each wondering why its settings keep changing.
     server: { port: 5204, strictPort: true },
-    define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+    define: { __APP_VERSION__: JSON.stringify(pkg.version.split('.').slice(0, 2).join('.')) },
     resolve: { dedupe: ['react', 'react-dom'] },
     optimizeDeps: {
       exclude: ['@unisim/sdk'],

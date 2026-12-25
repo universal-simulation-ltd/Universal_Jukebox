@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Downloaded episodes stay out: a backup over 25 MB is dropped whole. -->
+<full-backup-content>
+    <exclude domain="file" path="podcasts/" />
+</full-backup-content>
