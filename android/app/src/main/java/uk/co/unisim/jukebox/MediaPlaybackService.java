@@ -42,8 +42,13 @@ import com.getcapacitor.JSObject;
  */
 public class MediaPlaybackService extends Service {
 
-    /** The running service, or null. Read on the main thread only. */
-    static MediaPlaybackService running;
+    /**
+     * The running service, or null. Set by the main thread and read by the
+     * Capacitor plugin thread, so it is only set once `onCreate` has finished:
+     * set on its first line, an `update` landing before the session existed
+     * crashed the app (seen in 1.1's emulator test, 2026-12-25).
+     */
+    static volatile MediaPlaybackService running;
 
     private static final String CHANNEL = "playback";
     private static final int NOTIFICATION = 2;
@@ -54,6 +59,7 @@ public class MediaPlaybackService extends Service {
     private MediaSessionCompat session;
     private boolean inForeground;
     private int shownVersion = -1;
+    private boolean destroyed;
 
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
         @Override
@@ -67,7 +73,6 @@ public class MediaPlaybackService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        running = this;
         makeChannel();
 
         session = new MediaSessionCompat(this, "UniversalJukebox");
@@ -89,6 +94,8 @@ public class MediaPlaybackService extends Service {
 
         ContextCompat.registerReceiver(this, noisy, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
             ContextCompat.RECEIVER_NOT_EXPORTED);
+        // LAST: see `running`. A state sent before this is shown by onStartCommand.
+        running = this;
     }
 
     @Override
@@ -105,7 +112,9 @@ public class MediaPlaybackService extends Service {
     }
 
     /** Put the state on the session and the notification. `track` also re-sends the metadata. */
-    void refresh(boolean track) {
+    synchronized void refresh(boolean track) {
+        // The plugin thread may still hold the service as it is taken down.
+        if (destroyed) return;
         NowPlaying.State state = NowPlaying.state;
         if (track || state.version != shownVersion) {
             shownVersion = state.version;
@@ -196,11 +205,14 @@ public class MediaPlaybackService extends Service {
     public void onDestroy() {
         running = null;
         try { unregisterReceiver(noisy); } catch (IllegalArgumentException ignored) { /* never registered */ }
-        if (session != null) {
-            session.setActive(false);
-            session.release();
+        synchronized (this) {
+            destroyed = true;
+            if (session != null) {
+                session.setActive(false);
+                session.release();
+            }
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
         }
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
         super.onDestroy();
     }
 
