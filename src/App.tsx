@@ -1,6 +1,6 @@
 import { lazy, Suspense, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useOwnerNameSync } from './lib/jukeboxTitle'
-import { PHONE_QUERY, UniversalAppsNavBar, UpdateNotice } from '@unisim/sdk'
+import { CycleDots, PHONE_QUERY, UniversalAppsNavBar, UpdateNotice } from '@unisim/sdk'
 // <UsageTracker /> sends one "session.opened" row for a signed-in visitor, and
 // that is the only event this app will ever send. Nobody signs in to Jukebox,
 // but since 2026-10-28 the WEBSITE recognises somebody already signed in to
@@ -48,7 +48,6 @@ import { usePlayerStore } from './stores/playerStore'
 import { skipNext, skipPrevious } from './lib/deckSkip'
 import { ARTIST_COLUMN_CYCLE, COLUMN_CYCLE, DEFAULTS, useSettingsStore, type HomeTab, type LibraryColumns, type ListTab } from './stores/settingsStore'
 import { ORDER_KINDS } from './lib/order'
-import CycleDots from './components/CycleDots'
 import { useThemeStore } from './stores/themeStore'
 import { usePrefersReducedMotion } from './lib/usePrefersReducedMotion'
 import { isNativeShell } from './lib/nativeFile'
@@ -525,7 +524,8 @@ function WebApp() {
       />
 
       {/* `empty:hidden` is load-bearing: UpdateNotice renders null unless this
-          tab is running superseded code, and without it the padding sits there
+          tab is running superseded code (or, in the desktop app, a newer
+          version is out), and without it the padding sits there
           as a dead band under the navbar. */}
       <div className={`${CONTAINER} pt-4 empty:hidden`}>
         <UpdateNotice />

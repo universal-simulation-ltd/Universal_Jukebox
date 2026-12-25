@@ -1,6 +1,6 @@
 const { app, BrowserWindow, ipcMain, shell } = require('electron')
 const path = require('node:path')
-const { installHubHandoff } = require('@unisim/sdk/electron')
+const { installHubHandoff, installUpdateCheck, rememberWindow, windowBounds } = require('@unisim/sdk/electron')
 const { installMusicLibrary, registerMusicScheme } = require('./musicLibrary.cjs')
 
 // Universal Jukebox on the desktop — Windows first (James, 2026-09-11: "A
@@ -22,14 +22,16 @@ const DEV_SERVER_URL = process.env.ELECTRON_START_URL
 const APP_ID = 'uk.co.unisim.jukebox'
 const ICON = path.join(__dirname, '..', 'dist', 'icon-512.png')
 
+const MIN = { width: 640, height: 520 }
+
 let mainWindow = null
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1280,
-    height: 860,
-    minWidth: 640,
-    minHeight: 520,
+    // Where the window was, at the size it was, or this size the first time.
+    ...windowBounds({ width: 1280, height: 860 }, MIN),
+    minWidth: MIN.width,
+    minHeight: MIN.height,
     title: 'Universal Jukebox',
     backgroundColor: '#f8fafc',
     autoHideMenuBar: true,
@@ -52,6 +54,8 @@ function createWindow() {
   // The page's <title> is its search-result headline; the title bar only
   // needs the app's name.
   win.on('page-title-updated', (event) => event.preventDefault())
+
+  rememberWindow(win)
 
   mainWindow = win
   win.on('closed', () => {
@@ -142,6 +146,9 @@ if (!app.requestSingleInstanceLock()) {
     // as the current user — the desktop session lives here and nowhere else.
     installHubHandoff({ icon: ICON })
     installMusicLibrary()
+    // "Version 1.2 is out", from the latest.json beside the installers. Silent
+    // until this app has a folder there; nothing downloads by itself.
+    installUpdateCheck({ folder: 'universal-jukebox' })
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
