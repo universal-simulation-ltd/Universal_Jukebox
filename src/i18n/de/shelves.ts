@@ -146,6 +146,17 @@ const shelves: Draft['shelves'] = {
   'add_songs': 'Songs hinzufügen',
   'remove_shelf': 'Regal entfernen',
   'remove_shelf_songs_stay': 'Die Songs bleiben in deiner Mediathek.',
+  // Playlists in and out (M3U files)
+  'import_playlist': 'Playlist importieren',
+  'save_playlist': 'Als Playlist sichern',
+  'playlist_saved': 'Gesichert als {file}. Leg die Datei in deinen Musikordner, dann finden auch andere Player die Songs.',
+  'playlist_added_one': '{count} Song zu „{name}“ hinzugefügt.',
+  'playlist_added_other': '{count} Songs zu „{name}“ hinzugefügt.',
+  'playlist_already': 'Alle Songs daraus standen schon in „{name}“.',
+  'playlist_missing_one': '{count} Song ist nicht in deiner Mediathek',
+  'playlist_missing_other': '{count} Songs sind nicht in deiner Mediathek',
+  'playlist_none_found': 'Keiner der Songs aus „{name}“ ist in deiner Mediathek.',
+  'playlist_invalid': '{file} ist keine Playlist, die Jukebox lesen kann. Möglich sind M3U- und M3U8-Dateien.',
 }
 
 export default shelves

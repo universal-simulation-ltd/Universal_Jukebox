@@ -138,6 +138,12 @@ Tus estantes, tus peticiones, tus ajustes y los archivos de letras que hayas añ
 
 - **Guardar un archivo de copia de seguridad** crea un único archivo pequeño que puedes guardar donde quieras. No hace falta ninguna cuenta. En las aplicaciones para teléfono se guarda en la carpeta Documentos de la aplicación, y puedes moverlo desde la app Archivos.
 
+## Playlists de otro reproductor
+
+En la página de los estantes, elige **Importar una playlist** y selecciona un archivo M3U o M3U8. Sus canciones van a un estante con el mismo nombre, si están en tu biblioteca. Las que no están aparecen en una lista, y al importar el archivo otra vez después de añadirlas se completan los huecos.
+
+Para usar un estante en otro reproductor, elige **Editar** y luego **Guardar como playlist**, y deja el archivo en tu carpeta de música.
+
 ## En un teléfono nuevo
 
 Copia tu música o haz que esté disponible sin conexión, añade la carpeta y espera a que se cargue la biblioteca. Después, restaura tu copia de seguridad. Tus ajustes se sustituyen por los de la copia. Sus estantes y peticiones se suman a lo que ya tienes, y no se quita nada.

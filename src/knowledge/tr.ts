@@ -138,6 +138,12 @@ Raflarınız, istekleriniz, ayarlarınız ve eklediğiniz söz dosyaları yalnı
 
 - **Yedek dosyası kaydet**, istediğiniz yerde saklayabileceğiniz tek bir küçük dosya oluşturur. Hesap gerekmez. Telefon uygulamalarında dosya, uygulamanın Belgeler klasörüne kaydedilir ve onu Dosyalar uygulamasından taşıyabilirsiniz.
 
+## Başka bir çalardan çalma listeleri
+
+Raflar sayfasında **Çalma listesi içe aktar** seçeneğini seçip bir M3U ya da M3U8 dosyası seçin. İçindeki şarkılar kitaplığınızdaysa aynı adlı bir rafa konur. Olmayanlar listelenir; onları ekledikten sonra dosyayı yeniden içe aktarınca eksikler tamamlanır.
+
+Bir rafı başka bir çalarda kullanmak için **Düzenle**, ardından **Çalma listesi olarak kaydet** seçeneğini seçin ve dosyayı müzik klasörünüzde tutun.
+
 ## Yeni bir telefonda
 
 Müziğinizi kopyalayın ya da çevrimdışı kullanılabilir yapın, klasörü ekleyin ve kitaplığın yüklenmesini bekleyin. Ardından yedeğinizi geri yükleyin. Ayarlarınızın yerini yedekteki ayarlar alır. Yedekteki raflar ve istekler sizdekilere eklenir ve hiçbir şey kaldırılmaz.

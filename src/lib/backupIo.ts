@@ -8,7 +8,7 @@ import {
 } from './backup'
 import { putLyricRecord, uploadedLyrics } from './library'
 import { CACHE_VERSION } from './lrclib'
-import { isNativeShell } from './nativeFile'
+import { saveTextFile } from './saveText'
 import { useLibraryStore } from '../stores/libraryStore'
 import { useRequestsStore } from '../stores/requestsStore'
 import { settingsBlob, syncedSettings, useSettingsStore } from '../stores/settingsStore'
@@ -75,37 +75,10 @@ export async function applyBackup(backup: JukeboxBackup): Promise<RestoreResult>
 
 // ── A file ───────────────────────────────────────────────────────────────────
 
-/**
- * Save the backup as a file, and say where it went.
- *
- * ⚠️ IN THE PHONE APPS IT IS WRITTEN TO `Directory.Documents`, because neither
- * web view saves a download. On iOS that is the app's own folder in Files (On
- * My iPhone › Universal Jukebox) — the one the library already scans, which
- * ignores a .json. On Android it is the shared Documents folder, where an app
- * may write (and see) its own files under scoped storage — see the note on
- * `usesChosenFolder` in `nativeFile.ts`. From either, Files can move it to
- * Proton Drive or anywhere else. Everywhere else, an ordinary download.
- */
+/** Save the backup as a file, and say what it is called. Where it goes: `saveText.ts`. */
 export async function saveBackupFile(backup: JukeboxBackup): Promise<string> {
   const name = backupFileName(backup.savedAt)
-  const text = JSON.stringify(backup, null, 1)
-  if (isNativeShell()) {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    await Filesystem.writeFile({ path: name, data: text, directory: Directory.Documents, encoding: Encoding.UTF8 })
-    return name
-  }
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-  try {
-    const a = document.createElement('a')
-    a.href = url
-    a.download = name
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-  } finally {
-    // After the click has been handled; revoking at once can cancel it.
-    setTimeout(() => URL.revokeObjectURL(url), 10_000)
-  }
+  await saveTextFile(name, JSON.stringify(backup, null, 1), 'application/json')
   return name
 }
 

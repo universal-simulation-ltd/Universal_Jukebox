@@ -160,4 +160,15 @@ export default {
   'add_songs': 'Add songs',
   'remove_shelf': 'Remove shelf',
   'remove_shelf_songs_stay': 'The songs stay in your library.',
+  // Playlists in and out (M3U files)
+  'import_playlist': 'Import a playlist', // button under the shelves: an M3U file becomes a shelf
+  'save_playlist': 'Save as playlist', // button in a shelf’s Edit: saves an M3U file; short
+  'playlist_saved': 'Saved as {file}. Keep it in your music folder and other players will find the songs.', // {file} is the file’s name
+  'playlist_added_one': 'Added {count} song to “{name}”.', // after an import; {name} is the shelf
+  'playlist_added_other': 'Added {count} songs to “{name}”.',
+  'playlist_already': 'Every song from it was already on “{name}”.',
+  'playlist_missing_one': '{count} song isn’t in your library', // opens the list of them
+  'playlist_missing_other': '{count} songs aren’t in your library',
+  'playlist_none_found': 'None of the songs in “{name}” are in your library.',
+  'playlist_invalid': '{file} isn’t a playlist Jukebox can read. It takes M3U and M3U8 files.', // {file} is the file’s name
 } as const

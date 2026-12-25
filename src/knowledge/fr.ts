@@ -138,6 +138,12 @@ Vos étagères, vos demandes, vos réglages et les fichiers de paroles que vous 
 
 - **Enregistrer un fichier de sauvegarde** crée un petit fichier unique que vous pouvez garder n’importe où. Aucun compte n’est nécessaire. Dans les applications pour téléphone, il est enregistré dans le dossier Documents de l’application, et vous pouvez le déplacer depuis l’app Fichiers.
 
+## Les playlists d’un autre lecteur
+
+Sur la page des étagères, choisissez **Importer une playlist**, puis un fichier M3U ou M3U8. Ses morceaux vont sur une étagère du même nom s’ils sont dans votre bibliothèque. Les autres sont listés, et importer de nouveau le fichier après les avoir ajoutés comble les manques.
+
+Pour utiliser une étagère dans un autre lecteur, choisissez **Modifier** puis **Enregistrer en playlist**, et gardez le fichier dans votre dossier de musique.
+
 ## Sur un nouveau téléphone
 
 Copiez votre musique ou rendez-la disponible hors connexion, ajoutez le dossier et attendez que la bibliothèque se charge. Restaurez ensuite votre sauvegarde. Vos réglages sont remplacés par ceux de la sauvegarde. Ses étagères et ses demandes s’ajoutent à ce que vous avez, et rien n’est retiré.

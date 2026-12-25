@@ -138,6 +138,12 @@ I tuoi scaffali, le tue richieste, le tue impostazioni e gli eventuali file di t
 
 - **Salva un file di backup** crea un unico piccolo file che puoi conservare dove vuoi. Non serve un account. Nelle app per telefono viene salvato nella cartella Documenti dell’app, e puoi spostarlo dall’app File.
 
+## Playlist da un altro lettore
+
+Nella pagina degli scaffali, scegli **Importa una playlist** e seleziona un file M3U o M3U8. I suoi brani vanno su uno scaffale con lo stesso nome, se sono nella tua libreria. Quelli che mancano vengono elencati, e importando di nuovo il file dopo averli aggiunti si riempiono i vuoti.
+
+Per usare uno scaffale in un altro lettore, scegli **Modifica** e poi **Salva come playlist**, e tieni il file nella cartella della musica.
+
 ## Su un nuovo telefono
 
 Copia la tua musica o rendila disponibile offline, aggiungi la cartella e attendi che la libreria si carichi. Poi ripristina il backup. Le tue impostazioni vengono sostituite da quelle del backup. I suoi scaffali e le sue richieste si aggiungono a ciò che hai, e non viene rimosso nulla.

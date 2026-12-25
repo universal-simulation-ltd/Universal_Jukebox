@@ -14,6 +14,7 @@ import { clock, totalTime } from '../lib/format'
 import { haptic } from '../lib/haptics'
 import { isNativeShell, nativePlatform } from '../lib/nativeFile'
 import { hasNativeImporter, pickTextWithNativePicker } from '../lib/nativeImport'
+import { saveTextFile } from '../lib/saveText'
 import { canDownload } from '../lib/podcasts/downloads'
 import { fractionPlayed, isFollowing, isMembersFeed, isPlayed, sameShow, newCount, shownOrder, unplayedCount, withoutShort, type EpisodeRef, type FollowedShow, type PodcastLibrary } from '../lib/podcasts/library'
 import { appleLookupUrl, appleTopUrls, countryOf, looksLikeFeedUrl, normaliseFeedUrl, parseAppleSearch, parseAppleTop, pickSuggestions, type ChartShow, type FoundShow } from '../lib/podcasts/search'
@@ -1208,21 +1209,8 @@ function FindScreen() {
   const save = async () => {
     const text = exportOpml()
     const name = 'Universal Jukebox podcasts.opml'
-    if (isNativeShell()) {
-      const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-      await Filesystem.writeFile({ path: name, data: text, directory: Directory.Documents, encoding: Encoding.UTF8 })
-      setMessage(t('settings.saved_native', { name }))
-      return
-    }
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/x-opml' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = name
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 10_000)
-    setMessage(t('settings.saved', { name }))
+    await saveTextFile(name, text, 'text/x-opml')
+    setMessage(t(isNativeShell() ? 'settings.saved_native' : 'settings.saved', { name }))
   }
 
   return (

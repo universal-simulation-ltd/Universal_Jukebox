@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { SelectCheckbox, SelectionBar, installChipStyles, useSelection } from '@unisim/sdk'
 import { SleeveRecord } from './Record45'
+import PlaylistNotice from './PlaylistNotice'
 import Requests from './Requests'
 import { ShelfRow } from './Shelf'
 import { ShuffleGlyph } from './AlbumView'
@@ -16,7 +17,9 @@ import { mostPlayed, usePlayCounts } from '../lib/playCounts'
 import { RATING_MIN_VOTES, rankHits } from '../lib/hits'
 import { activeProgress, deepProgress, hitsProgress, useHitsStore } from '../stores/hitsStore'
 import { EXAMPLE_ROOT_ID } from '../lib/exampleLibrary'
-import { barsHits } from '../lib/nativeFile'
+import { barsHits, isNativeShell, nativePlatform } from '../lib/nativeFile'
+import { hasNativeImporter, pickTextWithNativePicker } from '../lib/nativeImport'
+import { importPlaylistFile, importPlaylistText, savePlaylist } from '../lib/playlistIo'
 import { useSettingsStore } from '../stores/settingsStore'
 import { markTipSeen } from '../lib/tips'
 import type { Album, Track } from '../lib/types'
@@ -164,6 +167,7 @@ export default function JukeboxShelves() {
           </div>
         )
       })}
+      <ImportPlaylist />
       {/* Music to get, ticked off when the library has it (James, 2026-09-26).
           Hidden until turned on in Tune (James, 2026-12-18). */}
       {showRequests && <Requests />}
@@ -173,6 +177,48 @@ export default function JukeboxShelves() {
           name={shelfName(shelves.find((s) => s.id === picking.shelfId) ?? { id: picking.shelfId, trackIds: [] }, picking.index)}
           onClose={() => setPicking(null)}
         />
+      )}
+    </div>
+  )
+}
+
+/**
+ * A playlist from another player, as a shelf (`lib/playlists.ts`). Not while
+ * the example library is being tried: its shelves are not kept.
+ */
+function ImportPlaylist() {
+  const t = useT()
+  const ready = useLibraryStore((s) => s.status === 'ready' && !s.trying)
+  const label = t('shelves.import_playlist')
+  if (!ready) return <PlaylistNotice />
+  const pick = async () => {
+    // `opml` is the plugin's name for "any file", which is what an .m3u needs too.
+    const file = await pickTextWithNativePicker('opml').catch(() => null)
+    if (file) importPlaylistText(file.text, file.name)
+  }
+  return (
+    <div className="!mt-6 text-center">
+      <PlaylistNotice />
+      {hasNativeImporter() ? (
+        <button type="button" onClick={() => void pick()} className={CHIP}>{label}</button>
+      ) : (
+        <label className={`${CHIP} cursor-pointer focus-within:outline-2 focus-within:outline-orange-600`}>
+          {label}
+          <input
+            type="file"
+            multiple
+            // Not in the Android app, whose chooser greys out endings it has no type for.
+            accept={nativePlatform() === 'android' ? undefined : '.m3u,.m3u8,audio/x-mpegurl,audio/mpegurl'}
+            className="sr-only"
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])]
+              e.target.value = ''
+              void (async () => {
+                for (const file of files) await importPlaylistFile(file)
+              })()
+            }}
+          />
+        </label>
       )}
     </div>
   )
@@ -540,6 +586,15 @@ function ShelfEditor({ shelfId, name, songs, onAdd, onGone }: { shelfId: string;
     onGone()
     removeShelves([shelfId])
   }
+  const [saved, setSaved] = useState<string | null>(null)
+  const save = async () => {
+    try {
+      const file = await savePlaylist(name, songs)
+      setSaved(isNativeShell() ? t('settings.saved_native', { name: file }) : t('shelves.playlist_saved', { file }))
+    } catch {
+      setSaved(t('settings.something_wrong'))
+    }
+  }
   const row = 'flex items-center gap-1 py-1.5'
   const iconBtn = 'grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
   return (
@@ -594,14 +649,18 @@ function ShelfEditor({ shelfId, name, songs, onAdd, onGone }: { shelfId: string;
           </button>
         </p>
       )}
-      <div className="u-chips mt-3 justify-between">
+      <div className="u-chips mt-3">
         <button type="button" onClick={onAdd} className={CHIP}>
           + {t('shelves.add_songs')}
+        </button>
+        <button type="button" onClick={() => void save()} className={CHIP}>
+          {t('shelves.save_playlist')}
         </button>
         <button type="button" onClick={() => void removeShelf()} className={CHIP}>
           {t('shelves.remove_shelf')}
         </button>
       </div>
+      {saved && <p role="status" className="mt-2 text-[12.5px] text-slate-600 dark:text-slate-300">{saved}</p>}
     </div>
   )
 }

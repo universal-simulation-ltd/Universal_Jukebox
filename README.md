@@ -67,6 +67,22 @@ Each of these is named on screen with a sentence.
 | `.wma`, `.ape`, `.wv` | No browser ships a decoder. [Universal Converter](https://opensource.unisim.co.uk/converter) turns them into something this plays, also without uploading. |
 | `.mid` / `.midi` | A score, not a recording — there is no audio in the file. |
 
+## Playlists in and out (M3U)
+
+A shelf is a playlist, so an `.m3u` or `.m3u8` from another player comes in as a
+shelf (**Import a playlist**, under the shelves) and a shelf goes out as one
+(**Save as playlist**, in its Edit). `src/lib/playlists.ts` reads, matches and
+writes; `playlistIo.ts` does the files.
+
+- **A song is found by the end of its path**, because the start was written on
+  another computer: artist, album and file name agreeing is enough. Otherwise its
+  file name or its `#EXTINF` "Artist - Title" has to agree with the tags. It never
+  guesses: "03.flac", or a file name found in two folders, is left out.
+- **What isn't in the library is listed**, and importing the same file again after
+  adding more music fills the gaps on the same shelf.
+- **Paths are written from the music folder**, so the file works in another player
+  once it is kept in that folder.
+
 ## Several folders — added, rescanned, removed
 
 **Adding a folder ADDS to your library** (2026-09-09). Before that it replaced

@@ -138,6 +138,12 @@ Deine Regale, deine Wünsche, deine Einstellungen und alle Songtext-Dateien, die
 
 - **Sicherungsdatei speichern** erstellt eine kleine Datei, die du überall aufbewahren kannst. Ein Konto ist nicht nötig. In den Smartphone-Apps wird sie im Ordner „Dokumente“ der App gespeichert, und du kannst sie in der Dateien-App verschieben.
 
+## Playlists aus einem anderen Player
+
+Wähle auf der Seite mit den Regalen **Playlist importieren** und dann eine M3U- oder M3U8-Datei. Die Songs darin kommen in ein Regal mit demselben Namen, sofern sie in deiner Mediathek sind. Die anderen werden aufgelistet. Importierst du die Datei erneut, nachdem du sie hinzugefügt hast, werden die Lücken gefüllt.
+
+Um ein Regal in einem anderen Player zu nutzen, wähle **Bearbeiten** und dann **Als Playlist sichern** und lege die Datei in deinen Musikordner.
+
 ## Auf einem neuen Smartphone
 
 Kopiere deine Musik hinüber oder mach sie offline verfügbar, füge den Ordner hinzu und warte, bis die Mediathek geladen ist. Stelle dann deine Sicherung wieder her. Deine Einstellungen werden durch die der Sicherung ersetzt. Deren Regale und Wünsche kommen zu deinen hinzu, und nichts wird entfernt.

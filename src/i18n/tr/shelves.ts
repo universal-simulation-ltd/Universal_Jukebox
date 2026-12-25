@@ -146,6 +146,17 @@ const shelves: Draft['shelves'] = {
   'add_songs': 'Şarkı ekle',
   'remove_shelf': 'Rafı kaldır',
   'remove_shelf_songs_stay': 'Şarkılar kitaplığında kalır.',
+  // Playlists in and out (M3U files)
+  'import_playlist': 'Çalma listesi içe aktar',
+  'save_playlist': 'Çalma listesi olarak kaydet',
+  'playlist_saved': '{file} olarak kaydedildi. Dosyayı müzik klasörünüzde tutarsanız diğer çalarlar da şarkıları bulur.',
+  'playlist_added_one': '“{name}” rafına {count} şarkı eklendi.',
+  'playlist_added_other': '“{name}” rafına {count} şarkı eklendi.',
+  'playlist_already': 'Listedeki tüm şarkılar zaten “{name}” rafındaydı.',
+  'playlist_missing_one': '{count} şarkı kitaplığınızda yok',
+  'playlist_missing_other': '{count} şarkı kitaplığınızda yok',
+  'playlist_none_found': '“{name}” listesindeki hiçbir şarkı kitaplığınızda yok.',
+  'playlist_invalid': '{file}, Jukebox’ın okuyabildiği bir çalma listesi değil. M3U ve M3U8 dosyaları olur.',
 }
 
 export default shelves

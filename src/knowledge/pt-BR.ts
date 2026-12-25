@@ -138,6 +138,12 @@ Suas estantes, seus pedidos, seus ajustes e os arquivos de letra que você adici
 
 - **Salvar um arquivo de backup** cria um único arquivo pequeno que você pode guardar onde quiser. Não precisa de conta. Nos apps para celular, ele é salvo na pasta Documentos do app, e você pode movê-lo pelo app Arquivos.
 
+## Playlists de outro player
+
+Na página das estantes, escolha **Importar uma playlist** e selecione um arquivo M3U ou M3U8. As músicas vão para uma estante com o mesmo nome, se estiverem na sua biblioteca. As que não estão são listadas, e importar o arquivo de novo depois de adicioná-las preenche o que faltava.
+
+Para usar uma estante em outro player, escolha **Editar** e depois **Salvar como playlist**, e deixe o arquivo na sua pasta de música.
+
 ## Num celular novo
 
 Copie as suas músicas ou deixe-as disponíveis off-line, adicione a pasta e espere a biblioteca carregar. Depois, restaure o seu backup. Os seus ajustes são substituídos pelos do backup. As estantes e os pedidos do backup são somados aos que você já tem, e nada é removido.

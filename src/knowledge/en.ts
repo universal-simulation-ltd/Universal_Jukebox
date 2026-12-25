@@ -138,6 +138,12 @@ Your shelves, your requests, your settings and any lyrics files you added exist 
 
 - **Save a backup file** makes one small file you can keep anywhere. No account is needed. In the phone apps it is saved in the app’s Documents folder, and you can move it from the Files app.
 
+## Playlists from another player
+
+On the shelves’ page, choose **Import a playlist** and pick an M3U or M3U8 file. Its songs go on a shelf of the same name, if they are in your library. The ones that aren’t are listed, and importing the file again after adding them fills the gaps.
+
+To use a shelf in another player, choose **Edit** and then **Save as playlist**, and keep the file in your music folder.
+
 ## On a new phone
 
 Copy your music across or make it available offline, add the folder, and wait for the library to load. Then restore your backup. Your settings are replaced by the backup’s. Its shelves and requests are added to what you have, and nothing is removed.

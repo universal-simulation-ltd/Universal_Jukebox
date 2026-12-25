@@ -138,6 +138,12 @@ As suas prateleiras, os seus pedidos, as suas definições e os ficheiros de let
 
 - **Guardar um ficheiro de cópia de segurança** cria um único ficheiro pequeno que pode guardar onde quiser. Não é necessária nenhuma conta. Nas aplicações para telemóvel, é guardado na pasta Documentos da aplicação, e pode movê-lo a partir da aplicação Ficheiros.
 
+## Playlists de outro leitor
+
+Na página das prateleiras, escolher **Importar uma playlist** e selecionar um ficheiro M3U ou M3U8. As músicas vão para uma prateleira com o mesmo nome, se estiverem na biblioteca. As que faltam são listadas, e importar o ficheiro de novo depois de as adicionar preenche as falhas.
+
+Para usar uma prateleira noutro leitor, escolher **Editar** e depois **Guardar como playlist**, e manter o ficheiro na pasta de música.
+
 ## Num telemóvel novo
 
 Copie a sua música ou disponibilize-a offline, adicione a pasta e espere que a biblioteca carregue. Depois, reponha a cópia de segurança. As suas definições são substituídas pelas da cópia. As prateleiras e os pedidos da cópia são adicionados aos que já tem, e nada é removido.

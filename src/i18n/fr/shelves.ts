@@ -152,6 +152,17 @@ const shelves: Draft['shelves'] = {
   'add_songs': 'Ajouter des titres',
   'remove_shelf': 'Supprimer l’étagère',
   'remove_shelf_songs_stay': 'Les titres restent dans ta bibliothèque.',
+  // Playlists in and out (M3U files)
+  'import_playlist': 'Importer une playlist',
+  'save_playlist': 'Enregistrer en playlist',
+  'playlist_saved': 'Enregistré sous {file}. Gardez ce fichier dans votre dossier de musique et les autres lecteurs trouveront les morceaux.',
+  'playlist_added_one': '{count} morceau ajouté à « {name} ».',
+  'playlist_added_other': '{count} morceaux ajoutés à « {name} ».',
+  'playlist_already': 'Tous ses morceaux étaient déjà sur « {name} ».',
+  'playlist_missing_one': '{count} morceau n’est pas dans votre bibliothèque',
+  'playlist_missing_other': '{count} morceaux ne sont pas dans votre bibliothèque',
+  'playlist_none_found': 'Aucun morceau de « {name} » n’est dans votre bibliothèque.',
+  'playlist_invalid': '{file} n’est pas une playlist que Jukebox peut lire. Les fichiers M3U et M3U8 conviennent.',
 }
 
 export default shelves
