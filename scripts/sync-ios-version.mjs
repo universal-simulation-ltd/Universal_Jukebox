@@ -43,6 +43,9 @@ if ([major, minor, patch].some((n) => !Number.isInteger(n))) {
   process.exit(1)
 }
 const build = major * 10000 + minor * 100 + patch
+// The store shows a two-part version (James, 2026-12-05): 1.1.0 -> "1.1", as in
+// android/app/build.gradle.
+const marketing = patch === 0 ? `${major}.${minor}` : version
 
 const before = readFileSync(PBXPROJ, 'utf8')
 
@@ -51,7 +54,7 @@ const found = (key) => [...before.matchAll(new RegExp(`${key} = ([^;]+);`, 'g'))
 const targets = { MARKETING_VERSION: found('MARKETING_VERSION'), CURRENT_PROJECT_VERSION: found('CURRENT_PROJECT_VERSION') }
 const drifted = Object.entries(targets).filter(([, values]) => new Set(values).size > 1)
 const after = before
-  .replace(/MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${version};`)
+  .replace(/MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${marketing};`)
   .replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, `CURRENT_PROJECT_VERSION = ${build};`)
 
 if (after === before) {
@@ -61,8 +64,8 @@ if (after === before) {
 if (process.argv.includes('--check')) {
   for (const [key, values] of drifted) console.error(`Targets disagree on ${key}: ${[...new Set(values)].join(', ')}`)
   console.error(`iOS project is out of date — run: node scripts/sync-ios-version.mjs`)
-  console.error(`Expected MARKETING_VERSION ${version}, CURRENT_PROJECT_VERSION ${build}.`)
+  console.error(`Expected MARKETING_VERSION ${marketing}, CURRENT_PROJECT_VERSION ${build}.`)
   process.exit(1)
 }
 writeFileSync(PBXPROJ, after)
-console.log(`iOS project stamped: MARKETING_VERSION ${version}, CURRENT_PROJECT_VERSION ${build} (${targets.MARKETING_VERSION.length} target configurations, the watch app's included).`)
+console.log(`iOS project stamped: MARKETING_VERSION ${marketing}, CURRENT_PROJECT_VERSION ${build} (${targets.MARKETING_VERSION.length} target configurations, the watch app's included).`)
