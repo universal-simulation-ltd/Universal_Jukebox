@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron')
+const { app, BrowserWindow, ipcMain, session, shell } = require('electron')
 const path = require('node:path')
 const { installHubHandoff, installUpdateCheck, rememberWindow, windowBounds } = require('@unisim/sdk/electron')
 const { installMusicLibrary, registerMusicScheme } = require('./musicLibrary.cjs')
@@ -142,6 +142,11 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(() => {
+    // ⚠️ Chromium won't hand out a few places whole (the home folder, Downloads).
+    // Left unanswered, Electron never settles the page's request for one, so a
+    // drop of it did nothing at all. Refused, the page reads the dropped
+    // folder's list of files instead (`src/lib/dropped.ts`).
+    session.defaultSession.on('file-system-access-restricted', (_event, _details, callback) => callback('deny'))
     // Hub pages (profile, account) open in a window this app owns, signed in
     // as the current user — the desktop session lives here and nowhere else.
     installHubHandoff({ icon: ICON })

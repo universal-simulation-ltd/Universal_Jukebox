@@ -86,10 +86,10 @@ writes; `playlistIo.ts` does the files.
 ## Dropping things on the window
 
 On the website and the desktop app, a music folder, songs or a playlist can be
-dropped anywhere (`DropMusic.tsx`, `src/lib/dropped.ts`). Chrome and Edge keep a
-dropped folder as if it had been chosen; Firefox and Safari hold it until the page
-closes, as their own picker does. So does the desktop app for now: its Electron 33
-never answers for a dropped folder's handle (Electron 44 does).
+dropped anywhere (`DropMusic.tsx`, `src/lib/dropped.ts`). Chrome, Edge and
+the desktop app keep a dropped folder as if it had been chosen; Firefox and Safari
+hold it until the page closes, as their own picker does. (The desktop app needs
+Electron 44 for this: 33 never answered for a dropped folder's handle.)
 
 ## Several folders — added, rescanned, removed
 

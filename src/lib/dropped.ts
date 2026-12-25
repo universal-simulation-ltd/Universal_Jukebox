@@ -6,17 +6,10 @@
 //
 // Chrome, Edge and the desktop app hand over the folder itself, which can be
 // kept: it is remembered like one chosen in the picker. Firefox and Safari give
-// a listing that lasts until the page closes, the same as their own picker.
+// a listing that lasts until the page closes, the same as their own picker. So
+// does any of them for a place it guards, such as Downloads, by refusing the handle.
 //
-// ⚠️ THE DESKTOP APP'S ELECTRON (33) NEVER ANSWERS `getAsFileSystemHandle` FOR A
-// DROP: the promise neither resolves nor rejects, so a drop did nothing at all.
-// It is given a moment there, then the listing is used, and the folder asks to
-// be chosen again on the next launch. Electron 44 answers in a millisecond
-// (both checked 2026-12-25), so the desktop app keeps the folder once it moves up.
-
-import { isDesktopApp } from './host'
-
-const DESKTOP_WAIT_MS = 1500
+// ⚠️ The desktop app needs Electron 44 for this: 33 never answered for a drop.
 
 export interface Dropped {
   /** Folders that can be kept. */
@@ -29,15 +22,10 @@ export interface Dropped {
 
 type HandleItem = DataTransferItem & { getAsFileSystemHandle?(): Promise<FileSystemHandle | null> }
 
-function answered<T>(asked: Promise<T | null> | undefined): Promise<T | null> | undefined {
-  if (!asked || !isDesktopApp()) return asked
-  return Promise.race([asked, new Promise<null>((resolve) => setTimeout(resolve, DESKTOP_WAIT_MS, null))])
-}
-
 export async function readDrop(data: DataTransfer): Promise<Dropped> {
   const items = [...data.items].filter((i) => i.kind === 'file') as HandleItem[]
   const asked = items.map((item) => ({
-    handle: answered(item.getAsFileSystemHandle?.().catch(() => null)),
+    handle: item.getAsFileSystemHandle?.().catch(() => null),
     entry: item.webkitGetAsEntry?.() ?? null,
     file: item.getAsFile(),
   }))
