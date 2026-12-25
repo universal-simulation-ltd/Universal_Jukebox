@@ -151,6 +151,7 @@ const app: Draft['app'] = {
   'tip_record_queue': 'duraklatmak için, Sıradaki için basılı tutun',
   'voice_not_found': 'Kitaplığınızda “{asked}” adında bir şey yok.',
   'tip_pull_down': 'Arama ve seçenekler için aşağı çekin',
+  'drop_music': 'Bir müzik klasörü ya da çalma listesi bırakın',
 }
 
 export default app

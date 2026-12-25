@@ -161,6 +161,7 @@ const app: Draft['app'] = {
   'tip_record_queue': 'pour mettre en pause, ou maintenez pour À suivre',
   'voice_not_found': 'Rien ne s’appelle « {asked} » dans votre bibliothèque.',
   'tip_pull_down': 'Tirez vers le bas pour chercher et trier',
+  'drop_music': 'Déposez un dossier de musique ou une playlist',
 }
 
 export default app

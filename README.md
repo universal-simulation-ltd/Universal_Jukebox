@@ -83,6 +83,14 @@ writes; `playlistIo.ts` does the files.
 - **Paths are written from the music folder**, so the file works in another player
   once it is kept in that folder.
 
+## Dropping things on the window
+
+On the website and the desktop app, a music folder, songs or a playlist can be
+dropped anywhere (`DropMusic.tsx`, `src/lib/dropped.ts`). Chrome and Edge keep a
+dropped folder as if it had been chosen; Firefox and Safari hold it until the page
+closes, as their own picker does. So does the desktop app for now: its Electron 33
+never answers for a dropped folder's handle (Electron 44 does).
+
 ## Several folders — added, rescanned, removed
 
 **Adding a folder ADDS to your library** (2026-09-09). Before that it replaced
@@ -148,7 +156,8 @@ makes "remove this folder" a filter rather than a bookkeeping exercise. Prefixes
 are therefore kept unique: a second folder called `Music` is added as
 `Music (2)` — two folders that share a name are kept, both of them (James,
 2026-09-13). The only re-picks that mean *rescan that one* are the ones known
-to be the same folder: the phone apps' same uri, and a stranded folder chosen
+to be the same folder: the phone apps' same uri, a browser handle that
+`isSameEntry` says is one already here, and a stranded folder chosen
 again by name through its own **Choose folder** button.
 
 ⚠️ **A cost, paid once:** track ids changed shape, so a stored `album` fix from

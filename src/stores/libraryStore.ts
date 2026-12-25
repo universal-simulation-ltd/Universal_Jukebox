@@ -162,8 +162,10 @@ interface LibraryState {
   hydrate(): Promise<void>
   /** Stop a running scan, keeping everything found so far. */
   stopScan(): void
-  /** Choose a folder and ADD it to the library. */
+  /** Choose a folder and ADD it to the library, or read it again if it is already there. */
   pickFolder(): Promise<void>
+  /** The same for a folder dropped onto the window, which arrives already readable. */
+  addFolderHandle(handle: FileSystemDirectoryHandle): Promise<void>
   /**
    * A folder with no stored handle, chosen again through the directory picker
    * where there is one. Must be called from a click, like `regrantFolder`.
@@ -466,6 +468,24 @@ async function hydrateOnce(
  */
 let hydration: Promise<void> | null = null
 
+/**
+ * The folder of the library this handle IS, so choosing or dropping one that is
+ * already there reads it again instead of filing every song twice under
+ * "Music (2)". Two folders that only share a NAME stay two (`uniqueLabel`): the
+ * browser compares the folders themselves. A folder whose stored handle is
+ * gone (a library put back by `orphanRoots`) can only go by name, and only
+ * while it is waiting for its folder.
+ */
+async function rootOfHandle(state: LibraryState, handle: FileSystemDirectoryHandle): Promise<Root | undefined> {
+  if (state.trying) return undefined
+  for (const root of state.roots) {
+    try {
+      if (root.handle && (await root.handle.isSameEntry(handle))) return root
+    } catch { /* a handle that no longer opens: not this one */ }
+  }
+  return needAccessFrom(state.roots, state.tracks, state.filesByPath).find((r) => !r.handle && r.nativePath == null && isFolderNamed(r, handle.name))
+}
+
 /** How often a running scan publishes what it has found (see `runScan`). */
 const SCAN_PUBLISH_MS = 750
 
@@ -516,7 +536,22 @@ const rawStore = create<LibraryState>((set, get) => ({
       // The user cancelled the picker. Not an error, and not worth a message.
       return
     }
-    await runScan(set, get, handle, handle.name, handle)
+    await get().addFolderHandle(handle)
+  },
+
+  async addFolderHandle(handle) {
+    const again = await rootOfHandle(get(), handle)
+    if (!again) {
+      await runScan(set, get, handle, handle.name, handle)
+      return
+    }
+    // Its banner row, if it had one, stands down while it is read (`chooseFolderAgain`).
+    set({ reconnecting: [...get().reconnecting.filter((r) => r !== again.id), again.id] })
+    try {
+      await runScan(set, get, handle, handle.name, handle, again.id)
+    } finally {
+      set({ reconnecting: get().reconnecting.filter((r) => r !== again.id) })
+    }
   },
 
   async chooseFolderAgain(id) {

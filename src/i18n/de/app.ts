@@ -151,6 +151,7 @@ const app: Draft['app'] = {
   'tip_record_queue': 'zum Pausieren, oder halten für Als Nächstes',
   'voice_not_found': 'In deiner Mediathek gibt es nichts namens „{asked}“.',
   'tip_pull_down': 'Nach unten ziehen für Suche und Optionen',
+  'drop_music': 'Musikordner oder Playlist hier ablegen',
 }
 
 export default app

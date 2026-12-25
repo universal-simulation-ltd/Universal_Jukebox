@@ -18,6 +18,7 @@ import AlbumGrid from './components/AlbumGrid'
 import AlbumView, { ShuffleGlyph } from './components/AlbumView'
 import ArtistList from './components/ArtistList'
 import ArtistView from './components/ArtistView'
+import DropMusic from './components/DropMusic'
 import ErrorBanner from './components/ErrorBanner'
 import ExampleNotice from './components/ExampleNotice'
 import Landing from './components/Landing'
@@ -32,6 +33,7 @@ import ScanBanner from './components/ScanBanner'
 import SkippedBanner from './components/SkippedBanner'
 import ShuffleLibrary from './components/ShuffleLibrary'
 import JukeboxShelves from './components/JukeboxShelves'
+import PlaylistNotice from './components/PlaylistNotice'
 import GenreIndex from './components/GenreIndex'
 import Settings from './components/Settings'
 import Tidy from './components/Tidy'
@@ -539,6 +541,9 @@ function WebApp() {
         {/* The error slot — and, for a track whose file was not there, the
             way back to its folder. See `ErrorBanner`. */}
         <ErrorBanner />
+        {/* A playlist dropped before there is any music; with some, the
+            Jukebox tab says it beside the shelves. */}
+        {!hasLibrary && <PlaylistNotice />}
         <SkippedBanner />
 
         {/* ⚠️ Only on the LIBRARY views. The skipped-files list is a report
@@ -888,6 +893,7 @@ function WebApp() {
       {/* Above everything, and outside the Now Playing row its button is in,
           so turning the phone cannot close it — see `useBedside`. */}
       <BedsideHost />
+      <DropMusic />
       <ScrollTopButton />
 
       {/* Not in the phone apps (James, 2026-09-28, from the UX review): there

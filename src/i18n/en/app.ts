@@ -167,4 +167,5 @@ export default {
   'tip_record_queue': 'to pause, or hold for Up next', // the phone app's version: a tap pauses or plays, a hold opens the queue
   'tip_pull_down': 'Pull down for search and options', // first-run hint at the top of Artists, Albums and Songs on a phone: the search box and options fold away above the list until you pull down. Keep short
   'voice_not_found': 'Nothing called “{asked}” in your library.', // after "Hey Google, play … on Jukebox" found nothing; {asked} is what was said
+  'drop_music': 'Drop a music folder or a playlist', // over the whole window while files are dragged onto it
 } as const

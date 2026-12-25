@@ -151,6 +151,7 @@ const app: Draft['app'] = {
   'tip_record_queue': 'per mettere in pausa, o tieni premuto per Prossimi',
   'voice_not_found': 'Niente che si chiami «{asked}» nella tua libreria.',
   'tip_pull_down': 'Trascina giù per cercare e per le opzioni',
+  'drop_music': 'Trascina qui una cartella di musica o una playlist',
 }
 
 export default app
