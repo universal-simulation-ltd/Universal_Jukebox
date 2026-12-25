@@ -180,6 +180,16 @@ export default function About() {
               </a>
             ),
           })}
+          {/* The app's own page. Not in the phone apps, whose credit line is
+              their one link out. */}
+          {!phone && (
+            <>
+              {' '}
+              <a href="https://www.unisim.co.uk/jukebox-app" target="_blank" rel="noreferrer" className="text-orange-700 underline-offset-2 hover:underline dark:text-orange-400">
+                unisim.co.uk/jukebox-app
+              </a>
+            </>
+          )}
         </p>
       </div>
     </div>
