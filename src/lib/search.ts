@@ -22,7 +22,7 @@ import type { Album, Track } from './types'
 // object and dies with it.
 //
 // Fields are joined with "\n", which `fold` can never produce (it only emits
-// a–z, 0–9 and spaces), so a needle can match inside one field but never
+// letters, digits and spaces), so a needle can match inside one field but never
 // across two: the result is exactly the per-field `includes` it replaces.
 const foldedTracks = new WeakMap<Track, string>()
 const foldedAlbums = new WeakMap<Album, string>()

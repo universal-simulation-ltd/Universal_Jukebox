@@ -83,3 +83,11 @@ describe('the tab counts', () => {
     expect(tabCounts(ALBUMS, TRACKS, 'nothing here')).toEqual({ albums: 0, artists: 0, tracks: 0 })
   })
 })
+
+describe('other alphabets', () => {
+  const kino = [track({ id: 'k1', title: 'Группа крови', artist: 'Кино' }), track({ id: 'k2', title: 'Side C' })]
+  it('finds the song typed, not the whole library', () => {
+    expect(matchTracks(kino, 'кино').map((t) => t.id)).toEqual(['k1'])
+    expect(matchTracks(kino, 'битлз')).toEqual([])
+  })
+})

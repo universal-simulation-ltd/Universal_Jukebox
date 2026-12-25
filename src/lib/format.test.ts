@@ -54,6 +54,17 @@ describe('totalTime', () => {
 })
 
 describe('fold', () => {
+  it('keeps every alphabet, so a title in one can be found and told apart', () => {
+    expect(fold('Кино - Группа крови')).toBe('кино группа крови')
+    expect(fold('Μελωδία')).toBe('μελωδια')
+    expect(fold('宇多田ヒカル')).toBe('宇多田ヒカル'.normalize('NFD'))
+    expect(fold('فيروز')).toBe('فيروز')
+  })
+  it('writes ø, ß and ı plainly, and drops an apostrophe', () => {
+    expect(fold('Møs Straße Işık')).toBe('mos strasse isik')
+    expect(fold("don't")).toBe('dont')
+    expect(fold('Don’t')).toBe('dont')
+  })
   // Accents ARE folded for search even though `albumKey` deliberately does not
   // fold them: a search box must find "Bjork" when the tag says "Björk", while
   // a key must never merge two records that differ.
