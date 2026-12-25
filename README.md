@@ -659,7 +659,7 @@ library to music library so it always matches what is on my iPhone").
 - **Left out and counted**, in the skipped report: Apple Music downloads (DRM),
   iCloud-only songs, songs whose file has gone (the Music app still lists
   songs moved to the Bin), and Apple Lossless, which Chromium cannot decode
-  (`canPlayType('audio/mp4; codecs="alac"')` is empty in Electron 33).
+  (`canPlayType('audio/mp4; codecs="alac"')` is empty in Electron 44 too).
 - **Signed with the Developer ID, hardened runtime** (`build/entitlements.mac.plist`,
   copied from Universal PDF), not notarised. `NSAppleMusicUsageDescription` is
   in the Info.plist for the Media & Apple Music permission.
