@@ -100,9 +100,8 @@ review may want an account to try it with; nothing else needs one.
 
 ## Google Play Console: Data safety
 
-⚠️ **James approves these before they are sent.** As far as this repo records,
-Play still shows the last import (2026-10-12), "no data collected", so 1.1 changes
-the public Data safety section. Answer by answer:
+**Sent 2026-12-25 with James's yes, for 1.1.** Ask him again before any change.
+Answer by answer:
 
 | Question | Last recorded import (2026-10-12) | For 1.1 |
 |---|---|---|
