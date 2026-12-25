@@ -49,7 +49,9 @@
       "out/pt-PT/android/03-album.png",
       "out/pt-PT/android/04-lyrics.png",
       "out/pt-PT/android/05-machines.png",
-      "out/pt-PT/android/06-bedside.png"
+      "out/pt-PT/android/06-bedside.png",
+      "out/pt-PT/android/07-podcasts.png",
+      "out/pt-PT/android/08-audiobooks.png"
     ]
   }
 }

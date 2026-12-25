@@ -1,4 +1,5 @@
 {
+  "brandBar": true,
   "app": "Universal Jukebox",
   "icon": "../ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png",
   "captures": "draw",
