@@ -199,7 +199,14 @@ export default function NowPlaying() {
         {ceremony ? (
           <div className={`flex flex-col justify-center ${landscape ? 'min-h-0' : 'min-h-[8rem]'} ${startAligned}`}>
             <CeremonyCount />
-            <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{t('player.cueing_up')}</p>
+            {/* Which song, so there is something to cancel or swipe past: two
+                songs of one album share a sleeve (James, 2026-12-26).
+                ⚠️ ONE LINE, THE HEIGHT "Cueing up…" WAS (13px at 1.5), cut
+                short with "…": a line more here would move the record. */}
+            <p className="mt-1 max-w-full truncate text-[15px] leading-[19.5px] font-medium text-slate-700 dark:text-slate-200">
+              <span className="sr-only">{t('player.cueing_up')} </span>
+              {track.title}
+            </p>
             {/* The way out, here only where there is no transport under the
                 record (the desktop's column): on a phone it takes the
                 transport's place instead (`ceremonyWayOut` below). */}
@@ -473,6 +480,7 @@ function SongWords({ track, landscape, still = false }: { track: Track; landscap
 function SwipeWords({ landscape, children }: { landscape: boolean; children: React.ReactNode }) {
   const row = useSwipeWords((s) => s.row)
   const track = usePlayerStore(currentTrack)
+  const counting = usePlayerStore((s) => s.ceremony)
   // The way the row last went — kept through a spring back to the middle, so
   // the lines that stay put don't snap to moving as it settles.
   const way = useRef(0)
@@ -499,7 +507,9 @@ function SwipeWords({ landscape, children }: { landscape: boolean; children: Rea
     artist: !!track && coming.length > 0 && coming.every((song) => artistOf(song) === artistOf(track)),
     album: !!track && coming.length > 0 && coming.every((song) => song.albumId === track.albumId && song.year === track.year),
   }
-  if (!keep.artist && !keep.album) {
+  // During the countdown the numerals stand where the artist and album would:
+  // there is no line to keep, and they would stay put under the title coming in.
+  if (counting || (!keep.artist && !keep.album)) {
     return (
       <div className="relative" style={{ overflowX: 'clip' }}>
         <div style={place(0)}>{children}</div>

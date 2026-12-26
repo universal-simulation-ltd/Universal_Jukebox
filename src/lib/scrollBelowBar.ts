@@ -15,8 +15,17 @@ export function scrollBelowBar(el: Element | null, reduced: boolean): void {
   window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' })
 }
 
-/** Where the navbar ends, in the viewport — 0 if there is none. */
+/**
+ * Where the navbar ends, in the viewport — 0 if there is none at the top.
+ *
+ * ⚠️ The SDK's navbar sits along the BOTTOM of a phone-width web page. Its
+ * bottom edge is then the bottom of the screen, and Now Playing, putting the
+ * song's details midway between "the bar" and the record, pushed them 343px
+ * down behind the record (2026-12-26).
+ */
 export function navBarBottom(): number {
   const bar = document.querySelector('header')?.closest('[style*="sticky"]') ?? document.querySelector('header')
-  return bar ? bar.getBoundingClientRect().bottom : 0
+  if (!bar) return 0
+  const { top, bottom } = bar.getBoundingClientRect()
+  return top > window.innerHeight / 2 ? 0 : bottom
 }
