@@ -8,9 +8,6 @@ const native: Draft['native'] = {
   'tab_tracks': 'Brani',
   'tab_shelves': 'Scaffali',
   'tab_tune': 'Regola',
-  'choose_tabs_title': 'Scegli le tue schede', // first open: the sheet asking which tabs go on the bottom bar
-  'choose_tabs_note': 'Tune c’è sempre e lì puoi cambiarle quando vuoi.', // first open: under the list of tabs; Tune is the settings tab
-  'choose_tabs_go': 'Inizia', // first open: the button that keeps the ticked tabs
   'welcome_card_title': 'Ti diamo il benvenuto in Universal Jukebox',
   'welcome_card_body': 'Ascolta la musica che hai già sul telefono su giradischi, cassetta, lettore CD o jukebox, con le parole che girano intorno al disco. Segui i tuoi podcast e ascolta audiolibri. La tua musica non viene mai caricata e non serve un account.',
   'tab_count_found_one': '{count} trovato',

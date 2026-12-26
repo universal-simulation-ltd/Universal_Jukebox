@@ -132,7 +132,7 @@ function settings(extra = {}) {
  * The app's once-only moves to a new default (`adoptOnce`, settingsStore.ts and
  * NativeApp.tsx), marked as done: each would write its own default over
  * `settings` at the first launch (Songs back to the Record bin). And the
- * first-open tab chooser (TabChooser.tsx), marked as answered.
+ * first-open tab chooser (Welcome.tsx), marked as answered.
  */
 const DONE_ONCE = [
   'jukebox:shelf-standard',

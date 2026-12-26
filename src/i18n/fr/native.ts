@@ -9,9 +9,6 @@ const native: Draft['native'] = {
   'tab_tracks': 'Morceaux',
   'tab_shelves': 'Étagères',
   'tab_tune': 'Régler',
-  'choose_tabs_title': 'Choisis tes onglets', // first open: the sheet asking which tabs go on the bottom bar
-  'choose_tabs_note': 'Tune est toujours là, et tu peux les changer à tout moment.', // first open: under the list of tabs; Tune is the settings tab
-  'choose_tabs_go': 'Commencer', // first open: the button that keeps the ticked tabs
   'welcome_card_title': 'Bienvenue dans Universal Jukebox',
   'welcome_card_body': 'Écoute la musique déjà sur ton téléphone sur une platine, une cassette, un lecteur CD ou un juke-box, les paroles tournant autour du disque. Suis tes podcasts et écoute des livres audio. Ta musique n’est jamais envoyée et aucun compte n’est nécessaire.',
   'tab_count_found_one': '{count} trouvé',

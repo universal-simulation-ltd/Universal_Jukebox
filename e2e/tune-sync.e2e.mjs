@@ -151,7 +151,7 @@ async function device({ uid = null, seed = {}, iphone = false } = {}) {
     await context.addInitScript(() => {
       if (location.protocol === 'about:') return
       sessionStorage.setItem('jukebox:store-capture', '1')
-      // A fresh phone asks which tabs go on the bar first (TabChooser, 2026-12-06): asked.
+      // A fresh phone asks which tabs go on the bar first (Welcome.tsx): asked.
       localStorage.setItem('jukebox:tabs-chosen', '1')
     })
   }

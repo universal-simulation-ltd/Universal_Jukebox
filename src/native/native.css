@@ -1144,23 +1144,5 @@ html.dark .jx-mix-disc:not(.empty) { box-shadow: 0 10px 22px -12px rgba(0, 0, 0,
 .jx-resume-row i svg { width: 18px; height: 18px; }
 .jx-mini-open { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
-/* The first open's tab chooser (TabChooser): a row per tab, ticked or not. */
-.jx-tabpick { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
-.jx-tabpick-row { gap: 14px; }
-.jx-tabpick-row b { flex: 1; text-align: left; }
-.jx-row.on.jx-tabpick-row b { color: inherit; }
-.jx-row.jx-tabpick-row > span.jx-tabpick-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--jx-line); color: var(--jx-mute); flex: none; }
-.jx-tabpick-icon svg { width: 22px; height: 22px; }
-.jx-row.jx-tabpick-row.on > span.jx-tabpick-icon { color: var(--jx-acc); }
-/* The SDK Tick's look (pick several): a slanted box, filled with a tick when on. */
-.jx-row.jx-tabpick-row > span.jx-tabpick-tick { display: grid; place-items: center; position: relative; isolation: isolate; width: 26px; height: 22px; color: #fff; flex: none; }
-.jx-tabpick-tick::before {
-  content: ''; position: absolute; inset: 0 4px; z-index: -1; border-radius: 5px; transform: skewX(-20deg);
-  border: 1.5px solid var(--jx-mute); box-sizing: border-box;
-}
-.jx-tabpick-tick svg { width: 14px; height: 14px; }
-.jx-row.jx-tabpick-row.on > span.jx-tabpick-tick::before { background: var(--jx-fill); border-color: var(--jx-fill); }
-.jx-tabpick .jx-btn:disabled { opacity: .45; }
-
 /* The slanted tile the artist pictures are cut to (see .jx-cover.round). */
 :root { --jx-slant-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 136.4 100' preserveAspectRatio='none'%3E%3Cpath d='M47.4 0.0L125.4 0.0Q136.4 0.0 132.6 10.3L103.8 89.7Q100.0 100.0 89.0 100.0L11.0 100.0Q0.0 100.0 3.8 89.7L32.6 10.3Q36.4 0.0 47.4 0.0Z'/%3E%3C/svg%3E"); }

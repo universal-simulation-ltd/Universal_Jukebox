@@ -8,9 +8,6 @@ const native: Draft['native'] = {
   'tab_tracks': 'Şarkılar',
   'tab_shelves': 'Raflar',
   'tab_tune': 'Ayarla',
-  'choose_tabs_title': 'Sekmelerini seç', // first open: the sheet asking which tabs go on the bottom bar
-  'choose_tabs_note': 'Tune her zaman orada, bunları istediğin zaman oradan değiştirebilirsin.', // first open: under the list of tabs; Tune is the settings tab
-  'choose_tabs_go': 'Başla', // first open: the button that keeps the ticked tabs
   'welcome_card_title': 'Universal Jukebox’a hoş geldin',
   'welcome_card_body': 'Telefonundaki müziği bir pikapta, kasetçalarda, CD çalarda ya da jukebox’ta çal; sözler plağın çevresinde dönsün. Podcast’lerini takip et, sesli kitap da dinle. Müziğin asla yüklenmez, hesap gerekmez.',
   'tab_count_found_one': '{count} bulundu',

@@ -61,7 +61,6 @@ import { goBack } from './shell'
 import { shownName } from '../lib/format'
 import { WelcomeScreen } from './WelcomeScreen'
 import { NewFeatures } from './whatsNew'
-import { TabChooser } from './TabChooser'
 import { Welcome } from './Welcome'
 import { useKeepAwake } from '../lib/keepAwake'
 import { useHitsStore } from '../stores/hitsStore'
@@ -678,10 +677,8 @@ export default function NativeApp() {
       <BedsideHost />
       {/* "New features", once after an update (whatsNew.tsx). */}
       <NewFeatures />
-      {/* The welcome, on a fresh install's first open (Welcome.tsx), then… */}
-      <Welcome />
-      {/* …which tabs go on the bar (TabChooser, which waits for it). */}
-      <TabChooser tabs={TABS} />
+      {/* The welcome, then (on a fresh install) which tabs go on the bar (Welcome.tsx). */}
+      <Welcome tabs={TABS} />
     </div>
   )
 }
