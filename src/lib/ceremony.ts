@@ -25,6 +25,37 @@ import type { CeremonyMode } from '../stores/settingsStore'
  */
 export const CEREMONY_COOLDOWN_MS = 0
 
+/**
+ * Should a swipe on Now Playing (or its Next / Previous, which move the records
+ * the same way) count down before the song it lands on starts?
+ *
+ * Only when the music was at rest (James, 2026-12-26: "when paused on now
+ * playing then swipe to next track do the countdown for it to start again to
+ * give them a chance to cancel or swipe again"). While music is playing, a
+ * swipe goes straight on, as it always has.
+ *
+ * ⚠️ `!playing` ALONE IS NOT "PAUSED". It is also false for a moment inside a
+ * change of track, while the next file loads or the needle is off, and the
+ * second of two quick taps on Next lands exactly there.
+ *
+ * ⚠️ A countdown already running counts as at rest: nothing is sounding, and
+ * swiping again must start the count afresh for the new song.
+ *
+ * Every mode but 'off' counts. The others say when an ARRIVAL is worth
+ * showing; this is a way to change your mind, which no album rule bears on.
+ */
+export function shouldCountAfterSwipe(d: {
+  mode: CeremonyMode
+  reducedMotion: boolean
+  ceremony: boolean
+  playing: boolean
+  /** A file loading, a change-over or a crossfade under way. */
+  changing: boolean
+}): boolean {
+  if (d.mode === 'off' || d.reducedMotion) return false
+  return d.ceremony || (!d.playing && !d.changing)
+}
+
 export interface CeremonyDecision {
   mode: CeremonyMode
   /** `prefers-reduced-motion`. */

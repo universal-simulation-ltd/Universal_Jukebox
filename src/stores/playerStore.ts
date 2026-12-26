@@ -28,7 +28,7 @@ import { newSeed, shuffleQueue, type ShuffleKind } from '../lib/libraryView'
 import { resumeQueue } from '../lib/voicePlan'
 import { queueWithout } from '../lib/queueRemoval'
 import { CROSSFADE_LIMITS, settings, useSettingsStore } from './settingsStore'
-import { shouldRunCeremony } from '../lib/ceremony'
+import { shouldCountAfterSwipe, shouldRunCeremony } from '../lib/ceremony'
 import { artistKey, changeBetween, planHandover, type Change, type Handover } from '../lib/transition'
 import { navigate } from '../lib/route'
 import { cachedIntro, introHold, INTRO_HOLD_MAX, INTRO_MIN, measureIntro } from '../lib/intro'
@@ -199,6 +199,10 @@ interface PlayerState {
   skipCeremony(): void
   /** Stop the countdown and do NOT start the song: pressed by mistake (James, 2026-12-18). */
   cancelCeremony(): void
+  /** A swipe has begun during the countdown: stop counting while the finger decides. */
+  holdCeremony(): void
+  /** That swipe went nowhere: count again from the start. A no-op unless held. */
+  resumeCeremony(): void
   /** The long first countdown's "Don't show this again": straight to the usual 2, 1, now and from then on. */
   shortenCeremony(): void
   /**
@@ -388,7 +392,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (orderIndex === cursor) return
     // A jump is a play, and two records at once is not a preview.
     get().stopPreview()
-    playAt(set, get, orderIndex, false, options?.onDeck)
+    // Read NOW, before anything moves — see `shouldCountAfterSwipe`.
+    const { ceremony, playing, loading, handover } = get()
+    const count = !!options?.onDeck && shouldCountAfterSwipe({
+      mode: settings().ceremonyMode,
+      reducedMotion: prefersReducedMotion(),
+      ceremony,
+      playing,
+      changing: loading || handover || audio.crossfading(),
+    })
+    // The old song's count must not run out while the new one is copied.
+    if (count && ceremony) get().holdCeremony()
+    playAt(set, get, orderIndex, false, options?.onDeck, count)
   },
 
   seekTo(seconds) {
@@ -464,6 +479,19 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (!get().ceremony || !get().ceremonyLong) return
     clearCeremony()
     countDown(set, get, COUNT_FROM)
+  },
+
+  holdCeremony() {
+    if (!get().ceremony) return
+    clearCeremony()
+    ceremonyHeld = true
+  },
+
+  resumeCeremony() {
+    if (!ceremonyHeld || !get().ceremony) return
+    clearCeremony()
+    set({ armDown: false })
+    countDown(set, get, get().ceremonyLong ? FIRST_COUNT_FROM : COUNT_FROM)
   },
 
   cancelCeremony() {
@@ -813,11 +841,14 @@ export const HANDOVER = { LIFT_MS: 420, SWAP_IN_MS: 620, FADE_OUT_SEC: 0.32, FAD
 const NEEDLE_RETURN_MS = 380
 
 let ceremonyTimers: number[] = []
+/** The countdown is stopped under a swipe (`holdCeremony`), its timers cleared. */
+let ceremonyHeld = false
 let handoverTimer: number | null = null
 
 function clearCeremony(): void {
   for (const t of ceremonyTimers) clearTimeout(t)
   ceremonyTimers = []
+  ceremonyHeld = false
 }
 
 function clearHandover(): void {
@@ -1322,7 +1353,12 @@ function startCeremonyOrPlay(set: Set, get: Get, track: Track | undefined) {
     return
   }
 
-  const from = ceremonyDone || !settings().longFirstCount ? COUNT_FROM : FIRST_COUNT_FROM
+  cueUp(set, get, track, file, false)
+}
+
+/** Load `track` silently and count down to it. */
+function cueUp(set: Set, get: Get, track: Track, file: SourceFile, onDeck: boolean) {
+  const from = get().ceremonyDone || !settings().longFirstCount ? COUNT_FROM : FIRST_COUNT_FROM
   set({
     ceremony: true,
     armDown: false,
@@ -1331,7 +1367,11 @@ function startCeremonyOrPlay(set: Set, get: Get, track: Track | undefined) {
     // the record player into position as the countdown goes"). It is cleared at
     // the landing beat below, not at the end — the record is on the deck before
     // the pickup meets it, which is the order the two things happen in life.
-    deckPhase: 'arriving',
+    //
+    // ⚠️ Not after a swipe, which has already put the record there: 'arriving'
+    // would also keep `DeckSwiper` holding its still picture, and refusing the
+    // next swipe, for most of the count.
+    deckPhase: onDeck ? 'idle' : 'arriving',
     // Recorded when the ceremony STARTS, not when it finishes. Both are read by
     // the cooldown, and starting is the moment the user actually experienced.
     lastCeremonyAlbumId: track.albumId,
@@ -1381,6 +1421,7 @@ function advance(set: Set, get: Get, delta: number, naturalEnd = false) {
     if (repeat === 'off') {
       // The end of the queue. Stop rather than wrapping silently — and take the
       // needle off, since nothing is going to follow it.
+      if (ceremonyHeld) get().cancelCeremony()
       clearHandover()
       clearBlend()
       audio.pause('end of queue')
@@ -1411,7 +1452,7 @@ function advance(set: Set, get: Get, delta: number, naturalEnd = false) {
  * becomes the current one, so the error names the track the user chose rather
  * than leaving them on the previous one with a message about a different song.
  */
-function playAt(set: Set, get: Get, nextCursor: number, naturalEnd = false, onDeck = false) {
+function playAt(set: Set, get: Get, nextCursor: number, naturalEnd = false, onDeck = false, count = false) {
   const { order } = get()
   // ⚠️ Read BEFORE the cursor moves. What is leaving the deck is what decides
   // whether this is a blend or a record change, and one line further down it is
@@ -1422,9 +1463,9 @@ function playAt(set: Set, get: Get, nextCursor: number, naturalEnd = false, onDe
   // A Music-library song not played before is copied first. The cursor has
   // already moved (see above), so the screen names the song that is coming.
   if (track && whenPlayable(set, track, () => {
-    if (get().cursor === nextCursor) playPrepared(set, get, from, track, naturalEnd, onDeck)
+    if (get().cursor === nextCursor) playPrepared(set, get, from, track, naturalEnd, onDeck, count)
   })) return
-  playPrepared(set, get, from, track, naturalEnd, onDeck)
+  playPrepared(set, get, from, track, naturalEnd, onDeck, count)
 }
 
 /**
@@ -1442,6 +1483,8 @@ function playPrepared(
   naturalEnd: boolean,
   /** The new record is ALREADY on the deck — a swipe put it there. */
   onDeck = false,
+  /** Count down to it first: the swipe came while paused (`shouldCountAfterSwipe`). */
+  count = false,
 ) {
   const file = track ? useLibraryStore.getState().fileFor(track) : null
   if (!file || !track) {
@@ -1451,6 +1494,17 @@ function playPrepared(
   }
   publishNowPlaying(track)
   prefetchNext(get)
+
+  // Held: the song swiped to had no file, so `skipPast` came on to this one —
+  // still owed its count, and nothing else would end the one on screen.
+  if (count || ceremonyHeld) {
+    clearCeremony()
+    clearHandover()
+    clearBlend()
+    if (get().handover) set({ handover: false })
+    cueUp(set, get, track, file, onDeck)
+    return
+  }
 
   const planned = handoverFor(from, track)
   /**

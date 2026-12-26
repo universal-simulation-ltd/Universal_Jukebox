@@ -126,6 +126,10 @@ export default function DeckSwiper({
   const phase = usePlayerStore((s) => s.deckPhase)
   const blend = usePlayerStore((s) => s.blend)
   const jumpTo = usePlayerStore((s) => s.jumpTo)
+  // A swipe during the countdown stops it until the finger has decided, or the
+  // song being swiped away would start part-way through the swipe.
+  const holdCeremony = usePlayerStore((s) => s.holdCeremony)
+  const resumeCeremony = usePlayerStore((s) => s.resumeCeremony)
   const liveSec = usePlayerStore((s) => s.durationSec)
   const albums = useLibraryStore((s) => s.albums)
   const setting = useSettingsStore((s) => s.deck)
@@ -583,6 +587,7 @@ export default function DeckSwiper({
 
   /** A swipe that went nowhere: everything back to its place, and the queue put away once it is. */
   const springBack = () => {
+    resumeCeremony()
     setAnimate(true)
     setDrag(0)
     if (unqueue.current !== null) window.clearTimeout(unqueue.current)
@@ -683,6 +688,7 @@ export default function DeckSwiper({
     }
     if (roomFor(way) === 0 || indexAt(way) === null) return false
     holding.current = true
+    holdCeremony()
     if (unqueue.current !== null) {
       window.clearTimeout(unqueue.current)
       unqueue.current = null
@@ -718,6 +724,8 @@ export default function DeckSwiper({
     pending.current -= way
     if (!pressedLatest.current(way)) {
       pending.current = 0
+      // Nothing further that way, and a countdown is running: let it finish.
+      if (usePlayerStore.getState().ceremony) return
       if (way > 0) usePlayerStore.getState().next()
       else usePlayerStore.getState().previous()
     }
@@ -728,6 +736,8 @@ export default function DeckSwiper({
     return () => {
       mounted.current = false
       pending.current = 0
+      // Left mid-swipe: nothing else would ever finish a held countdown.
+      usePlayerStore.getState().resumeCeremony()
     }
   }, [])
 
@@ -881,6 +891,7 @@ export default function DeckSwiper({
           const dx = e.clientX - from.x
           const dy = e.clientY - from.y
           if (Math.abs(dx) <= 8 || Math.abs(dx) <= Math.abs(dy)) return
+          holdCeremony()
           if (!wordsFor) {
             const songs = new Map<number, Track>()
             for (let k = -roomFor(-1); k <= roomFor(1); k++) {

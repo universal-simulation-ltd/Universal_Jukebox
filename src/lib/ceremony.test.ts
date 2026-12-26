@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CEREMONY_COOLDOWN_MS, shouldRunCeremony, type CeremonyDecision } from './ceremony'
+import { CEREMONY_COOLDOWN_MS, shouldCountAfterSwipe, shouldRunCeremony, type CeremonyDecision } from './ceremony'
 
 // ⚠️ The cooldown is currently ZERO — the gate is deliberately off (see
 // `ceremony.ts`). The tests that are ABOUT the cooldown therefore pass their
@@ -210,5 +210,30 @@ describe('browsing the grid, clicking album after album', () => {
       }
     })
     expect(fired).toEqual([0, 320_000])
+  })
+})
+
+describe('shouldCountAfterSwipe', () => {
+  const paused = { mode: 'always' as const, reducedMotion: false, ceremony: false, playing: false, changing: false }
+
+  it('counts when the music is paused', () => {
+    expect(shouldCountAfterSwipe(paused)).toBe(true)
+  })
+
+  it('goes straight on while music is playing', () => {
+    expect(shouldCountAfterSwipe({ ...paused, playing: true })).toBe(false)
+  })
+
+  it('does not mistake the middle of a track change for a pause', () => {
+    expect(shouldCountAfterSwipe({ ...paused, changing: true })).toBe(false)
+  })
+
+  it('counts afresh when swiped again during the count, even as the file loads', () => {
+    expect(shouldCountAfterSwipe({ ...paused, ceremony: true, changing: true })).toBe(true)
+  })
+
+  it('never counts with the animation off or motion reduced', () => {
+    expect(shouldCountAfterSwipe({ ...paused, mode: 'off' })).toBe(false)
+    expect(shouldCountAfterSwipe({ ...paused, reducedMotion: true })).toBe(false)
   })
 })
