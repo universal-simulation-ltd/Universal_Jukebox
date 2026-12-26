@@ -11,6 +11,7 @@
 // for both in a dev browser.
 
 import { useEffect, useRef, useState } from 'react'
+import { useRateApp } from '@unisim/sdk'
 import { hasMusicLibrary } from '../lib/appleMusic'
 import { useT } from '../i18n'
 import { creditLinks } from '../components/creditLinks'
@@ -201,6 +202,8 @@ export function YourMusic() {
 /** About Universal Jukebox and the knowledge base — the website's Advanced menu. */
 export function AboutAndHelp() {
   const t = useT()
+  // The phone's store page for this app, once it has one (SDK rateApp.ts).
+  const rate = useRateApp()
   return (
     <section className="jx-card jx-tune-card jx-tune-wrap" aria-label={t('native.about_and_help')}>
       <button type="button" className="jx-row" onClick={() => navigate({ view: 'help' })}>
@@ -225,6 +228,12 @@ export function AboutAndHelp() {
         </span>
         <span className="jx-chev" aria-hidden>›</span>
       </button>
+      {rate && (
+        <button type="button" className="jx-row" onClick={() => window.location.assign(rate.href)}>
+          <span><b>{rate.label}</b></span>
+          <span className="jx-chev" aria-hidden>›</span>
+        </button>
+      )}
       <p className="jx-credit">{t.rich('about.app_made_by', creditLinks(t, 'jx-credit-link'))}</p>
     </section>
   )
