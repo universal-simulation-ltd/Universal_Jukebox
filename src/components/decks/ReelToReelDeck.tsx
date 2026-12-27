@@ -1,6 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { outerTangent, packRadius, revolutionSeconds, sectorPath, type Point } from '../../lib/reels'
-import type { DeckFaceProps } from './face'
+import { ALBUM_BOX, type DeckFaceProps } from './face'
+import { slideInner, slideOuter } from './slide'
+import { useRewound } from './useRewound'
 import { Scrubber } from './scrub'
 import { useT } from '../../i18n'
 import { rotary, rotaryDetents, turnShare } from '../../lib/scrub'
@@ -83,14 +85,13 @@ const TAPE_SPEED = (2 * Math.PI * REEL.FULL) / 3.2
 const CAPSTAN = { x: 71, y: TAPE_Y - TAPE / 2 - 1.5, r: 1.5 }
 const PINCH = { x: 71, y: TAPE_Y + TAPE / 2 + 3.1, r: 3.1 }
 
-export default function ReelToReelDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, controls }: DeckFaceProps) {
+export default function ReelToReelDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, slide, controls }: DeckFaceProps) {
   const t = useT()
   // ⚠️ `useId` gives ids with colons in them, which break `url(#…)` in some
   // engines — the cassette's note. Two decks on one page (the Settings
   // miniature beside the real one) must not share a mask.
   const uid = useId().replace(/:/g, '')
   const flangeMask = `jb-r2r-flange-${uid}`
-  const labelClip = `jb-r2r-label-${uid}`
   const plate = `jb-r2r-plate-${uid}`
   const metal = `jb-r2r-metal-${uid}`
   const packFill = `jb-r2r-pack-${uid}`
@@ -109,7 +110,11 @@ export default function ReelToReelDeck({ progress, engaged, spinning, reduced, u
   const [winding, setWinding] = useState(false)
   const at = held ?? progress
   const supply = packRadius(1 - at, REEL.HUB, REEL.FULL)
-  const takeUp = packRadius(at, REEL.HUB, REEL.FULL)
+  // The take-up reel stays on the machine when the supply reel is changed, so it
+  // is seen to run back empty. The supply reel's own refilling is hidden: it is
+  // off the machine by then.
+  const wound = useRewound(progress, reduced)
+  const takeUp = packRadius(held ?? wound, REEL.HUB, REEL.FULL)
   const spoolsTurning = spinning && !winding
 
   // The tape, off the OUTSIDE of each pack — the left of the supply reel, the
@@ -128,6 +133,9 @@ export default function ReelToReelDeck({ progress, engaged, spinning, reduced, u
     `L ${offTakeUp.x} ${offTakeUp.y}`,
   ].join(' ')
 
+  /** The tape is off the machine with its reel. */
+  const threaded = Math.max(0, 1 - 6 * (slide?.away ?? 0))
+
   // The meters read something only while the tape is moving past a head.
   const reading = engaged && spinning
 
@@ -143,18 +151,8 @@ export default function ReelToReelDeck({ progress, engaged, spinning, reduced, u
           {/* Turned aluminium: lighter towards the rim, and — being a lathe's
               rings — the same all the way round, so the flange can turn under
               a light that does not. */}
-          <radialGradient id={metal} cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0" stopColor="#9aa3b1" />
-            <stop offset="0.5" stopColor="#c9d0da" />
-            <stop offset="0.86" stopColor="#e7ebf0" />
-            <stop offset="0.93" stopColor="#aeb6c2" />
-            <stop offset="1" stopColor="#dde2e8" />
-          </radialGradient>
-          <radialGradient id={packFill} cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0.4" stopColor="#3a271a" />
-            <stop offset="0.9" stopColor="#5e412b" />
-            <stop offset="1" stopColor="#7a5738" />
-          </radialGradient>
+          <FlangeMetal id={metal} />
+          <PackFill id={packFill} />
           <linearGradient id={bevel} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="rgba(255,255,255,.1)" />
             <stop offset="1" stopColor="rgba(255,255,255,0)" />
@@ -174,22 +172,7 @@ export default function ReelToReelDeck({ progress, engaged, spinning, reduced, u
               reels: drawn once, centred on the origin, and moved to each hub.
               The windows are drawn small and then stroked, round-joined, back
               out to size — which is the cheap way to round a sector's corners. */}
-          <mask id={flangeMask} maskUnits="userSpaceOnUse" x={-REEL.FLANGE} y={-REEL.FLANGE} width={REEL.FLANGE * 2} height={REEL.FLANGE * 2}>
-            <circle cx="0" cy="0" r={REEL.FLANGE} fill="white" />
-            {[0, 120, 240].map((at) => (
-              <path
-                key={at}
-                d={sectorPath({ x: 0, y: 0 }, REEL.WINDOW_IN + 1, REEL.WINDOW_OUT - 1, at + 14, at + 94)}
-                fill="black"
-                stroke="black"
-                strokeWidth="2"
-                strokeLinejoin="round"
-              />
-            ))}
-          </mask>
-          <clipPath id={labelClip}>
-            <circle cx={REEL.SUPPLY.x} cy={REEL.SUPPLY.y} r={REEL.LABEL} />
-          </clipPath>
+          <FlangeMask id={flangeMask} />
         </defs>
 
         {/* The faceplate. Dark in both themes — the black deck is the one the
@@ -223,54 +206,22 @@ export default function ReelToReelDeck({ progress, engaged, spinning, reduced, u
         {/* The packs and the flange behind them. Neither has a feature to turn
             — a pack is rings — so neither needs to; only the front flange
             below does, and its windows are what you see turning. */}
-        {[
-          { at: REEL.SUPPLY, pack: supply },
-          { at: REEL.TAKE_UP, pack: takeUp },
-        ].map(({ at, pack }, i) => (
-          <g key={i}>
-            <circle cx={at.x} cy={at.y} r={REEL.FLANGE} fill="#3f4652" />
-            <circle cx={at.x} cy={at.y} r={REEL.FLANGE - 0.8} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="0.6" />
-            <circle cx={at.x} cy={at.y} r={pack} fill={`url(#${packFill})`} />
-            {/* The wind's edge, catching the light. */}
-            <circle cx={at.x} cy={at.y} r={Math.max(REEL.HUB, pack - 0.3)} fill="none" stroke="rgba(255,226,190,.28)" strokeWidth="0.5" />
-          </g>
-        ))}
+        {/* The supply reel's bare spindle, for while it is off the machine. */}
+        <circle cx={REEL.SUPPLY.x} cy={REEL.SUPPLY.y} r="6" fill="#12161d" stroke="rgba(255,255,255,.1)" strokeWidth="0.5" />
+        <circle cx={REEL.SUPPLY.x} cy={REEL.SUPPLY.y} r="2.3" fill="#e5e9ef" stroke="#64748b" strokeWidth="0.35" />
+        <Pack at={REEL.TAKE_UP} radius={takeUp} fill={packFill} />
 
         {/* The tape, drawn over the packs and the heads and UNDER the front
             flanges — it runs between the two flanges of each spool, so it shows
             through their windows and comes out from behind the rim. Its ends
             are worked out afresh from each pack's size (`outerTangent`), so it
             stays on the reels as they fill and empty. */}
-        <path d={path} fill="none" stroke="#6f4b2f" strokeWidth={TAPE} strokeLinejoin="round" />
-        <path d={path} fill="none" stroke="rgba(255,220,180,.22)" strokeWidth={TAPE * 0.3} strokeLinejoin="round" transform="translate(0 -0.3)" />
+        {/* Unthreaded while the supply reel is off: it would lead to nothing. */}
+        <g style={{ opacity: threaded, transition: slide?.animate ? 'opacity 160ms ease-out' : undefined }}>
+          <Tape path={path} />
+        </g>
 
         {/* The front flanges and the hubs: the part that turns. */}
-        <Spool
-          at={REEL.SUPPLY}
-          radius={supply}
-          turn={turn}
-          spinning={spoolsTurning}
-          reduced={reduced}
-          mask={flangeMask}
-          metal={metal}
-        >
-          {/* The album, on the supply reel's hub. */}
-          {url ? (
-            <image
-              href={url}
-              x={REEL.SUPPLY.x - REEL.LABEL}
-              y={REEL.SUPPLY.y - REEL.LABEL}
-              width={REEL.LABEL * 2}
-              height={REEL.LABEL * 2}
-              preserveAspectRatio="xMidYMid slice"
-              clipPath={`url(#${labelClip})`}
-              style={{ animation: labelFade }}
-            />
-          ) : (
-            <circle cx={REEL.SUPPLY.x} cy={REEL.SUPPLY.y} r={REEL.LABEL} fill={`hsl(${hue} 46% 54%)`} />
-          )}
-          <circle cx={REEL.SUPPLY.x} cy={REEL.SUPPLY.y} r={REEL.LABEL} fill="none" stroke="rgba(15,23,42,.35)" strokeWidth="0.5" />
-        </Spool>
         <Spool
           at={REEL.TAKE_UP}
           radius={takeUp}
@@ -360,6 +311,35 @@ export default function ReelToReelDeck({ progress, engaged, spinning, reduced, u
         <Keys engaged={engaged} spinning={spinning} />
       </svg>
 
+      {/* The supply reel: what comes off and goes on. It ALONE follows a swipe
+          or a crossfade (James, 2026-12-27), so it has a layer of its own —
+          HTML, because a transform inside the SVG would be in ITS units. */}
+      <div
+        className="pointer-events-none absolute"
+        style={{
+          left: `${ALBUM_BOX.reel.x}%`,
+          top: `${(ALBUM_BOX.reel.y / 90) * 100}%`,
+          width: `${ALBUM_BOX.reel.w}%`,
+          height: `${(ALBUM_BOX.reel.h / 90) * 100}%`,
+        }}
+        aria-hidden
+      >
+        <div className="absolute inset-0" style={slide ? slideOuter(slide) : undefined}>
+          <div className="absolute inset-0" style={slide ? slideInner(slide) : undefined}>
+            <SupplyReel
+              radius={supply}
+              turn={turn}
+              spinning={spoolsTurning}
+              reduced={reduced}
+              url={url}
+              hue={hue}
+              labelFade={labelFade}
+              path={path}
+            />
+          </div>
+        </div>
+      </div>
+
       {controls && (
         <>
           {/* Positions are the keys' own, as shares of the drawing's 100 × 90. */}
@@ -412,6 +392,129 @@ export default function ReelToReelDeck({ progress, engaged, spinning, reduced, u
   )
 }
 
+/** Tape, in the brown it is, with the light along it. */
+function Tape({ path }: { path: string }) {
+  return (
+    <>
+      <path d={path} fill="none" stroke="#6f4b2f" strokeWidth={TAPE} strokeLinejoin="round" />
+      <path d={path} fill="none" stroke="rgba(255,220,180,.22)" strokeWidth={TAPE * 0.3} strokeLinejoin="round" transform="translate(0 -0.3)" />
+    </>
+  )
+}
+
+function PackFill({ id }: { id: string }) {
+  return (
+    <radialGradient id={id} cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0.4" stopColor="#3a271a" />
+      <stop offset="0.9" stopColor="#5e412b" />
+      <stop offset="1" stopColor="#7a5738" />
+    </radialGradient>
+  )
+}
+
+function FlangeMetal({ id: metal }: { id: string }) {
+  return (
+    <radialGradient id={metal} cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stopColor="#9aa3b1" />
+      <stop offset="0.5" stopColor="#c9d0da" />
+      <stop offset="0.86" stopColor="#e7ebf0" />
+      <stop offset="0.93" stopColor="#aeb6c2" />
+      <stop offset="1" stopColor="#dde2e8" />
+    </radialGradient>
+  )
+}
+
+function FlangeMask({ id: flangeMask }: { id: string }) {
+  return (
+    <mask id={flangeMask} maskUnits="userSpaceOnUse" x={-REEL.FLANGE} y={-REEL.FLANGE} width={REEL.FLANGE * 2} height={REEL.FLANGE * 2}>
+      <circle cx="0" cy="0" r={REEL.FLANGE} fill="white" />
+      {[0, 120, 240].map((at) => (
+        <path
+          key={at}
+          d={sectorPath({ x: 0, y: 0 }, REEL.WINDOW_IN + 1, REEL.WINDOW_OUT - 1, at + 14, at + 94)}
+          fill="black"
+          stroke="black"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+      ))}
+    </mask>
+  )
+}
+
+/** The flange at the back of a reel, and the tape wound on it. */
+function Pack({ at, radius, fill }: { at: Point; radius: number; fill: string }) {
+  return (
+    <g>
+      <circle cx={at.x} cy={at.y} r={REEL.FLANGE} fill="#3f4652" />
+      <circle cx={at.x} cy={at.y} r={REEL.FLANGE - 0.8} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="0.6" />
+      <circle cx={at.x} cy={at.y} r={radius} fill={`url(#${fill})`} />
+      {/* The wind's edge, catching the light. */}
+      <circle cx={at.x} cy={at.y} r={Math.max(REEL.HUB, radius - 0.3)} fill="none" stroke="rgba(255,226,190,.28)" strokeWidth="0.5" />
+    </g>
+  )
+}
+
+/**
+ * The supply reel, whole — the album's own reel, filling its parent. Drawn by
+ * the machine, and by `DeckSwiper` for the one coming on (full, and still), so
+ * the reel that arrives is the reel that plays.
+ */
+export function SupplyReel({ radius = REEL.FULL, turn = 0, spinning = false, reduced, url, hue, labelFade, path }: {
+  radius?: number
+  turn?: number
+  spinning?: boolean
+  reduced: boolean
+  url: string | null
+  hue: number
+  labelFade?: string
+  /** The machine's tape, for the length of it that shows through this reel's windows. */
+  path?: string
+}) {
+  const uid = useId().replace(/:/g, '')
+  const mask = `jb-supply-flange-${uid}`
+  const metal = `jb-supply-metal-${uid}`
+  const pack = `jb-supply-pack-${uid}`
+  const label = `jb-supply-label-${uid}`
+  const rim = `jb-supply-rim-${uid}`
+  const { x, y, w, h } = ALBUM_BOX.reel
+  return (
+    <svg viewBox={`${x} ${y} ${w} ${h}`} className="absolute inset-0 h-full w-full" aria-hidden>
+      <defs>
+        <FlangeMetal id={metal} />
+        <PackFill id={pack} />
+        <FlangeMask id={mask} />
+        <clipPath id={label}>
+          <circle cx={REEL.SUPPLY.x} cy={REEL.SUPPLY.y} r={REEL.LABEL} />
+        </clipPath>
+        <clipPath id={rim}>
+          <circle cx={REEL.SUPPLY.x} cy={REEL.SUPPLY.y} r={REEL.FLANGE} />
+        </clipPath>
+      </defs>
+      <Pack at={REEL.SUPPLY} radius={radius} fill={pack} />
+      {path && <g clipPath={`url(#${rim})`}><Tape path={path} /></g>}
+      <Spool at={REEL.SUPPLY} radius={radius} turn={turn} spinning={spinning} reduced={reduced} mask={mask} metal={metal} record>
+        {/* The album, on the reel's hub. */}
+        {url ? (
+          <image
+            href={url}
+            x={REEL.SUPPLY.x - REEL.LABEL}
+            y={REEL.SUPPLY.y - REEL.LABEL}
+            width={REEL.LABEL * 2}
+            height={REEL.LABEL * 2}
+            preserveAspectRatio="xMidYMid slice"
+            clipPath={`url(#${label})`}
+            style={{ animation: labelFade }}
+          />
+        ) : (
+          <circle cx={REEL.SUPPLY.x} cy={REEL.SUPPLY.y} r={REEL.LABEL} fill={`hsl(${hue} 46% 54%)`} />
+        )}
+        <circle cx={REEL.SUPPLY.x} cy={REEL.SUPPLY.y} r={REEL.LABEL} fill="none" stroke="rgba(15,23,42,.35)" strokeWidth="0.5" />
+      </Spool>
+    </svg>
+  )
+}
+
 /**
  * One reel's front flange and hub — the part that turns — with whatever is on
  * the hub (`children`: the album, or the machine's bare metal) turning with it.
@@ -428,8 +531,10 @@ export default function ReelToReelDeck({ progress, engaged, spinning, reduced, u
  * surface there moves with it.
  */
 function Spool({
-  at, radius, turn, spinning, reduced, mask, metal, children,
+  at, radius, turn, spinning, reduced, mask, metal, children, record = false,
 }: {
+  /** The album's reel: `DeckSwiper` turns it upright as a swipe carries it off. */
+  record?: boolean
   at: Point
   radius: number
   /** How far a finger has wound it, degrees — outside the motor's turn. */
@@ -446,6 +551,7 @@ function Spool({
     <g transform={turn ? `rotate(${turn % 360} ${at.x} ${at.y})` : undefined}>
     <g
       ref={turning}
+      data-record={record ? 'reverse' : undefined}
       style={{
         transformOrigin: `${at.x}px ${at.y}px`,
         animation: reduced ? undefined : `jb-spin ${base}s linear infinite reverse`,

@@ -6,8 +6,9 @@ import { createContext } from 'react'
  * change track on animated view have the prev or next track swipe in at same
  * time. On the vinyl the needle could stay and just the records move."
  *
- * Only the ceremonial deck reads it. The VINYL face moves just its record, so
- * the tonearm stays where it is; every other face is moved whole by `Deck`.
+ * Only the ceremonial deck reads it. The face moves just its album — the
+ * record, the disc, the picture on the phone's screen — and the machine stays
+ * where it is; only a change of MACHINE is moved whole, by `Deck` (`discOnly`).
  *
  * ⚠️ THE RECORDS TRAVEL ON AN ARC, like records on a wheel (James, 2026-09-11:
  * "the right record needs to follow an arc so it ends up where the current
@@ -51,8 +52,8 @@ export interface DeckSlide {
    */
   away?: number
   /**
-   * The machine stays and only its medium moves: a change between two records
-   * on one CD player (James, 2026-09-15: "on a track change from cd player to
+   * The machine stays and only its album moves: a change between two albums on
+   * the same machine. Every machine since 2026-12-27; first the CD player (James, 2026-09-15: "on a track change from cd player to
    * cd player, the player should stay where it is whilst the cd moves out and
    * in"). The vinyl deck always works this way. Off, every other machine moves
    * whole, which is right when the machine itself is changing.

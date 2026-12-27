@@ -244,19 +244,31 @@ export function swipeReach(pixels: number, travelPx: number, room: number, extra
  * slot 0 is that well. `SHAPES[style].seat` says where it is.
  */
 export interface Seat {
+  /** Its centre's distance right of the deck's middle — 0 but for the reel-to-reel's left-hand spool. */
+  x?: number
   y: number
   scale: number
+  /**
+   * How much of the album's square is cut off the top, and as much again off
+   * the bottom, once it is in place: a cassette's label and the pocket player's
+   * screen are wider than they are tall. A share of the square's height.
+   */
+  crop?: number
 }
 
 export const ON_THE_DECK: Seat = { y: 0, scale: 1 }
 
 /** How one record in the row around the deck is drawn — see `rowPose`. */
 export interface RowPose {
+  /** Pixels right of its place in the row, on the way to a seat that is off centre. */
+  x: number
   /** Pixels below the deck's level. */
   y: number
   /** Against the deck's own size. */
   scale: number
   opacity: number
+  /** Cut off the top and the bottom — see `Seat.crop`. None by a peek's place. */
+  crop: number
 }
 
 /**
@@ -282,6 +294,8 @@ export function rowPose(slot: number, sag: number, peekScale: number, seat: Seat
   const far = Math.abs(slot)
   const near = Math.min(1, far)
   return {
+    x: (seat.x ?? 0) * (1 - near),
+    crop: (seat.crop ?? 0) * (1 - near),
     y: seat.y + (sag - seat.y) * near * near,
     scale: seat.scale + (peekScale - seat.scale) * near,
     opacity: far <= 1 ? 1 - 0.4 * far : Math.max(0, 0.6 * (2 - far)),

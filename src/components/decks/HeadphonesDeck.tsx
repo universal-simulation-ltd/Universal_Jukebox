@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import type { DeckFaceProps } from './face'
+import { AlbumPicture } from './AlbumPicture'
 import { useT } from '../../i18n'
 import { mediaElements } from '../../lib/audio'
 import { ensureGraph, ensureRunning } from '../../lib/audioGraph'
@@ -74,10 +75,8 @@ function at(pts: Pt[], cum: number[], s: number): Pt {
   return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }
 }
 
-export default function HeadphonesDeck({ progress, spinning, reduced, url, hue, labelFade, controls, meter = true }: DeckFaceProps) {
+export default function HeadphonesDeck({ progress, spinning, reduced, url, hue, labelFade, slide, controls, meter = true }: DeckFaceProps) {
   const t = useT()
-  const uid = useId().replace(/:/g, '')
-  const artClip = `jb-hp-art-${uid}`
   const plugged = spinning
   const [drag, setDrag] = useState<Pt | null>(null)
   const plug = drag ?? (plugged ? JACK : LOOSE)
@@ -218,12 +217,6 @@ export default function HeadphonesDeck({ progress, spinning, reduced, url, hue, 
   return (
     <div ref={box} className="jx-hp absolute inset-0">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" aria-hidden>
-        <defs>
-          <clipPath id={artClip}>
-            <rect x="31" y="10" width="38" height="38" rx="2.5" />
-          </clipPath>
-        </defs>
-
         {/* The wire, the earphones and the plug, under the phone so the plug
             goes into it. */}
         <path d={pathOf(points)} className="jx-hp-wire" fill="none" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
@@ -249,10 +242,8 @@ export default function HeadphonesDeck({ progress, spinning, reduced, url, hue, 
         {/* The phone. */}
         <rect x="24" y="2" width="52" height="92" rx="9" className="jx-hp-phone" />
         <rect x="27" y="5" width="46" height="86" rx="6.5" fill="#f6f2ec" />
-        <g clipPath={`url(#${artClip})`}>
-          <rect x="31" y="10" width="38" height="38" fill={`hsl(${hue} 44% 50%)`} />
-          {url && <image href={url} x="31" y="10" width="38" height="38" preserveAspectRatio="xMidYMid slice" style={{ animation: labelFade }} />}
-        </g>
+        {/* The empty place the album slides out of and in to — `AlbumPicture`, below. */}
+        <rect x="31.3" y="10.3" width="37.4" height="37.4" rx="2.3" fill="rgba(0,0,0,.08)" />
         <rect x="31" y="56" width="38" height="1.4" rx="0.7" fill="rgba(0,0,0,.12)" />
         <rect x="31" y="56" width={bar} height="1.4" rx="0.7" className="jx-hp-fill-svg" />
         <g fill="#1c1714">
@@ -267,6 +258,7 @@ export default function HeadphonesDeck({ progress, spinning, reduced, url, hue, 
         )}
         <rect x="44" y="86.5" width="12" height="1.2" rx="0.6" fill="rgba(0,0,0,.25)" />
       </svg>
+      <AlbumPicture style="headphones" url={url} hue={hue} slide={slide} labelFade={labelFade} />
 
       {controls && (
         <>

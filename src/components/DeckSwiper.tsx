@@ -4,17 +4,21 @@ import { flushSync } from 'react-dom'
 import { resolveDeck } from '../lib/decks'
 import { ON_THE_DECK, blendSlideMs, rowPose, swipeReach, swipeSteps, type Seat } from '../lib/transition'
 import { SHAPES, type DeckFaceProps } from './decks/face'
+import { AlbumSquare } from './decks/AlbumPicture'
+import { CompactDisc, Single } from './decks/Discs'
+import CassetteDeck from './decks/CassetteDeck'
+import CdDeck from './decks/CdDeck'
+import JukeboxDeck from './decks/JukeboxDeck'
 import { usePrefersReducedMotion } from '../lib/usePrefersReducedMotion'
 import type { Album, Track } from '../lib/types'
 import { useLibraryStore } from '../stores/libraryStore'
 import { usePlayerStore } from '../stores/playerStore'
 import { useSettingsStore, type DeckStyle } from '../stores/settingsStore'
 import { ARC_ACROSS, ARC_RISE, DeckSlideContext, type DeckSlide } from './decks/slide'
-import { Medium } from './UpNextReel'
 import { HalfSleeve, Sleeve, VinylRecord } from './decks/VinylRecord'
 import PocketDeck from './decks/PocketDeck'
 import HeadphonesDeck from './decks/HeadphonesDeck'
-import ReelToReelDeck from './decks/ReelToReelDeck'
+import ReelToReelDeck, { SupplyReel } from './decks/ReelToReelDeck'
 import { fallbackHue } from '../lib/art'
 import { grooveRings } from '../lib/grooves'
 import { haptic } from '../lib/haptics'
@@ -245,18 +249,24 @@ export default function DeckSwiper({
   // the deck is placed against this instead.
   const deckWrap = useRef<HTMLDivElement>(null)
   const [centreY, setCentreY] = useState(8 + size / 2)
+  /** And across: not the box's middle when it is padded on one side (`inset`, lying down). */
+  const [centreX, setCentreX] = useState<number | null>(null)
   useLayoutEffect(() => {
     const measureCentre = () => {
       const deck = deckWrap.current?.querySelector('[role="button"]')
       const outer = box.current
       if (!deck || !outer) return
       const r = deck.getBoundingClientRect()
-      setCentreY(Math.round(r.top - outer.getBoundingClientRect().top + r.height / 2))
+      const o = outer.getBoundingClientRect()
+      setCentreY(Math.round(r.top - o.top + r.height / 2))
+      const wrap = deckWrap.current?.getBoundingClientRect()
+      if (wrap) setCentreX(wrap.left - o.left + wrap.width / 2)
     }
     measureCentre()
     window.addEventListener('resize', measureCentre)
     return () => window.removeEventListener('resize', measureCentre)
-  }, [size, showing, roomAbove])
+    // The machines are different heights, so choosing another moves the middle.
+  }, [size, showing, roomAbove, deckStyle, beside, inset])
 
   // ⚠️ A CROSSFADE ACROSS A CHANGE OF RECORD SLIDES THE MACHINES (James,
   // 2026-09-11) — the same move as a swipe, driven by the player over the
@@ -414,7 +424,7 @@ export default function DeckSwiper({
       const r = el?.getBoundingClientRect()
       return r ? r.left + r.width / 2 : null
     }
-    const mid = centre(box.current)
+    const mid = centre(deckWrap.current)
     const left = centre(leftPeek.current)
     const right = centre(rightPeek.current)
     return {
@@ -423,7 +433,12 @@ export default function DeckSwiper({
     }
   }
 
-  // ⚠️ ON TO THE SAME CD PLAYER, THE PLAYER STAYS (James, 2026-09-15: "on a
+  // ⚠️ ON TO THE SAME MACHINE, THE MACHINE STAYS — every one of them since
+  // James, 2026-12-27: "on the phone, for instance, just have the album that
+  // moves onto the screen into the perfect position instead of having a
+  // different phone every time". The album alone is in the row, and lands at
+  // its `seat`: the phone's screen, the cassette's label, the reel's spindle.
+  // The CD player was first (James, 2026-09-15: "on a
   // track change from cd player to cd player, the player should stay where it
   // is whilst the cd moves out and in"). Then only the disc is in the row: it
   // leaves from the player's well rather than from the middle of the deck, and
@@ -432,7 +447,8 @@ export default function DeckSwiper({
   // during a crossfade or a hold.
   const dragSeat = drag === 0 ? undefined : seatOf(styleAt(drag < 0 ? nextIndex : prevIndex), deckStyle)
   const seat = incoming ? incoming.seat : arriving ? arriving.seat : dragSeat
-  const seatPx: Seat = seat ? { y: seat.y * size, scale: seat.scale } : ON_THE_DECK
+  const seatPx: Seat = seat ? { x: (seat.x ?? 0) * size, y: seat.y * size, scale: seat.scale, crop: seat.crop } : ON_THE_DECK
+  const seatX = seatPx.x ?? 0
 
   /** Pixels per place along the row — the travel on the side records are coming from. */
   const unit = drag < 0 ? reach.toRight : reach.toLeft
@@ -472,7 +488,7 @@ export default function DeckSwiper({
     // the sleeve quicker or next one slower to avoid overlap without it taking
     // too long"): all the way in by `INTO_SLEEVE_AT` of the swipe, and in that
     // share of the time once let go, while the next comes at its usual pace.
-    x: intoSleeve ? Math.max(-1, drag / INTO_SLEEVE_AT) * (size / 2) : x,
+    x: intoSleeve ? Math.max(-1, drag / INTO_SLEEVE_AT) * (size / 2) : x + deckPose.x - seatX,
     // Against the medium's own seat: the whole deck for a record, the well for a disc.
     y: intoSleeve ? 0 : deckPose.y - seatPx.y,
     scale: intoSleeve ? 1 : deckPose.scale / seatPx.scale,
@@ -487,6 +503,19 @@ export default function DeckSwiper({
     holding: arriving !== null,
     sleeveAt,
     sameSleeve,
+  }
+
+  /**
+   * Is the record `slot` places away drawn as the album alone, or on its whole
+   * machine? Alone when it would go on to the machine NEXT TO IT in the row, on
+   * the deck's side — so the answer does not change as a swipe brings the row
+   * along, and a peek is never redrawn where it stands.
+   */
+  const aloneAt = (slot: number): boolean => {
+    const towards = slot - Math.sign(slot)
+    // While a blend runs the cursor is already on the record coming in.
+    const machine = towards === 0 && !incoming ? deckStyle : styleAt(indexAt(towards))
+    return seatOf(styleAt(indexAt(slot)), machine) !== undefined
   }
 
   /** A record crossfade is sliding the machines — the peeks are a track stale. */
@@ -505,10 +534,11 @@ export default function DeckSwiper({
     const pose = rowPose(slot + drag, sag, peekScale, seatPx)
     return {
       // A queued record waits a whole travel further out than the peek.
-      shift: (slot - peekSlot) * (slot > 0 ? reach.toRight : reach.toLeft) + x,
+      shift: (slot - peekSlot) * (slot > 0 ? reach.toRight : reach.toLeft) + x + pose.x,
       lift: pose.y - sag,
       scale: pose.scale / peekScale,
       opacity: pose.opacity,
+      crop: pose.crop,
       transition: animate ? 'move' : 'fade',
       // ⚠️ ON THE RECORD PLAYING'S OWN CURVE AND CLOCK (James, 2026-11-02: "If
       // swipe quickly the current overlaps the oncoming next - it shouldn't").
@@ -607,13 +637,15 @@ export default function DeckSwiper({
    */
   const turnUpright = () => {
     const record = deckWrap.current?.querySelector<HTMLElement>('[data-record]')
+    // A tape reel turns the other way, and goes on turning that way.
+    const upTo = record?.dataset.record === 'reverse' ? 0 : 360
     if (!record || typeof record.animate !== 'function') return
     const now = getComputedStyle(record).transform
     const m = new DOMMatrixReadOnly(now && now !== 'none' ? now : undefined)
     const angle = ((Math.atan2(m.b, m.a) * 180) / Math.PI + 360) % 360
     upright.current?.cancel()
     upright.current = record.animate(
-      [{ transform: `rotate(${angle}deg)` }, { transform: 'rotate(360deg)' }],
+      [{ transform: `rotate(${angle}deg)` }, { transform: `rotate(${upTo}deg)` }],
       { duration: UPRIGHT_MS, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' },
     )
   }
@@ -753,7 +785,12 @@ export default function DeckSwiper({
       className={
         beside
           ? 'relative flex justify-center py-2'
-          : 'relative flex w-screen justify-center overflow-hidden py-2 lg:w-auto lg:overflow-visible'
+          : `relative flex w-screen justify-center overflow-hidden py-2 lg:w-auto lg:overflow-visible ${
+              // A tall machine coming on where a short one stood (a jukebox after
+              // a cassette) is taller than this row until it lands: cut off only
+              // at the screen's edges while anything is moving.
+              queued || arriving || incoming ? 'supports-[overflow:clip]:overflow-x-clip supports-[overflow:clip]:overflow-y-visible' : ''
+            }`
       }
       style={{
         ...(roomAbove ? { paddingTop: 8 + roomAbove } : null),
@@ -780,6 +817,7 @@ export default function DeckSwiper({
               key={slot}
               album={albumAt(index)}
               bare={isSame(styleAt(index), deckStyle, albumAt(index)?.id, showing)}
+              alone={aloneAt(slot)}
               grooves={grooveRings(trackAt(index)?.durationSec)}
               style={styleAt(index)}
               side={slot > 0 ? 'right' : 'left'}
@@ -795,6 +833,7 @@ export default function DeckSwiper({
           ref={leftPeek}
           album={albumAt(prevIndex)}
           bare={isSame(styleAt(prevIndex), deckStyle, albumAt(prevIndex)?.id, showing)}
+          alone={aloneAt(-1)}
           grooves={grooveRings(trackAt(prevIndex)?.durationSec)}
           style={styleAt(prevIndex)}
           side="left"
@@ -810,6 +849,7 @@ export default function DeckSwiper({
           ref={rightPeek}
           album={albumAt(nextIndex)}
           bare={isSame(styleAt(nextIndex), deckStyle, albumAt(nextIndex)?.id, showing)}
+          alone={aloneAt(1)}
           grooves={grooveRings(trackAt(nextIndex)?.durationSec)}
           style={styleAt(nextIndex)}
           side="right"
@@ -824,15 +864,15 @@ export default function DeckSwiper({
           and size, then sent to the middle over the whole blend. */}
       {incoming && (
         <div
-          className="pointer-events-none absolute left-1/2 z-10"
-          style={{ top: centreY, width: size, height: size, transform: 'translate(-50%, -50%)' }}
+          className="pointer-events-none absolute z-10"
+          style={{ top: centreY, left: centreX ?? '50%', width: size, height: size, transform: 'translate(-50%, -50%)' }}
           aria-hidden
         >
           {/* Across on one curve, up and bigger on another: the arc. */}
           <div
             className="h-full w-full"
             style={{
-              transform: incoming.run ? 'translateX(0)' : `translateX(${reach.toRight}px)`,
+              transform: incoming.run ? `translateX(${seatX}px)` : `translateX(${reach.toRight}px)`,
               transition: incoming.run ? `transform ${ms}ms ${ARC_ACROSS}` : 'none',
             }}
           >
@@ -846,7 +886,17 @@ export default function DeckSwiper({
                 transition: incoming.run ? `transform ${ms}ms ${ARC_RISE}` : 'none',
               }}
             >
-              <Drawn album={incoming.album} style={incoming.style} deck={size} shown={size} grooves={standInGrooves(incoming.track)} record={incoming.same} />
+              <Drawn
+                album={incoming.album}
+                style={incoming.style}
+                deck={size}
+                shown={size}
+                grooves={standInGrooves(incoming.track)}
+                record={incoming.same}
+                alone={incoming.seat !== undefined}
+                crop={incoming.run ? seatPx.crop : 0}
+                cropMove={incoming.run ? `${ms}ms ${ARC_ACROSS}` : undefined}
+              />
             </div>
           </div>
         </div>
@@ -855,13 +905,13 @@ export default function DeckSwiper({
           shows it — drawn exactly where, and as big as, the peek finished. */}
       {arriving && (
         <div
-          className="pointer-events-none absolute left-1/2 z-10"
-          style={{ top: centreY, width: size, height: size, transform: 'translate(-50%, -50%)' }}
+          className="pointer-events-none absolute z-10"
+          style={{ top: centreY, left: centreX ?? '50%', width: size, height: size, transform: 'translate(-50%, -50%)' }}
           aria-hidden
         >
           {/* At the medium's seat — see `incoming` above. */}
-          <div className="relative h-full w-full" style={{ transform: `translateY(${seatPx.y}px) scale(${seatPx.scale})` }}>
-            <Drawn album={arriving.album} style={arriving.style} deck={size} shown={size} grooves={standInGrooves(arriving.track)} record />
+          <div className="relative h-full w-full" style={{ transform: `translate(${seatX}px, ${seatPx.y}px) scale(${seatPx.scale})` }}>
+            <Drawn album={arriving.album} style={arriving.style} deck={size} shown={size} grooves={standInGrooves(arriving.track)} record alone={arriving.seat !== undefined} crop={seatPx.crop} />
             {/* Coming half off it, in step with the deck's own beneath (`sleeveAt`). */}
             {arriving.style === 'vinyl' && <HalfSleeve since={sleeveAt} album={arriving.album} reduced={reduced} settled={arriving.same} />}
           </div>
@@ -974,6 +1024,8 @@ interface PeekMotion {
   lift: number
   scale: number
   opacity: number
+  /** How much of the picture its place on the machine hides — `Seat.crop`. */
+  crop?: number
   /** Glide there (a release), fade only (a drag follows the finger), or be there. */
   transition: 'move' | 'fade' | 'none'
   /** How long a `move` takes. A swipe's settle unless a whole blend says otherwise. */
@@ -985,10 +1037,10 @@ interface PeekMotion {
 }
 
 /**
- * Where the record arriving sits, when the machine on the deck stays put for it
- * — only when it goes on the SAME machine, and only a machine it can be taken
- * out of (`SHAPES[style].seat`: the CD player's disc). Undefined when the record
- * is the deck (vinyl already moves just its record) or the machine is changing.
+ * Where the album arriving sits, when the machine on the deck stays put for it
+ * (`SHAPES[style].seat`) — only when it goes on the SAME machine. Undefined when
+ * the record is the deck (vinyl already moves just its record) or the machine is
+ * changing.
  */
 /** How far through a same-album change the record playing is all the way into its sleeve. */
 const INTO_SLEEVE_AT = 0.55
@@ -1003,9 +1055,8 @@ function seatOf(arriving: DeckStyle, onDeck: DeckStyle): Seat | undefined {
 }
 
 /**
- * A neighbour, most of it off the edge of the screen — drawn as its own MEDIUM
- * (a record, a disc, a cassette, a single, a pocket player, a reel-to-reel), the same drawing
- * the row of records waiting to go on uses, scaled up.
+ * A neighbour, most of it off the edge of the screen — drawn as what a swipe
+ * will bring on: the album alone, or a different machine whole (`Drawn`).
  */
 // ⚠️ `forwardRef`, because this is React 18: a plain `ref` prop on a function
 // component is dropped with only a console warning — and for a while it was, so
@@ -1016,6 +1067,8 @@ const Peek = forwardRef<
     album: Album | undefined
     /** The album on the deck's own — drawn as a bare record, not a sleeve. */
     bare?: boolean
+    /** Without its machine, which is already on the deck. */
+    alone?: boolean
     style: DeckStyle
     side: 'left' | 'right'
     size: number
@@ -1028,7 +1081,7 @@ const Peek = forwardRef<
     motion: PeekMotion
     onClick(): void
   }
->(function Peek({ album, bare, style, side, size, deck, grooves, top, motion, onClick }, ref) {
+>(function Peek({ album, bare, alone, style, side, size, deck, grooves, top, motion, onClick }, ref) {
   const t = useT()
   return (
     <button
@@ -1046,7 +1099,7 @@ const Peek = forwardRef<
       className="absolute hover:opacity-90 focus-visible:opacity-100 lg:hidden"
       style={rowStyle(side, size, top, motion, style)}
     >
-      <Drawn album={album} style={style} deck={deck} shown={size} grooves={grooves} record={bare} />
+      <Drawn album={album} style={style} deck={deck} shown={size} grooves={grooves} record={bare} alone={alone} crop={motion.crop} cropMove={cropMove(motion)} />
     </button>
   )
 })
@@ -1057,9 +1110,10 @@ const Peek = forwardRef<
  * picture — it is out of sight unless a finger is bringing it in, so there is
  * never anything to tap.
  */
-function Queued({ album, bare, style, side, size, deck, grooves, top, motion }: {
+function Queued({ album, bare, alone, style, side, size, deck, grooves, top, motion }: {
   album: Album | undefined
   bare?: boolean
+  alone?: boolean
   style: DeckStyle
   side: 'left' | 'right'
   size: number
@@ -1070,7 +1124,7 @@ function Queued({ album, bare, style, side, size, deck, grooves, top, motion }: 
 }) {
   return (
     <div className="pointer-events-none absolute lg:hidden" style={rowStyle(side, size, top, motion, style)} aria-hidden>
-      <Drawn album={album} style={style} deck={deck} shown={size} grooves={grooves} record={bare} />
+      <Drawn album={album} style={style} deck={deck} shown={size} grooves={grooves} record={bare} alone={alone} crop={motion.crop} cropMove={cropMove(motion)} />
     </div>
   )
 }
@@ -1086,6 +1140,11 @@ function Queued({ album, bare, style, side, size, deck, grooves, top, motion }: 
  * a swipe still lands each record where the row draws it.
  */
 const SLEEVE_CLEAR_PX = 30
+
+/** The crop's glide, on the same curve and clock as the move it belongs to. */
+function cropMove(motion: PeekMotion): string | undefined {
+  return motion.transition === 'move' ? `${motion.ms ?? 240}ms ${motion.ease ?? 'cubic-bezier(.2,.8,.2,1)'}` : undefined
+}
 
 function rowStyle(side: 'left' | 'right', size: number, top: number, motion: PeekMotion, style?: DeckStyle): React.CSSProperties {
   const clear = style === 'vinyl' && side === 'right' ? SLEEVE_CLEAR_PX : 0
@@ -1115,8 +1174,7 @@ function rowStyle(side: 'left' | 'right', size: number, top: number, motion: Pee
  * and only then scaled: the record swiped away shrinks by transform, so a peek
  * drawn at its own size would have finer grooves than the record it replaces,
  * and the one arriving would have coarser ones than the record it becomes
- * (James, 2026-09-11: "New disc doesn't have enough lines"). Every other
- * machine moves whole (`Deck`), so its stand-in is the reel's `Medium`.
+ * (James, 2026-09-11: "New disc doesn't have enough lines").
  *
  * ⚠️ PINNED TO THE TOP LEFT, not left in the flow. A button centres its content
  * vertically, so a drawing in the flow sat part-way down a peek before the
@@ -1124,33 +1182,29 @@ function rowStyle(side: 'left' | 'right', size: number, top: number, motion: Pee
  * record it replaced (James, 2026-09-11: "Record still doesn't end in right
  * position").
  *
- * ⚠️ THE POCKET PLAYER IS THE DECK'S OWN FACE TOO, AT THE DECK'S PROPORTIONS.
- * Its reel `Medium` is a 50 × 72 player standing in a 76 square — so grown to
- * the deck's width it arrived two-thirds the size of the real one, which is as
- * wide as the deck and 1.4 times as tall, and jumped up to it on landing (James,
- * 2026-09-17: "the ipod when moving into position doesn't have its full size so
- * it jumps"). A pocket player has no medium to take out of it, so what slides
- * in IS the player: `PocketDeck`, drawn `shown` wide and `SHAPES.pocket`'s
- * ratio tall, centred on the square the row places it by — exactly the box the
- * deck draws it in. The CD player and the jukebox are left on their `Medium`:
- * what travels there is the disc or the record, going INTO the machine.
- *
- * ⚠️ THE REEL-TO-REEL TOO (2026-09-29), for the pocket player's reason. Its
- * `Medium` is one round spool, and grown to the deck's width that is a single
- * reel the size of a machine that holds two — it would land and turn into
- * something else entirely. The album is only the supply reel's label on that
- * deck, so what slides in is the machine with the album's reel on it, full,
- * at its own 0.9 ratio.
+ * ⚠️ EVERY OTHER MACHINE IS DRAWN ONE OF TWO WAYS, both by the machine's own
+ * code, so what lands is exactly what takes over from it:
+ *   - `alone`: the album without its machine, when the same machine is already
+ *     on the deck and staying there. A picture (`AlbumSquare`), a disc, a 45,
+ *     a reel of tape.
+ *   - otherwise the whole machine (`WHOLE`), because the machine is changing —
+ *     under `automatic`, a CD player giving way to a phone. In the deck's
+ *     proportions, centred on the square the row places it by: the box the deck
+ *     draws it in. (The reel's little `Medium` drawings were used for some of
+ *     these until 2026-12-27; each grew to the wrong size and jumped — James,
+ *     2026-09-17, of the pocket player.)
  */
 const WHOLE: Partial<Record<DeckStyle, React.ComponentType<DeckFaceProps>>> = {
   pocket: PocketDeck,
   reel: ReelToReelDeck,
-  // The phone and its earphones: no medium to take out either.
   headphones: HeadphonesDeck,
+  cassette: CassetteDeck,
+  cd: CdDeck,
+  jukebox: JukeboxDeck,
 }
 
 function Drawn({
-  album, style, deck, shown, grooves, record = false,
+  album, style, deck, shown, grooves, record = false, alone = false, crop = 0, cropMove: move,
 }: {
   album: Album | undefined
   style: DeckStyle
@@ -1159,8 +1213,15 @@ function Drawn({
   grooves?: number
   /** The record itself, not its sleeve — the one just come on, under the sleeve sliding off it. */
   record?: boolean
+  /** Without its machine — see `WHOLE`. */
+  alone?: boolean
+  /** Hidden at the top and the bottom of a picture on its way to its place — `Seat.crop`. */
+  crop?: number
+  /** How that glides: its time and curve. */
+  cropMove?: string
 }) {
   const art = useAlbumArt(album)
+  const hue = album ? fallbackHue(album.id) : 24
   // ⚠️ A RECORD BESIDE THE TURNTABLE IS ITS SLEEVE (James, 2026-11-02: "Side
   // records only show their sleeve album and then on change the sleeve moves
   // to the center and then the sleeve slides out to the left"). Peeks, the
@@ -1174,26 +1235,47 @@ function Drawn({
       </span>
     )
   }
+  if (alone && style !== 'vinyl') {
+    return (
+      <span className="absolute left-0 top-0 block" style={{ width: shown, height: shown }}>
+        {style === 'cd' ? (
+          <CompactDisc url={art} hue={hue} />
+        ) : style === 'jukebox' ? (
+          <Single url={art} hue={hue} />
+        ) : style === 'reel' ? (
+          <SupplyReel url={art} hue={hue} reduced />
+        ) : (
+          <AlbumSquare
+            style={style}
+            url={art}
+            hue={hue}
+            crop={crop}
+            transition={move ? `clip-path ${move}, -webkit-clip-path ${move}` : undefined}
+          />
+        )}
+      </span>
+    )
+  }
   const Whole = WHOLE[style]
   if (Whole) {
     const tall = shown * SHAPES[style].frame.ratio
     return (
-      <span className="absolute left-0 block" style={{ top: (shown - tall) / 2, width: shown, height: tall }}>
+      <span className="pointer-events-none absolute left-0 block" style={{ top: (shown - tall) / 2, width: shown, height: tall }}>
         <Whole
           progress={0}
           engaged={false}
           spinning={false}
           reduced
           url={art}
-          hue={album ? fallbackHue(album.id) : 24}
+          hue={hue}
+          meter={false}
         />
       </span>
     )
   }
-  const drawn = style === 'vinyl' ? deck : 76
   return (
-    <span className="absolute left-0 top-0 block origin-top-left" style={{ width: drawn, height: drawn, transform: `scale(${shown / drawn})` }}>
-      {style === 'vinyl' ? <VinylRecord album={album} grooves={grooves} /> : <Medium album={album} style={style} />}
+    <span className="absolute left-0 top-0 block origin-top-left" style={{ width: deck, height: deck, transform: `scale(${shown / deck})` }}>
+      <VinylRecord album={album} grooves={grooves} />
     </span>
   )
 }

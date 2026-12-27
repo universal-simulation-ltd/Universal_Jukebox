@@ -1,3 +1,6 @@
+import { SingleFace } from './Discs'
+import { JUKEBOX_WINDOW } from './face'
+import { slideInner, slideOuter } from './slide'
 import { useLevels } from '../../lib/useLevels'
 import type { DeckFaceProps } from './face'
 
@@ -48,9 +51,11 @@ const ARM = {
  * without anybody being able to say why. Left and right fix the width; the
  * aspect ratio takes the height. Same reasoning as `WELL` in `CdDeck.tsx`.
  */
-const WINDOW = { left: '15%', right: '15%', top: '10%' }
+// ⚠️ From `JUKEBOX_WINDOW` in `face.ts`, which `SHAPES.jukebox.seat` is worked
+// out from too: that is where a record swiped on to this machine lands.
+const WINDOW = { left: `${JUKEBOX_WINDOW.side * 100}%`, right: `${JUKEBOX_WINDOW.side * 100}%`, top: `${JUKEBOX_WINDOW.top * 100}%` }
 
-export default function JukeboxDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, meter = true }: DeckFaceProps) {
+export default function JukeboxDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, slide, meter = true }: DeckFaceProps) {
   const trackAngle = ARM.TRACK_START + progress * ARM.TRACK_TRAVEL
 
   /**
@@ -219,7 +224,10 @@ export default function JukeboxDeck({ progress, engaged, spinning, reduced, url,
         {/* The record, inside its own wrapper — it is the part the gripper
             brings across; the platter, the arm and the cabinet are the machine.
             Only its label fades — see `labelFade` in `face.ts`. */}
-        <div className="absolute inset-[7%]">
+        <div className="absolute" style={{ inset: `${JUKEBOX_WINDOW.inset * 100}%` }}>
+        {/* It ALONE follows a swipe or a crossfade; the cabinet stays. */}
+        <div className="absolute inset-0" style={slide ? slideOuter(slide) : undefined}>
+        <div className="absolute inset-0" style={slide ? slideInner(slide) : undefined}>
           {/* The record's shadow, on a disc that does not turn — see VinylDeck. */}
           <div className="absolute inset-0 rounded-full shadow-xl" aria-hidden />
           <div
@@ -241,38 +249,10 @@ export default function JukeboxDeck({ progress, engaged, spinning, reduced, url,
               animationPlayState: spinning ? 'running' : 'paused',
             }}
           >
-            <div
-              className="absolute inset-0 rounded-full opacity-[0.18]"
-              style={{
-                background:
-                  'repeating-radial-gradient(circle at 50% 50%, transparent 0 3px, rgba(255,255,255,.5) 3px 4px)',
-              }}
-            />
-            {/* A single's label is half the disc — bigger than the LP's 30%
-                inset next door, which is what makes the two records tell apart
-                at a glance even before the hole is noticed. */}
-            <div
-              className="absolute overflow-hidden rounded-full ring-1 ring-white/10"
-              style={{ inset: '25%' }}
-            >
-              {url ? (
-                <img src={url} alt="" className="h-full w-full object-cover" style={{ animation: labelFade }} />
-              ) : (
-                <div
-                  className="h-full w-full"
-                  style={{
-                    background: `linear-gradient(135deg, hsl(${hue} 46% 62%), hsl(${(hue + 28) % 360} 44% 44%))`,
-                  }}
-                />
-              )}
-            </div>
-            {/* The big centre hole. A 45 has one you can see across a room, and
-                it is the whole reason this reads as a single. */}
-            <div
-              className="absolute rounded-full bg-[#241408]"
-              style={{ inset: '43%', boxShadow: 'inset 0 1px 2px rgba(0,0,0,.8)' }}
-            />
+            <SingleFace url={url} hue={hue} labelFade={labelFade} />
           </div>
+        </div>
+        </div>
         </div>
 
         {/* The spindle puck: the machine's, not the record's, so it neither

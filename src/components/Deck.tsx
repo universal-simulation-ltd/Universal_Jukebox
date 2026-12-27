@@ -148,12 +148,12 @@ export default function Deck({ album, size, ceremonial = false, underArm, onOpen
   const eras = useSettingsStore((s) => s.deckEras)
   const style = resolveDeck(setting, album, eras)
   const reduced = usePrefersReducedMotion()
-  // A swipe in progress on Now Playing (`DeckSwiper`). The vinyl face moves
-  // only its record, and so does the CD player when the record coming is going
-  // on the same player (`discOnly`); every other face is moved whole, below.
+  // A swipe in progress on Now Playing (`DeckSwiper`). The face moves only its
+  // album when the next one is going on the same machine (`discOnly`, and
+  // always on vinyl); a change of machine is moved whole, below.
   const swipe = useContext(DeckSlideContext)
   const slide = ceremonial ? swipe : null
-  const mediumOnly = style === 'vinyl' || (style === 'cd' && !!slide?.discOnly)
+  const mediumOnly = style === 'vinyl' || !!slide?.discOnly
 
   // The `??`s are not dead code: a settings blob edited by hand, or written by
   // a future version and then opened in this one, can carry a style this build
@@ -235,7 +235,10 @@ export default function Deck({ album, size, ceremonial = false, underArm, onOpen
   // exactly backwards for the two seconds anybody is actually watching.
   // Not while a stand-in covers the deck (`DeckSlide.holding`): the new record
   // waits at 0° under it, and starts turning from there when it goes.
-  const spinning = (playing || active) && !slide?.holding
+  // ⚠️ Only where something TURNS and has to match the stand-in. `spinning` is
+  // also the phone's plug: held here, it popped out and back in on every swipe.
+  const turns = style !== 'headphones' && style !== 'pocket' && style !== 'cassette'
+  const spinning = (playing || active) && !(slide?.holding && turns)
 
   /**
    * The album art fading in as a record arrives, and out as one leaves.
@@ -397,7 +400,7 @@ export default function Deck({ album, size, ceremonial = false, underArm, onOpen
           sleeveIn={ceremonial && !playing && !active}
           controls={ceremonial ? { playing, toggle, next: skipNext, previous: skipPrevious, durationSec: known ? durationSec : 0, seek } : undefined}
         />
-        {/* Other machines move whole under a swipe; the lyrics go with them. */}
+        {/* Round the machine, so they stay with it and fade as the album goes. */}
         {style !== 'vinyl' && underArm}
         </DeckOutlineContext.Provider>
         </div>

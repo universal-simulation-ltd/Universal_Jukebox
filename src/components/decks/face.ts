@@ -1,4 +1,5 @@
 import type { DeckStyle } from '../../stores/settingsStore'
+import type { Seat } from '../../lib/transition'
 import type { DeckSlide } from './slide'
 
 // What every deck face is handed, and nothing more.
@@ -49,8 +50,9 @@ export interface DeckFaceProps {
    */
   labelFade?: string
   /**
-   * The record following a swipe — see `DeckSlide`. Only the vinyl face takes
-   * it (its record moves, its tonearm stays); `Deck` moves the others whole.
+   * The album following a swipe — see `DeckSlide`. The face moves only its
+   * medium (the record, the disc, the picture on the screen) and the machine
+   * stays. Unset when the machine itself is changing: `Deck` moves it whole.
    */
   slide?: DeckSlide
   /** Grooves on the record — as many as its song is long (`lib/grooves.ts`). */
@@ -149,6 +151,48 @@ function wellSeat(ratio: number) {
 }
 
 /**
+ * Where the ALBUM is on each machine that shows it as a picture or a spool, in
+ * that machine's own drawing units — the box's left, top, width and height.
+ *
+ * ⚠️ THE FACE DRAWS IT FROM THESE AND `SHAPES[style].seat` IS WORKED OUT FROM
+ * THEM, as with `CD_WELL`: on a change of track the machine stays where it is
+ * and the album alone slides out and in (James, 2026-12-27: "on the phone …
+ * just have the album that moves onto the screen into the perfect position
+ * instead of having a different phone every time"). Two copies of a number here
+ * is an album that lands beside its place and jumps.
+ *
+ * `radius` is the corners, as a share of the box's width.
+ */
+export const ALBUM_BOX = {
+  headphones: { of: [100, 150], x: 31, y: 10, w: 38, h: 38, radius: 0.066 },
+  pocket: { of: [100, 140], x: 10, y: 10, w: 80, h: 52, radius: 0.0375 },
+  cassette: { of: [100, 66], x: 7, y: 5, w: 86, h: 22, radius: 0.023 },
+  /** The supply reel, flange and all. */
+  reel: { of: [100, 90], x: 3.5, y: 2.5, w: 45, h: 45, radius: 0.5 },
+} as const
+
+export type BoxedStyle = keyof typeof ALBUM_BOX
+
+/** The seat an `ALBUM_BOX` makes: a square as wide as the box, cropped to its height. */
+function boxSeat(style: BoxedStyle): Seat {
+  const { of: [W, H], x, y, w, h } = ALBUM_BOX[style]
+  return { x: (x + w / 2 - W / 2) / W, y: (y + h / 2 - H / 2) / W, scale: w / W, crop: (1 - h / w) / 2 }
+}
+
+/**
+ * The jukebox's window (sides as a share of the width, top of the height) and
+ * how far inside it the record sits. `JukeboxDeck` draws from these.
+ */
+export const JUKEBOX_WINDOW = { side: 0.15, top: 0.1, inset: 0.07 }
+
+const JUKEBOX_RATIO = 1.24
+
+function windowSeat(): Seat {
+  const across = 1 - 2 * JUKEBOX_WINDOW.side
+  return { y: JUKEBOX_WINDOW.top * JUKEBOX_RATIO + across / 2 - JUKEBOX_RATIO / 2, scale: across * (1 - 2 * JUKEBOX_WINDOW.inset) }
+}
+
+/**
  * Each deck's frame, and where its pickup is.
  *
  * ⚠️ Here rather than beside each face because a module that exports a
@@ -174,10 +218,10 @@ export const SHAPES: Record<
     /**
      * Where the medium sits when only it changes and the machine stays —
      * its centre's drop below the frame's middle and its size, both as a share
-     * of the frame's WIDTH (`Seat` in `lib/transition.ts`). Only a machine you
-     * take the medium out of has one; the record IS its deck.
+     * of the frame's WIDTH (`Seat` in `lib/transition.ts`). Every machine has
+     * one but the turntable, whose record IS its deck.
      */
-    seat?: { y: number; scale: number }
+    seat?: Seat
   }
 > = {
   // A record fills its square, and it is round. The notes drift off the
@@ -197,17 +241,15 @@ export const SHAPES: Record<
   // hover target a long way from the thing you are aiming at, and leaves a hole
   // above and below the deck that nothing fills. Its notes leave the tape head,
   // low and centre.
-  cassette: { frame: { ratio: 0.66, radius: '14px' }, notes: { right: '40%', top: '80%' } },
+  cassette: { frame: { ratio: 0.66, radius: '14px' }, notes: { right: '40%', top: '80%' }, seat: boxSeat('cassette') },
   // The reel-to-reel is the deck standing up — 100 × 90 in `ReelToReelDeck`'s
   // own drawing, so a little shorter than it is wide, with the faceplate's
   // corners (4 across, which is 4.44 of its 90 down). Its notes leave the
   // heads, in the middle of the tape path.
   //
-  // ⚠️ No `seat`, though a reel is a thing you take off the machine: the album
-  // is only the supply spool's LABEL here (`labelFade`), and the swiper brings
-  // the whole machine in, as it does the pocket player (`Drawn` in
-  // `DeckSwiper`). A seat would slide in a reel the size of the deck.
-  reel: { frame: { ratio: 0.9, radius: '4% / 4.44%' }, notes: { right: '46%', top: '56%' } },
+  // The supply reel is what comes off and goes on, with the album on its hub;
+  // the take-up reel is the machine's own and stays.
+  reel: { frame: { ratio: 0.9, radius: '4% / 4.44%' }, notes: { right: '46%', top: '56%' }, seat: boxSeat('reel') },
   // ⚠️ A CABINET, so this is the one frame that is TALLER than it is wide, and
   // the radius is an ARCH — two radii per corner, because a jukebox dome is
   // wider than it is tall and the single-value form would give it a circle.
@@ -219,14 +261,15 @@ export const SHAPES: Record<
   // height, and the selection panel and grille below it need the rest. Make the
   // cabinet squarer and the grille slides off the bottom edge.
   jukebox: {
-    frame: { ratio: 1.24, radius: '46% 46% 10% 10% / 30% 30% 7% 7%' },
+    frame: { ratio: JUKEBOX_RATIO, radius: '46% 46% 10% 10% / 30% 30% 7% 7%' },
     notes: { right: '12%', top: '44%' },
+    seat: windowSeat(),
   },
   // A pocket player is PORTRAIT — the 100 × 140 of `PocketDeck`'s own drawing —
   // and its corners are the body's. Its notes leave the screen, upper right.
-  pocket: { frame: { ratio: 1.4, radius: '12% / 8.6%' }, notes: { right: '10%', top: '22%' } },
+  pocket: { frame: { ratio: 1.4, radius: '12% / 8.6%' }, notes: { right: '10%', top: '22%' }, seat: boxSeat('pocket') },
   // The phone and its earphones (`HeadphonesDeck`, 100 × 150). The outline is
   // the phone's width over the whole drawing, so the ring and the lyrics hug
   // a tall rounded shape; the notes leave the phone's top right.
-  headphones: { frame: { ratio: 1.5, radius: '14% / 9.3%' }, notes: { right: '20%', top: '8%' } },
+  headphones: { frame: { ratio: 1.5, radius: '14% / 9.3%' }, notes: { right: '20%', top: '8%' }, seat: boxSeat('headphones') },
 }

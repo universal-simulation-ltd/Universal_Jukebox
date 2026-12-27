@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { DeckFaceProps } from './face'
+import { AlbumPicture } from './AlbumPicture'
 import { Scrubber } from './scrub'
 import { useT } from '../../i18n'
 import { rotary, rotaryDetents, turnShare } from '../../lib/scrub'
@@ -33,7 +34,7 @@ import { rotary, rotaryDetents, turnShare } from '../../lib/scrub'
 // stay underneath for the keyboard and VoiceOver; the centre button stays on
 // top.
 
-export default function PocketDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, controls }: DeckFaceProps) {
+export default function PocketDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, slide, controls }: DeckFaceProps) {
   const t = useT()
   const [held, setHeld] = useState<number | null>(null)
   /** Where the thumb has taken the lit arc, while it goes round. */
@@ -67,22 +68,12 @@ export default function PocketDeck({ progress, engaged, spinning, reduced, url, 
         {/* The body. */}
         <rect x="1.5" y="1.5" width="97" height="137" rx="12" fill={`url(#${body})`} stroke="#94a3b8" strokeWidth="1" />
 
-        {/* The screen: bezel, then the art — the one part that fades as an
-            album goes on (`labelFade`). */}
+        {/* The screen: bezel, then the status strip under the art. */}
         <rect x="8" y="8" width="84" height="66" rx="4" fill="#0f172a" />
         <g clipPath={`url(#${screenClip})`}>
-          <rect x="10" y="10" width="80" height="62" fill={`hsl(${hue} 44% 50%)`} />
-          {url && (
-            <image
-              href={url}
-              x="10"
-              y="10"
-              width="80"
-              height="52"
-              preserveAspectRatio="xMidYMid slice"
-              style={{ animation: labelFade }}
-            />
-          )}
+          {/* The screen with nothing on it, between one album and the next
+              (`AlbumPicture`, over the drawing). */}
+          <rect x="10" y="10" width="80" height="62" fill="#1e293b" />
           {/* The status strip along the bottom of the screen. */}
           <rect x="10" y="62" width="80" height="10" fill="#0f172a" opacity="0.88" />
           <rect x="16" y="66" width="68" height="2.2" rx="1.1" fill="#475569" />
@@ -97,7 +88,8 @@ export default function PocketDeck({ progress, engaged, spinning, reduced, url, 
               animationPlayState: spinning ? 'running' : 'paused',
             }}
           >
-            {engaged ? '♪' : '❚❚'}
+            {/* Still playing while a swipe has the pickup lifted: the player stays on screen now. */}
+            {engaged || (slide?.lifted && spinning) ? '♪' : '❚❚'}
           </text>
         </g>
 
@@ -127,6 +119,7 @@ export default function PocketDeck({ progress, engaged, spinning, reduced, url, 
         {/* The centre button. */}
         <circle cx="50" cy="106" r="9.5" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.8" />
       </svg>
+      <AlbumPicture style="pocket" url={url} hue={hue} slide={slide} labelFade={labelFade} />
 
       {controls && (
         <>

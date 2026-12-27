@@ -1,5 +1,7 @@
 import { useId, useState } from 'react'
 import type { DeckFaceProps } from './face'
+import { AlbumPicture } from './AlbumPicture'
+import { useRewound } from './useRewound'
 import { Scrubber } from './scrub'
 import { useT } from '../../i18n'
 import { rotary, rotaryDetents, turnShare } from '../../lib/scrub'
@@ -37,7 +39,7 @@ function pack(fraction: number): number {
   return Math.sqrt(REEL.HUB * REEL.HUB + (REEL.MAX * REEL.MAX - REEL.HUB * REEL.HUB) * f)
 }
 
-export default function CassetteDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, controls }: DeckFaceProps) {
+export default function CassetteDeck({ progress, engaged, spinning, reduced, url, hue, labelFade, slide, controls }: DeckFaceProps) {
   const t = useT()
   // Winding with a finger (James, 2026-09-29: "cassette doing circles at the
   // tape turning") — the pencil-in-the-hub trick. While wound, the packs show
@@ -55,13 +57,12 @@ export default function CassetteDeck({ progress, engaged, spinning, reduced, url
   // `url(#…)` references in some engines. Strip them; the point is only that
   // two decks on one page cannot share a clip path.
   const uid = useId().replace(/:/g, '')
-  const labelClip = `jb-cass-label-${uid}`
   const shellClip = `jb-cass-shell-${uid}`
-  const labelFill = `jb-cass-fill-${uid}`
 
   // Supply reel empties as the take-up reel fills. Together they always hold
   // one cassette's worth of tape.
-  const at = held ?? progress
+  const wound = useRewound(progress, reduced)
+  const at = held ?? wound
   const left = pack(1 - at)
   const right = pack(at)
   // Under the finger the reels are the finger's, not the motor's.
@@ -73,16 +74,9 @@ export default function CassetteDeck({ progress, engaged, spinning, reduced, url
     <div className="absolute inset-0">
       <svg viewBox="0 0 100 66" className="h-full w-full drop-shadow-xl" aria-hidden>
         <defs>
-          <clipPath id={labelClip}>
-            <rect x="7" y="5" width="86" height="22" rx="2" />
-          </clipPath>
           <clipPath id={shellClip}>
             <rect x="0.5" y="0.5" width="99" height="65" rx="5" />
           </clipPath>
-          <linearGradient id={labelFill} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={`hsl(${hue} 46% 62%)`} />
-            <stop offset="100%" stopColor={`hsl(${(hue + 28) % 360} 44% 44%)`} />
-          </linearGradient>
         </defs>
 
         {/* The shell. Dark in both themes — so is every cassette ever made. */}
@@ -91,21 +85,9 @@ export default function CassetteDeck({ progress, engaged, spinning, reduced, url
         <g clipPath={`url(#${shellClip})`}>
           {/* The inlay card IS the album art — the cassette's answer to the
               centre label, and the same reason the artwork extraction pays for
-              itself on every deck. */}
-          {url ? (
-            <image style={{ animation: labelFade }}
-              href={url}
-              x="7"
-              y="5"
-              width="86"
-              height="22"
-              preserveAspectRatio="xMidYMid slice"
-              clipPath={`url(#${labelClip})`}
-            />
-          ) : (
-            <rect x="7" y="5" width="86" height="22" rx="2" fill={`url(#${labelFill})`} />
-          )}
-          <rect x="7" y="5" width="86" height="22" rx="2" fill="none" stroke="rgba(255,255,255,.22)" strokeWidth="0.7" />
+              itself on every deck. Drawn over the shell (`AlbumPicture`), so it
+              alone slides away and the next one in; this is its empty place. */}
+          <rect x="7" y="5" width="86" height="22" rx="2" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.22)" strokeWidth="0.7" />
 
           {/* The window. */}
           <rect x="13" y="31" width="74" height="27" rx="3" fill="rgba(255,255,255,.07)" stroke="rgba(255,255,255,.16)" strokeWidth="0.7" />
@@ -168,6 +150,7 @@ export default function CassetteDeck({ progress, engaged, spinning, reduced, url
           />
         </g>
       </svg>
+      <AlbumPicture style="cassette" url={url} hue={hue} slide={slide} labelFade={labelFade} />
 
       {controls && engaged && controls.durationSec > 0 &&
         [REEL.LEFT_X, REEL.RIGHT_X].map((x) => (

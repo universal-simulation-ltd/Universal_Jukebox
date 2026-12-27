@@ -286,6 +286,15 @@ describe('rowPose', () => {
     expect(at(0.5).scale).toBeCloseTo(0.85 + (PEEK - 0.85) * 0.5)
   })
 
+  it('brings an album to a seat off the middle, cropped to it, and square again by a peek', () => {
+    const at = (slot: number) => rowPose(slot, SAG, PEEK, { x: -60, y: -20, scale: 0.4, crop: 0.3 })
+    expect(at(0)).toMatchObject({ x: -60, crop: 0.3 })
+    expect(at(0.5).x).toBeCloseTo(-30)
+    expect(at(-0.5).crop).toBeCloseTo(0.15)
+    expect(at(1).x).toBeCloseTo(0)
+    expect(at(-2).crop).toBe(0)
+  })
+
   it('keeps a queued record out of sight until it comes up to a peek', () => {
     expect(pose(2).opacity).toBe(0)
     expect(pose(-3).opacity).toBe(0)
