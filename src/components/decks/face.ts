@@ -27,6 +27,8 @@ export interface DeckFaceProps {
   engaged: boolean
   /** Is the medium moving? True during the ceremony as well as during playback. */
   spinning: boolean
+  /** The phone's headphones: in or out (`lib/plug.ts`). Unset, they follow `spinning`. */
+  plugged?: boolean
   /** `prefers-reduced-motion`: draw the end state, animate nothing. */
   reduced: boolean
   /** The album art as an object URL, or null when there is none. */

@@ -22,6 +22,7 @@ import { markTipSeen } from '../lib/tips'
 import { DeckSlideContext, slideInner, slideOuter } from './decks/slide'
 import { DeckOutlineContext } from './decks/outline'
 import { rewindDeck } from '../lib/scratch'
+import { usePlugged } from '../lib/plug'
 import { grooveRings } from '../lib/grooves'
 import { haptic } from '../lib/haptics'
 import { shownName } from '../lib/format'
@@ -235,9 +236,9 @@ export default function Deck({ album, size, ceremonial = false, underArm, onOpen
   // exactly backwards for the two seconds anybody is actually watching.
   // Not while a stand-in covers the deck (`DeckSlide.holding`): the new record
   // waits at 0° under it, and starts turning from there when it goes.
-  // ⚠️ Only where something TURNS and has to match the stand-in. `spinning` is
-  // also the phone's plug: held here, it popped out and back in on every swipe.
+  // ⚠️ Only where something TURNS and has to match the stand-in.
   const turns = style !== 'headphones' && style !== 'pocket' && style !== 'cassette'
+  const plugged = usePlugged()
   const spinning = (playing || active) && !(slide?.holding && turns)
 
   /**
@@ -389,6 +390,7 @@ export default function Deck({ album, size, ceremonial = false, underArm, onOpen
           progress={progress}
           engaged={engaged}
           spinning={spinning}
+          plugged={plugged}
           reduced={reduced}
           url={url}
           hue={hue}

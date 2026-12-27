@@ -26,6 +26,7 @@ import { shownName } from '../lib/format'
 import { useT } from '../i18n'
 import { useSwipeWords } from '../lib/swipeWords'
 import { offerToCarry } from '../lib/deckSkip'
+import { usePlugged } from '../lib/plug'
 
 // The deck, with the records either side of it (James, 2026-09-10: "have the
 // previous record peeking out from left and next from right so you can swipe
@@ -1221,6 +1222,7 @@ function Drawn({
   cropMove?: string
 }) {
   const art = useAlbumArt(album)
+  const plugged = usePlugged()
   const hue = album ? fallbackHue(album.id) : 24
   // ⚠️ A RECORD BESIDE THE TURNTABLE IS ITS SLEEVE (James, 2026-11-02: "Side
   // records only show their sleeve album and then on change the sleeve moves
@@ -1265,6 +1267,7 @@ function Drawn({
           progress={0}
           engaged={false}
           spinning={false}
+          plugged={plugged}
           reduced
           url={art}
           hue={hue}

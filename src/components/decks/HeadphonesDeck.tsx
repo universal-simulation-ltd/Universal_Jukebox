@@ -13,7 +13,8 @@ import { ensureGraph, ensureRunning } from '../../lib/audioGraph'
 // Drawn in one SVG, portrait, 100 × 150 — the frame's ratio in `SHAPES`.
 //
 // ⚠️ THE PLUG IS THE STATE, like the vinyl's arm: in the phone while the music
-// plays (`spinning`), lying loose beside it when it stops. On Now Playing
+// plays, lying loose beside it when it stops, and left alone by a change of
+// song (`plugged`, from `lib/plug.ts`). On Now Playing
 // (`controls`) it is also a control: pull it out (drag it away, or tap it) and
 // the music pauses; push it back in (drag it to the phone, or tap it) and it
 // plays. The phone's ⏮ ⏯ ⏭ work too. All of them are HTML buttons over the
@@ -75,11 +76,19 @@ function at(pts: Pt[], cum: number[], s: number): Pt {
   return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }
 }
 
-export default function HeadphonesDeck({ progress, spinning, reduced, url, hue, labelFade, slide, controls, meter = true }: DeckFaceProps) {
+export default function HeadphonesDeck({ progress, spinning, plugged = spinning, reduced, url, hue, labelFade, slide, controls, meter = true }: DeckFaceProps) {
   const t = useT()
-  const plugged = spinning
   const [drag, setDrag] = useState<Pt | null>(null)
-  const plug = drag ?? (plugged ? JACK : LOOSE)
+  // Let go of, and waiting for the player to agree: the music takes a moment to
+  // stop, and until it did the plug jumped back into the phone.
+  const [dropped, setDropped] = useState<Pt | null>(null)
+  useEffect(() => {
+    if (!dropped) return
+    const id = window.setTimeout(() => setDropped(null), 600)
+    return () => window.clearTimeout(id)
+  }, [dropped])
+  useEffect(() => setDropped(null), [plugged])
+  const plug = drag ?? dropped ?? (plugged ? JACK : LOOSE)
   const points = wire({ x: plug.x, y: plug.y + PLUG_LEN }, SPLIT)
   const cum = lengths(points)
 
@@ -201,7 +210,9 @@ export default function HeadphonesDeck({ progress, spinning, reduced, url, hue, 
       setDrag(null)
       if (!g.moved) return // the click that follows does it
       const p = toUnits(e)
-      if (Math.hypot(p.x - JACK.x, p.y - JACK.y) < PLUG_IN) plugIn()
+      const goesIn = Math.hypot(p.x - JACK.x, p.y - JACK.y) < PLUG_IN
+      if (goesIn !== plugged) setDropped(goesIn ? JACK : LOOSE)
+      if (goesIn) plugIn()
       else pullOut()
     },
     onPointerCancel: () => {
