@@ -59,6 +59,10 @@ export default {
   'chip_added': 'Chip added', // in the language list: this language has a chip in the row
   'remove_chip': 'Remove the {language} chip', // the ✕ beside such a language (screen readers)
   'chapters_heading': 'Chapters', // section label above the chapter list
+  'chapter_end': 'When a chapter ends', // the pair of chips below, for screen readers: what happens when a chapter ends
+  'continuous': 'Continuous', // chip: the book reads on into the next chapter
+  'chapter_only': 'Chapter only', // chip: the book stops at the end of each chapter
+  'chapter_end_tap': '{mode}, tap for {next}', // the player's button that switches between those two, for screen readers
   'played': 'Played', // under a chapter that was listened to
   'left': '{time} left', // under a chapter part-listened, {time} like 12:05
   'offline_saved': 'Showing the copy on this phone: the catalogue can’t be reached.', // the book showed from the phone’s copy as the catalogue could not be reached

@@ -61,13 +61,14 @@ export interface PodcastEvents {
 }
 
 export interface PodcastBackend {
-  load(track: PodcastTrack, autoplay: boolean, rate: number, upNext: PodcastTrack[]): Promise<void>
+  /** `stopAtEnd`: at the end the next one is loaded but waits, paused (an audiobook on Chapter only). */
+  load(track: PodcastTrack, autoplay: boolean, rate: number, upNext: PodcastTrack[], stopAtEnd: boolean): Promise<void>
   play(): void
   pause(): void
   seek(sec: number): void
   skip(by: number): void
   setRate(rate: number): void
-  setUpNext(list: PodcastTrack[]): void
+  setUpNext(list: PodcastTrack[], stopAtEnd: boolean): void
   stop(): void
   /** Music has started: pause, and give the lock screen back (the iPhone's engine does this itself). */
   yieldToMusic(): void
@@ -77,13 +78,13 @@ export interface PodcastBackend {
 }
 
 interface EnginePodcastPlugin {
-  podcastLoad(o: { entry: WireTrack; autoplay: boolean; rate: number; upNext: WireTrack[] }): Promise<void>
+  podcastLoad(o: { entry: WireTrack; autoplay: boolean; rate: number; upNext: WireTrack[]; stopAtEnd: boolean }): Promise<void>
   podcastPlay(): Promise<void>
   podcastPause(): Promise<void>
   podcastSeek(o: { seconds: number }): Promise<void>
   podcastSkip(o: { by: number }): Promise<void>
   podcastRate(o: { rate: number }): Promise<void>
-  podcastUpNext(o: { entries: WireTrack[] }): Promise<void>
+  podcastUpNext(o: { entries: WireTrack[]; stopAtEnd: boolean }): Promise<void>
   podcastStop(): Promise<void>
   podcastState(): Promise<Record<string, unknown>>
   addListener(event: string, fn: (data: Record<string, unknown>) => void): Promise<unknown>
@@ -128,8 +129,8 @@ function engineBackend(events: PodcastEvents): PodcastBackend {
   }
   return {
     wantsFileUri: true,
-    async load(track, autoplay, rate, upNext) {
-      call((p) => p.podcastLoad({ entry: wire(track), autoplay, rate, upNext: upNext.map(wire) }))
+    async load(track, autoplay, rate, upNext, stopAtEnd) {
+      call((p) => p.podcastLoad({ entry: wire(track), autoplay, rate, upNext: upNext.map(wire), stopAtEnd }))
       await chain
     },
     play: () => call((p) => p.podcastPlay()),
@@ -137,7 +138,7 @@ function engineBackend(events: PodcastEvents): PodcastBackend {
     seek: (sec) => call((p) => p.podcastSeek({ seconds: sec })),
     skip: (by) => call((p) => p.podcastSkip({ by })),
     setRate: (rate) => call((p) => p.podcastRate({ rate })),
-    setUpNext: (list) => call((p) => p.podcastUpNext({ entries: list.map(wire) })),
+    setUpNext: (list, stopAtEnd) => call((p) => p.podcastUpNext({ entries: list.map(wire), stopAtEnd })),
     stop: () => call((p) => p.podcastStop()),
     yieldToMusic: () => undefined,
     async drain() {
@@ -170,6 +171,7 @@ function elementBackend(events: PodcastEvents): PodcastBackend {
   let el: HTMLAudioElement | null = null
   let track: PodcastTrack | null = null
   let upNext: PodcastTrack[] = []
+  let stops = false
   let rate = 1
   let active = false
   let lastState = 0
@@ -248,7 +250,7 @@ function elementBackend(events: PodcastEvents): PodcastBackend {
     el.addEventListener('ended', () => {
       const done = track?.id
       const next = upNext.shift() ?? null
-      if (next) void api.load(next, true, rate, upNext)
+      if (next) void api.load(next, !stops, rate, upNext, stops)
       else tell(true)
       if (done) events.ended(done, next?.id ?? null)
     })
@@ -256,10 +258,11 @@ function elementBackend(events: PodcastEvents): PodcastBackend {
   }
   const api: PodcastBackend = {
     wantsFileUri: false,
-    async load(t, autoplay, r, list) {
+    async load(t, autoplay, r, list, stopAtEnd) {
       const a = element()
       track = t
       upNext = [...list]
+      stops = stopAtEnd
       rate = r
       active = true
       a.src = t.url
@@ -292,8 +295,9 @@ function elementBackend(events: PodcastEvents): PodcastBackend {
       rate = r
       if (el) el.playbackRate = r
     },
-    setUpNext(list) {
+    setUpNext(list, stopAtEnd) {
       upNext = [...list]
+      stops = stopAtEnd
     },
     stop() {
       if (el) {

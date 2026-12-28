@@ -1943,6 +1943,9 @@ final class PodcastDeck {
     var entry: PodcastEntry?
     /// Up Next, to run on with while the page is asleep.
     var upNext: [PodcastEntry] = []
+    /// An audiobook on Chapter only: at the end the next chapter is loaded but
+    /// waits, paused, so Play on the lock screen starts it.
+    var stopAtEnd = false
     var rate: Float = 1
     var wants = false
     var ready = false
@@ -2111,6 +2114,10 @@ extension JukeboxEngine {
         if p.wants, p.ready { p.player.rate = p.rate }
         publishPodcastNowPlaying()
         emitPodcast(force: true)
+    }
+
+    func podcastStopAtEnd(_ stop: Bool) {
+        podcast.stopAtEnd = stop
     }
 
     func podcastUpNext(_ entries: [PodcastEntry]) {
@@ -2295,7 +2302,7 @@ extension JukeboxEngine {
         guard item === p.player.currentItem, let e = p.entry else { return }
         p.positions.removeValue(forKey: e.id)
         p.finished.append(e.id)
-        let keepGoing = p.wants
+        let keepGoing = p.wants && !p.stopAtEnd
         if let next = p.upNext.first {
             p.upNext.removeFirst()
             podcastLoad(next, autoplay: keepGoing, rate: Double(p.rate), upNext: p.upNext)

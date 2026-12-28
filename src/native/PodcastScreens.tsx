@@ -7,7 +7,7 @@
 // action, a hold selects several).
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BottomSheet, ChipToggle, SwipeGroup, SwipeRow, openThenFocus, phoneConfirm, useHoldSelect, useSearchRequests, useUndo } from '@unisim/sdk'
+import { BottomSheet, ChipToggle, CycleDots, SwipeGroup, SwipeRow, openThenFocus, phoneConfirm, useHoldSelect, useSearchRequests, useUndo } from '@unisim/sdk'
 import { useT } from '../i18n'
 import { navigate, type Route } from '../lib/route'
 import { clock, totalTime } from '../lib/format'
@@ -1815,6 +1815,8 @@ export function PodcastPlayer() {
   const play = usePodcastStore((s) => s.play)
   const progress = usePodcastStore((s) => (current ? s.lib.progress[current.id] : undefined))
   const speed = useSettingsStore((s) => s.podcastSpeed)
+  const chapterOnly = useSettingsStore((s) => s.bookChapterOnly)
+  const setSetting = useSettingsStore((s) => s.set)
   const index = useEpisodeIndex()
   // Undo for "Played": the library as it was, and the episode that was on.
   const undo = useUndo<{ lib: PodcastLibrary; ref: EpisodeRef; wasPlaying: boolean }>((x) => {
@@ -1971,6 +1973,21 @@ export function PodcastPlayer() {
             <button type="button" className="jx-pod-chip" aria-pressed={chaptersOpen} onClick={() => setChaptersOpen((o) => !o)}>
               <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden><path d="M3 4.75A.75.75 0 0 1 3.75 4h1.5a.75.75 0 0 1 0 1.5h-1.5A.75.75 0 0 1 3 4.75Zm4 0A.75.75 0 0 1 7.75 4h8.5a.75.75 0 0 1 0 1.5h-8.5A.75.75 0 0 1 7 4.75ZM3 10a.75.75 0 0 1 .75-.75h1.5a.75.75 0 0 1 0 1.5h-1.5A.75.75 0 0 1 3 10Zm4 0a.75.75 0 0 1 .75-.75h8.5a.75.75 0 0 1 0 1.5h-8.5A.75.75 0 0 1 7 10Zm-4 5.25a.75.75 0 0 1 .75-.75h1.5a.75.75 0 0 1 0 1.5h-1.5a.75.75 0 0 1-.75-.75Zm4 0a.75.75 0 0 1 .75-.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.75.75 0 0 1-.75-.75Z" /></svg>
               {chaptersOpen ? t('podcasts.hide_chapters') : t('podcasts.chapters')}
+            </button>
+          )}
+          {/* An audiobook: read on, or stop after each chapter (James, 2026-12-28); the book's page has it too. */}
+          {bookIdOf(current.feedUrl) && (
+            <button
+              type="button"
+              className="jx-pod-chip"
+              aria-label={t('audiobooks.chapter_end_tap', {
+                mode: t(chapterOnly ? 'audiobooks.chapter_only' : 'audiobooks.continuous'),
+                next: t(chapterOnly ? 'audiobooks.continuous' : 'audiobooks.chapter_only'),
+              })}
+              onClick={() => { setSetting('bookChapterOnly', !chapterOnly); haptic('tap') }}
+            >
+              {t(chapterOnly ? 'audiobooks.chapter_only' : 'audiobooks.continuous')}
+              <CycleDots at={chapterOnly ? 1 : 0} of={2} />
             </button>
           )}
         </div>

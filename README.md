@@ -1142,6 +1142,15 @@ it never touches the volume slider or a crossfade. ⚠️ It checks itself on th
 player's `timeupdate` as well as on a timer, because a locked phone suspends
 the timer and a sleep timer is used with the screen off.
 
+## Audiobooks: Continuous or Chapter only
+
+On a book's page, and on the player while a chapter is on: **Continuous** (the
+default) reads on into the next chapter, **Chapter only** stops at the end of
+each one. One setting for every book (`bookChapterOnly`), podcasts never
+affected. ⚠️ Chapter only does not simply empty what plays next: the next
+chapter is loaded and left paused (`stopAtEnd` in `lib/podcasts/player.ts` and
+`JukeboxEngine.swift`), so Play carries on from there, on a locked iPhone too.
+
 ## About this track
 
 An **i** (*About*) in the row of round buttons under the records waiting to go

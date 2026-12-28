@@ -60,6 +60,10 @@ const audiobooks: Draft['audiobooks'] = {
   'chip_added': 'Çip eklendi',
   'remove_chip': '{language} çipini kaldır',
   'chapters_heading': 'Bölümler',
+  'chapter_end': 'Bölüm bitince', // the pair of chips below, for screen readers: what happens when a chapter ends
+  'continuous': 'Kesintisiz', // chip: the book reads on into the next chapter
+  'chapter_only': 'Yalnızca bölüm', // chip: the book stops at the end of each chapter
+  'chapter_end_tap': '{mode}, {next} için dokun', // the player's button that switches between those two, for screen readers
   'played': 'Dinlendi',
   'left': '{time} kaldı',
   'offline_saved': 'Bu telefondaki kopya gösteriliyor: kataloğa ulaşılamıyor.',

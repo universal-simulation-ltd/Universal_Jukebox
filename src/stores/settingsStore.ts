@@ -503,6 +503,12 @@ export interface Settings {
    * five or 10 minutes"). Worded as hiding, so it starts off (the suite's rule).
    */
   podcastHideShort: boolean
+  /**
+   * An audiobook stops at the end of each chapter, the next one ready, instead
+   * of reading on (James, 2026-12-28: "audiobook have choice of play chapter
+   * only or continuous"). Off, so a book reads on unless told not to.
+   */
+  bookChapterOnly: boolean
   /** How the Podcasts page lists the shows (pinned always first). */
   podcastShowsOrder: ShowsOrder
   /**
@@ -631,6 +637,7 @@ export const DEFAULTS: Settings = {
   podcastHideSuggestions: false,
   podcastOrder: {},
   podcastHideShort: false,
+  bookChapterOnly: false,
   podcastShowsOrder: 'followed',
   podcastAlerts: [],
 }
@@ -1040,6 +1047,7 @@ function readStored(given?: Record<string, unknown>): Settings {
     podcastHideSuggestions: (stored as { podcastHideSuggestions?: unknown }).podcastHideSuggestions === true,
     podcastOrder: sanitisePodcastOrder((stored as { podcastOrder?: unknown }).podcastOrder),
     podcastHideShort: (stored as { podcastHideShort?: unknown }).podcastHideShort === true,
+    bookChapterOnly: (stored as { bookChapterOnly?: unknown }).bookChapterOnly === true,
     podcastShowsOrder: ((o) => (o === 'latest' || o === 'name' ? o : 'followed'))((stored as { podcastShowsOrder?: unknown }).podcastShowsOrder),
     podcastAlerts: sanitiseAlerts((stored as { podcastAlerts?: unknown }).podcastAlerts),
   }
@@ -1287,6 +1295,7 @@ export function settingsBlob(state: Settings): Settings {
     podcastHideSuggestions: state.podcastHideSuggestions,
     podcastOrder: state.podcastOrder,
     podcastHideShort: state.podcastHideShort,
+    bookChapterOnly: state.bookChapterOnly,
     podcastShowsOrder: state.podcastShowsOrder,
     podcastAlerts: state.podcastAlerts,
   }

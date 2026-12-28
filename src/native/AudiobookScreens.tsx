@@ -19,6 +19,7 @@ import { isLocalBookId, type LocalBook } from '../lib/audiobooks/local'
 import { coverUrl as albumCoverUrl } from '../lib/art'
 import { useLibraryWithBooks } from '../stores/libraryStore'
 import { usePodcastStore } from '../stores/podcastStore'
+import { useSettingsStore } from '../stores/settingsStore'
 import { PullDrawer } from './PullDrawer'
 import { PullHint, SearchBox } from './LibraryScreens'
 import { Art, UndoToast } from './PodcastScreens'
@@ -467,6 +468,8 @@ function BookScreen({ id }: { id: string }) {
   const lib = usePodcastStore((s) => s.lib)
   const player = usePodcastStore((s) => s.player)
   const toggle = usePodcastStore((s) => s.toggle)
+  const chapterOnly = useSettingsStore((s) => s.bookChapterOnly)
+  const setSetting = useSettingsStore((s) => s.set)
   const [aboutOpen, setAboutOpen] = useState(false)
   const status = useBookStatus(book ?? { chapters: [] })
 
@@ -527,6 +530,16 @@ function BookScreen({ id }: { id: string }) {
       </div>
 
       <p className="jx-label">{t('audiobooks.chapters_heading')}</p>
+      {/* Read on, or stop after each chapter (James, 2026-12-28). One choice for every book. */}
+      {book.chapters.length > 1 && (
+        <ChipGroup className="jx-book-chips" role="group" aria-label={t('audiobooks.chapter_end')}>
+          {[false, true].map((only) => (
+            <ChipToggle key={String(only)} selected={chapterOnly === only} onClick={() => { setSetting('bookChapterOnly', only); haptic('tap') }}>
+              {t(only ? 'audiobooks.chapter_only' : 'audiobooks.continuous')}
+            </ChipToggle>
+          ))}
+        </ChipGroup>
+      )}
       <ul className="jx-list">
         {book.chapters.map((c) => {
           const here = lib.current?.id === c.id

@@ -49,6 +49,8 @@ describe('settings, synced', () => {
     expect(normaliseSettings({}).podcastAutoDownload).toBe(false)
     expect(normaliseSettings({ podcastSpeed: 1.5, podcastAutoDownload: true })).toMatchObject({ podcastSpeed: 1.5, podcastAutoDownload: true })
     expect(normaliseSettings({ podcastSpeed: 12, podcastAutoDownload: 'yes' })).toMatchObject({ podcastSpeed: 3, podcastAutoDownload: false })
+    expect(normaliseSettings({}).bookChapterOnly).toBe(false)
+    expect(normaliseSettings({ bookChapterOnly: true }).bookChapterOnly).toBe(true)
     expect(DEFAULTS.podcastSpeed).toBe(1)
     expect(DEFAULTS.podcastAutoDownload).toBe(false)
   })

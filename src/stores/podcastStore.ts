@@ -208,10 +208,23 @@ function bookAhead(lib: PodcastLibrary): EpisodeRef[] | null {
   return continuation(lib.current, (id) => isPlayed(lib, id))?.slice(0, BOOK_AHEAD) ?? null
 }
 
-/** Up Next as it will play: a book's next chapters first, then the queue. */
+/**
+ * Chapter only (`bookChapterOnly`, 2026-12-28): the chapter on now stops at
+ * its end, with the next one loaded and paused, so any Play (the lock screen's
+ * too) carries on from there. Never for a podcast.
+ */
+function stopsAtEnd(lib: PodcastLibrary): boolean {
+  return useSettingsStore.getState().bookChapterOnly && bookAhead(lib) !== null
+}
+
+/**
+ * Up Next as it will play: a book's next chapters first, then the queue. With
+ * Chapter only the queue is left off, so a book's end never runs into a podcast.
+ */
 function upcoming(lib: PodcastLibrary): EpisodeRef[] {
   const queued = lib.queue.filter((q) => !isPlayed(lib, q.id))
   const book = bookAhead(lib)
+  if (book && stopsAtEnd(lib)) return book
   return book ? [...book, ...queued.filter((q) => !book.some((b) => b.id === q.id))] : queued
 }
 
@@ -334,7 +347,8 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
 
   const sendUpNext = async () => {
     if (!backend) return
-    backend.setUpNext(await upNextTracks())
+    const list = await upNextTracks()
+    backend.setUpNext(list, stopsAtEnd(get().lib))
   }
 
   const autoDownload = (feed: CachedFeed, newerThan: number | undefined) => {
@@ -345,6 +359,11 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
       if (!downloads[ep.id] && !isPlayed(lib, ep.id)) void get().download(refOf(ep, feed.show))
     }
   }
+
+  // Chapter only switched while a chapter is on: the player is told at once.
+  useSettingsStore.subscribe((now, before) => {
+    if (now.bookChapterOnly !== before.bookChapterOnly && get().player.id) void sendUpNext()
+  })
 
   return {
     hydrated: false,
@@ -540,7 +559,7 @@ export const usePodcastStore = create<PodcastState>((set, get) => {
       set({ playError: null, lastStarted: 'podcast' })
       lastSavedSec = -Infinity
       const startAt = resumeAt(get().lib.progress[ref.id])
-      await b.load(await trackFor(ref, startAt), true, clampSpeed(useSettingsStore.getState().podcastSpeed), await upNextTracks())
+      await b.load(await trackFor(ref, startAt), true, clampSpeed(useSettingsStore.getState().podcastSpeed), await upNextTracks(), stopsAtEnd(get().lib))
     },
 
     toggle() {

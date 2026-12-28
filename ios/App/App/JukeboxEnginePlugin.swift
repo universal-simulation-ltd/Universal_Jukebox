@@ -291,7 +291,11 @@ public class JukeboxEnginePlugin: CAPPlugin, CAPBridgedPlugin {
         let autoplay = call.getBool("autoplay") ?? true
         let rate = call.getDouble("rate") ?? 1
         let upNext = podcastEntries(call, "upNext")
-        onMain(call) { self.engine.podcastLoad(entry, autoplay: autoplay, rate: rate, upNext: upNext) }
+        let stopAtEnd = call.getBool("stopAtEnd") ?? false
+        onMain(call) {
+            self.engine.podcastStopAtEnd(stopAtEnd)
+            self.engine.podcastLoad(entry, autoplay: autoplay, rate: rate, upNext: upNext)
+        }
     }
 
     @objc func podcastPlay(_ call: CAPPluginCall) { onMain(call) { self.engine.podcastPlay() } }
@@ -315,7 +319,11 @@ public class JukeboxEnginePlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func podcastUpNext(_ call: CAPPluginCall) {
         let upNext = podcastEntries(call, "entries")
-        onMain(call) { self.engine.podcastUpNext(upNext) }
+        let stopAtEnd = call.getBool("stopAtEnd") ?? false
+        onMain(call) {
+            self.engine.podcastStopAtEnd(stopAtEnd)
+            self.engine.podcastUpNext(upNext)
+        }
     }
 
     @objc func podcastState(_ call: CAPPluginCall) {

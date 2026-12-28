@@ -60,6 +60,10 @@ const audiobooks: Draft['audiobooks'] = {
   'chip_added': 'Als Chip hinzugefügt',
   'remove_chip': 'Chip {language} entfernen',
   'chapters_heading': 'Kapitel',
+  'chapter_end': 'Wenn ein Kapitel endet', // the pair of chips below, for screen readers: what happens when a chapter ends
+  'continuous': 'Fortlaufend', // chip: the book reads on into the next chapter
+  'chapter_only': 'Nur Kapitel', // chip: the book stops at the end of each chapter
+  'chapter_end_tap': '{mode}, tippen für {next}', // the player's button that switches between those two, for screen readers
   'played': 'Gehört',
   'left': 'Noch {time}',
   'offline_saved': 'Die Kopie auf diesem Handy: Der Katalog ist nicht erreichbar.',
