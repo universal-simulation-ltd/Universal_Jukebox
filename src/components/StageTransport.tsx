@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { clock } from '../lib/format'
 import { usePlayerStore } from '../stores/playerStore'
 import { skipNext, skipPrevious } from '../lib/deckSkip'
 import { useHoldToSeek } from '../lib/holdToSeek'
+import { useScrub } from '../lib/useScrub'
 import { useT } from '../i18n'
 
 // The transport at full size, under the record on a phone's Now Playing —
@@ -34,15 +34,11 @@ export default function StageTransport({ compact = false, after }: { compact?: b
   const seekTo = usePlayerStore((s) => s.seekTo)
   const t = useT()
   // As the bar's: while dragging, follow the finger, not the audio clock.
-  const [scrubbing, setScrubbing] = useState<number | null>(null)
+  const { held: scrubbing, bar } = useScrub(seekTo)
 
   const known = Number.isFinite(durationSec) && durationSec > 0
   const position = scrubbing ?? currentSec
   const share = known ? Math.min(1, position / durationSec) * 100 : 0
-  const release = () => {
-    if (scrubbing !== null) seekTo(scrubbing)
-    setScrubbing(null)
-  }
 
   return (
     // Nothing here selects: a held ⏭ (which runs through the song,
@@ -57,9 +53,7 @@ export default function StageTransport({ compact = false, after }: { compact?: b
         disabled={!known}
         aria-label={t('player.seek')}
         aria-valuetext={known ? t('player.seek_position', { position: clock(Math.min(position, durationSec)), duration: clock(durationSec) }) : undefined}
-        onChange={(e) => setScrubbing(Number(e.target.value))}
-        onPointerUp={release}
-        onKeyUp={release}
+        {...bar}
         // ⚠️ Not the document's click: `App.tsx` skips the ceremony on one.
         onClick={(e) => e.stopPropagation()}
         className="jb-scrub block h-1.5 w-full cursor-pointer appearance-none disabled:cursor-default"

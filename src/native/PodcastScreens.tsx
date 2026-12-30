@@ -53,6 +53,7 @@ import { fallbackHue } from '../lib/art'
 import { IconBell, IconShuffle, IconBack15, IconDownload, IconDownloaded, IconForward30, IconGrip, IconMore, IconPause, IconPlay, IconPlus, IconPodcast, IconQueue, IconSearch } from './icons'
 import { UndoToast } from './UndoToast'
 import { seekPodcastBy, useHoldToSeek } from '../lib/holdToSeek'
+import { useScrub } from '../lib/useScrub'
 import './podcasts.css'
 
 type T = ReturnType<typeof useT>
@@ -1818,7 +1819,7 @@ export function PodcastPlayer() {
     else if (x.wasPlaying && !state.player.playing) state.toggle()
   })
   const [picking, setPicking] = useState(false)
-  const [scrub, setScrub] = useState<number | null>(null)
+  const { held: scrub, bar } = useScrub(seek)
   const [notesOpen, setNotesOpen] = useState(false)
   const [chaptersOpen, setChaptersOpen] = useState(false)
   // Opened by a tap: scrolled into view, its chip row kept on screen (suite rule).
@@ -1850,7 +1851,6 @@ export function PodcastPlayer() {
   const busy = loaded && player.loading
   const played = progress?.played === true
   const year = current.published ? new Date(current.published).getFullYear() : undefined
-  const release = () => { if (scrub !== null) { seek(scrub); setScrub(null) } }
   const share = duration ? Math.min(1, at / duration) * 100 : 0
   const openShow = () => {
     // An audiobook's chapter: its book's page (2026-12-18).
@@ -1928,10 +1928,7 @@ export function PodcastPlayer() {
           step={1}
           value={Math.min(at, Math.max(1, duration))}
           disabled={!duration}
-          onChange={(e) => setScrub(Number(e.target.value))}
-          onPointerUp={release}
-          onKeyUp={release}
-          onBlur={release}
+          {...bar}
           aria-label={t('podcasts.position')}
           aria-valuetext={t('podcasts.position_of', { at: clock(at), length: duration ? clock(duration) : '' })}
           className="jb-scrub block h-1.5 w-full cursor-pointer appearance-none disabled:cursor-default"

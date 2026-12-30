@@ -7,6 +7,7 @@ import { canSetElementVolume } from '../lib/volumeSupport'
 import { useLibraryStore } from '../stores/libraryStore'
 import { haptic } from '../lib/haptics'
 import { useHoldToSeek } from '../lib/holdToSeek'
+import { useScrub } from '../lib/useScrub'
 import { currentTrack, usePlayerStore } from '../stores/playerStore'
 import { useT } from '../i18n'
 
@@ -49,7 +50,7 @@ export default function PlayerBar({ onStage = false }: { onStage?: boolean }) {
 
   // While dragging, the bar follows the pointer rather than the audio clock —
   // otherwise every `timeupdate` yanks the thumb back under the finger.
-  const [scrubbing, setScrubbing] = useState<number | null>(null)
+  const { held: scrubbing, bar } = useScrub(seekTo)
   const swipe = useSwipe({ onLeft: next, onRight: previous, onUp: () => navigate({ view: 'playing' }) })
   const barRef = useBarHeight()
 
@@ -77,15 +78,7 @@ export default function PlayerBar({ onStage = false }: { onStage?: boolean }) {
         disabled={!known}
         aria-label={t('player.seek')}
         aria-valuetext={known ? t('player.seek_position', { position: clock(Math.min(position, durationSec)), duration: clock(durationSec) }) : undefined}
-        onChange={(e) => setScrubbing(Number(e.target.value))}
-        onPointerUp={() => {
-          if (scrubbing !== null) seekTo(scrubbing)
-          setScrubbing(null)
-        }}
-        onKeyUp={() => {
-          if (scrubbing !== null) seekTo(scrubbing)
-          setScrubbing(null)
-        }}
+        {...bar}
         className="jb-scrub block h-1 w-full cursor-pointer appearance-none bg-slate-200 disabled:cursor-default dark:bg-slate-800"
         style={{
           background: known
