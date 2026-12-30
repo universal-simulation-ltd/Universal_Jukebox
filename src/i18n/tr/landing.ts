@@ -137,6 +137,7 @@ const landing: Draft['landing'] = {
   'error_choose_again_browser': 'Bu tarayıcı bir klasörü kendi başına yeniden açamaz — yeniden taramak için {folder} klasörünü yeniden seçin. Kitaplığınız ve kapaklar saklanır, bu yüzden hızlı olacak.',
   'error_choose_again_app': 'Uygulama bir klasörü kendi başına yeniden açamaz — yeniden taramak için {folder} klasörünü yeniden seçin. Kitaplığınız ve kapaklar saklanır, bu yüzden hızlı olacak.',
   'error_picker_failed': 'O klasör kullanılamadı — telefon, uygulamanın ona erişimi korumasına izin vermedi. Yeniden deneyin ya da başka bir klasör seçin.',
+  'error_folder_refused': 'Bu klasör buradan açılamıyor. İçindeki bir klasörü seçin ya da klasörü bu pencereye sürükleyin.',
   'error_none_copied': 'Bu dosyaların hiçbiri müzik klasörüne kopyalanamadı.',
   'error_copy_failed': 'Bu dosyalar müzik klasörüne kopyalanamadı.',
   'error_native_folder_lost': '{folder} klasörü açılamadı — taşınmış, yeniden adlandırılmış ya da ona erişim geri alınmış olabilir. Onu yeniden seçin.',

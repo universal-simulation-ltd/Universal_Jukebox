@@ -32,18 +32,19 @@ export default function ErrorBanner() {
   const replayMissing = usePlayerStore((s) => s.replayMissing)
   const libraryError = useLibraryStore((s) => s.error)
   const dismissLibraryError = useLibraryStore((s) => s.dismissError)
+  const refused = useLibraryStore((s) => s.folderRefused)
   const missing = useMissingFile()
 
   // Settings › Messages › "Show error messages" (unticked by default).
   const hidden = useSettingsStore((s) => s.hideErrors)
 
-  const error = playerError ?? libraryError
-  if (!error || hidden) return null
+  const error = refused ? t('landing.error_folder_refused') : playerError ?? libraryError
+  if (!error || (hidden && !refused)) return null
 
   // Only the player's error is about a missing file; a library error that
   // happens to be showing alongside a stale `missingTrack` must not be
   // reworded into one.
-  const said = playerError && missing?.root ? explain(t, missing, missing.root) : null
+  const said = !refused && playerError && missing?.root ? explain(t, missing, missing.root) : null
 
   return (
     <div

@@ -121,6 +121,8 @@ interface LibraryState {
   /** What the last scan found and could not take — formats, or kinds of song — and why. */
   refusals: Refusal[]
   error: string | null
+  /** The desktop app just refused the folder chosen (Downloads, the home folder). Shown even with error messages hidden: it answers a click. */
+  folderRefused: boolean
   /** path → the file, for everything currently reachable. Never persisted. */
   filesByPath: Map<string, SourceFile>
   /** Directory → the images found in it, for the tidy-up. Never persisted. */
@@ -504,6 +506,7 @@ const rawStore = create<LibraryState>((set, get) => ({
   reattaching: false,
   canPersistFolder: hasDirectoryPicker(),
   stoppedEarly: null,
+  folderRefused: false,
   trying: false,
 
   /**
@@ -528,12 +531,16 @@ const rawStore = create<LibraryState>((set, get) => ({
   async pickFolder() {
     if (!hasDirectoryPicker()) return
     let handle: FileSystemDirectoryHandle
+    set({ folderRefused: false })
+    void askFolderRefused() // Forget an earlier drop's. Not awaited: the picker needs the click.
     try {
       handle = await (window as unknown as {
         showDirectoryPicker(options?: { mode?: 'read' | 'readwrite' }): Promise<FileSystemDirectoryHandle>
       }).showDirectoryPicker({ mode: 'read' })
     } catch {
-      // The user cancelled the picker. Not an error, and not worth a message.
+      // The user cancelled the picker: not worth a message. The desktop app's
+      // refusal of a place like Downloads arrives the same way, and is.
+      if (await askFolderRefused()) set({ folderRefused: true })
       return
     }
     await get().addFolderHandle(handle)
@@ -558,11 +565,14 @@ const rawStore = create<LibraryState>((set, get) => ({
     const root = get().roots.find((r) => r.id === id)
     if (!root || !hasDirectoryPicker()) return
     let handle: FileSystemDirectoryHandle
+    set({ folderRefused: false })
+    void askFolderRefused() // Forget an earlier drop's. Not awaited: the picker needs the click.
     try {
       handle = await (window as unknown as {
         showDirectoryPicker(options?: { mode?: 'read' | 'readwrite' }): Promise<FileSystemDirectoryHandle>
       }).showDirectoryPicker({ mode: 'read' })
     } catch {
+      if (await askFolderRefused()) set({ folderRefused: true })
       return
     }
     // INTO this root when it is the folder asked for — the same rule as
@@ -1230,7 +1240,7 @@ const rawStore = create<LibraryState>((set, get) => ({
   },
 
   dismissError() {
-    set({ error: null })
+    set({ error: null, folderRefused: false })
   },
 }))
 
@@ -1548,7 +1558,7 @@ async function scanNative(
   label: string,
 ): Promise<'ok' | 'empty' | 'unreadable'> {
   leaveFirst(get)
-  set({ status: 'scanning', error: null, progress: { seen: 0, added: 0, skipped: 0, where: '', done: false } })
+  set({ status: 'scanning', error: null, folderRefused: false, progress: { seen: 0, added: 0, skipped: 0, where: '', done: false } })
   let entries
   try {
     entries = await walkNativeLibrary(undefined, folder)
@@ -1682,6 +1692,13 @@ async function reattachNative(
  */
 const gestureQueue: (() => void)[] = []
 const GESTURE_TRIES = 5
+
+/** Did the desktop app just refuse a folder Chromium won't hand out whole? */
+async function askFolderRefused(): Promise<boolean> {
+  const bridge = (window as unknown as { unisimDesktop?: { folderRefused?: () => Promise<boolean> } }).unisimDesktop?.folderRefused
+  if (!bridge) return false
+  return bridge().catch(() => false)
+}
 
 function requestWithGesture(handle: FileSystemDirectoryHandle): Promise<PermissionState> {
   const bridge = (window as unknown as { unisimDesktop?: { withGesture?: () => Promise<unknown> } }).unisimDesktop?.withGesture

@@ -137,6 +137,7 @@ const landing: Draft['landing'] = {
   'error_choose_again_browser': 'Dieser Browser kann einen Ordner nicht von selbst wieder öffnen – wähle {folder} noch einmal aus, um ihn neu einzulesen. Deine Mediathek und die Cover bleiben erhalten, darum geht es schnell.',
   'error_choose_again_app': 'Die App kann einen Ordner nicht von selbst wieder öffnen – wähle {folder} noch einmal aus, um ihn neu einzulesen. Deine Mediathek und die Cover bleiben erhalten, darum geht es schnell.',
   'error_picker_failed': 'Dieser Ordner konnte nicht verwendet werden – das Handy hat der App den dauerhaften Zugriff darauf nicht erlaubt. Versuch es noch einmal oder wähle einen anderen Ordner.',
+  'error_folder_refused': 'Dieser Ordner lässt sich hier nicht öffnen. Wähle einen Ordner darin oder zieh ihn in dieses Fenster.',
   'error_none_copied': 'Keine dieser Dateien konnte in den Musikordner kopiert werden.',
   'error_copy_failed': 'Diese Dateien konnten nicht in den Musikordner kopiert werden.',
   'error_native_folder_lost': '{folder} konnte nicht geöffnet werden – vielleicht wurde er verschoben oder umbenannt, oder der Zugriff darauf wurde entzogen. Wähle ihn noch einmal aus.',

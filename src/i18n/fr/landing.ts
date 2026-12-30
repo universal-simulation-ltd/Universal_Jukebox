@@ -149,6 +149,7 @@ const landing: Draft['landing'] = {
   'error_choose_again_browser': 'Ce navigateur ne peut pas rouvrir un dossier de lui-même — choisissez à nouveau {folder} pour le réanalyser. Votre bibliothèque et vos pochettes sont conservées, ce sera donc rapide.',
   'error_choose_again_app': 'L’application ne peut pas rouvrir un dossier d’elle-même — choisissez à nouveau {folder} pour le réanalyser. Votre bibliothèque et vos pochettes sont conservées, ce sera donc rapide.',
   'error_picker_failed': 'Ce dossier n’a pas pu être utilisé — le téléphone n’a pas laissé l’application en garder l’accès. Réessayez, ou choisissez un autre dossier.',
+  'error_folder_refused': 'Ce dossier ne peut pas être ouvert d’ici. Choisissez un dossier à l’intérieur, ou faites-le glisser dans cette fenêtre.',
   'error_none_copied': 'Aucun de ces fichiers n’a pu être copié dans le dossier de musique.',
   'error_copy_failed': 'Ces fichiers n’ont pas pu être copiés dans le dossier de musique.',
   'error_native_folder_lost': 'Impossible d’ouvrir {folder} — il a peut-être été déplacé ou renommé, ou son accès a été retiré. Choisissez-le à nouveau.',

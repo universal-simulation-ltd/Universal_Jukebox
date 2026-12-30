@@ -153,6 +153,7 @@ const landing: Draft['landing'] = {
   'error_choose_again_browser': 'Este navegador não consegue reabrir uma pasta sozinho — escolha {folder} de novo para escaneá-la. Sua biblioteca e as capas ficam guardadas, então vai ser rápido.',
   'error_choose_again_app': 'O app não consegue reabrir uma pasta sozinho — escolha {folder} de novo para escaneá-la. Sua biblioteca e as capas ficam guardadas, então vai ser rápido.',
   'error_picker_failed': 'Não foi possível usar essa pasta — o celular não deixou o app manter o acesso a ela. Tente de novo ou escolha outra pasta.',
+  'error_folder_refused': 'Não é possível abrir essa pasta daqui. Escolha uma pasta dentro dela ou arraste-a para esta janela.',
   'error_none_copied': 'Nenhum desses arquivos pôde ser copiado para a pasta de música.',
   'error_copy_failed': 'Não foi possível copiar esses arquivos para a pasta de música.',
   'error_native_folder_lost': 'Não foi possível abrir {folder} — a pasta pode ter sido movida ou renomeada, ou o acesso a ela foi retirado. Escolha-a de novo.',

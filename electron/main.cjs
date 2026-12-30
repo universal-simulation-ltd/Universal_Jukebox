@@ -146,7 +146,18 @@ if (!app.requestSingleInstanceLock()) {
     // Left unanswered, Electron never settles the page's request for one, so a
     // drop of it did nothing at all. Refused, the page reads the dropped
     // folder's list of files instead (`src/lib/dropped.ts`).
-    session.defaultSession.on('file-system-access-restricted', (_event, _details, callback) => callback('deny'))
+    // A refused choice in the picker looks like Cancel to the page, so it asks
+    // which it was ('jukebox:folder-refused') and says so.
+    let refused = false
+    session.defaultSession.on('file-system-access-restricted', (_event, _details, callback) => {
+      refused = true
+      callback('deny')
+    })
+    ipcMain.handle('jukebox:folder-refused', () => {
+      const was = refused
+      refused = false
+      return was
+    })
     // Hub pages (profile, account) open in a window this app owns, signed in
     // as the current user — the desktop session lives here and nowhere else.
     installHubHandoff({ icon: ICON })

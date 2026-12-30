@@ -160,6 +160,7 @@ export default {
   'error_choose_again_browser': 'This browser can’t reopen a folder on its own — choose {folder} again to rescan it. Your library and covers are kept, so it will be quick.',
   'error_choose_again_app': 'The app can’t reopen a folder on its own — choose {folder} again to rescan it. Your library and covers are kept, so it will be quick.',
   'error_picker_failed': 'That folder could not be used — the phone would not let the app keep access to it. Try again, or choose a different folder.',
+  'error_folder_refused': 'That folder can’t be opened from here. Choose a folder inside it, or drag it onto this window.', // the desktop app: Downloads or the home folder was chosen
   'error_none_copied': 'None of those files could be copied into the music folder.',
   'error_copy_failed': 'Those files could not be copied into the music folder.',
   'error_native_folder_lost': '{folder} could not be opened — it may have been moved or renamed, or access to it was withdrawn. Choose it again.',

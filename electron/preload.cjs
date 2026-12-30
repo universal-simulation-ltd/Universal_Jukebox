@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld('unisimDesktop', {
   // Jukebox's own, not the SDK's: asks main.cjs to run the page's pending
   // folder-permission requests as if clicked — see 'jukebox:with-gesture'.
   withGesture: () => ipcRenderer.invoke('jukebox:with-gesture'),
+  // Jukebox's own: was the last folder chosen one Chromium won't hand out whole
+  // (Downloads, the home folder)? Asking clears it.
+  folderRefused: () => ipcRenderer.invoke('jukebox:folder-refused'),
   // The Mac's Music app library (`musicLibrary.cjs`): the same calls the
   // iPhone's plugin answers. `available` is read synchronously, at first render.
   musicLibrary: {

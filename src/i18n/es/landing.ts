@@ -137,6 +137,7 @@ const landing: Draft['landing'] = {
   'error_choose_again_browser': 'Este navegador no puede volver a abrir una carpeta por sí solo: elige {folder} otra vez para volver a escanearla. Tu biblioteca y las carátulas se conservan, así que será rápido.',
   'error_choose_again_app': 'La app no puede volver a abrir una carpeta por sí sola: elige {folder} otra vez para volver a escanearla. Tu biblioteca y las carátulas se conservan, así que será rápido.',
   'error_picker_failed': 'No se ha podido usar esa carpeta: el móvil no ha dejado que la app conserve el acceso. Vuelve a intentarlo o elige otra carpeta.',
+  'error_folder_refused': 'Esa carpeta no se puede abrir desde aquí. Elige una carpeta que esté dentro o arrástrala a esta ventana.',
   'error_none_copied': 'No se ha podido copiar ninguno de esos archivos en la carpeta de música.',
   'error_copy_failed': 'No se han podido copiar esos archivos en la carpeta de música.',
   'error_native_folder_lost': 'No se ha podido abrir {folder}: puede que se haya movido, se le haya cambiado el nombre o se haya retirado el acceso. Vuelve a elegirla.',

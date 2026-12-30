@@ -139,6 +139,7 @@ const landing: Draft['landing'] = {
   'error_choose_again_browser': 'Questo browser non può riaprire una cartella da solo: scegli di nuovo {folder} per ripeterne la scansione. Libreria e copertine vengono conservate, quindi sarà veloce.',
   'error_choose_again_app': 'L’app non può riaprire una cartella da sola: scegli di nuovo {folder} per ripeterne la scansione. Libreria e copertine vengono conservate, quindi sarà veloce.',
   'error_picker_failed': 'Impossibile usare quella cartella: il telefono non ha permesso all’app di mantenerne l’accesso. Riprova o scegli un’altra cartella.',
+  'error_folder_refused': 'Questa cartella non si può aprire da qui. Scegli una cartella al suo interno o trascinala in questa finestra.',
   'error_none_copied': 'Nessuno di quei file è stato copiato nella cartella musicale.',
   'error_copy_failed': 'Impossibile copiare quei file nella cartella musicale.',
   'error_native_folder_lost': 'Impossibile aprire {folder}: forse è stata spostata o rinominata, oppure l’accesso è stato revocato. Sceglila di nuovo.',
