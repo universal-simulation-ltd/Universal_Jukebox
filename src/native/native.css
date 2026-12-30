@@ -867,19 +867,22 @@ html.dark .jx .jb-sleeve-disc { background-color: #232c40; box-shadow: 0 0 0 1px
 .jx-tabbin svg { width: 20px; height: 20px; }
 .jx-tabbin.hot { transform: scale(1.12); border-style: solid; border-color: var(--jx-fill); background: var(--jx-fill); color: #fff; }
 @keyframes jx-rise { from { transform: translateY(48px); opacity: 0.4; } to { transform: translateY(0); opacity: 1; } }
-/* "Tab hidden … Undo", just above the dock. */
+/* "Tab hidden … Undo", just above the dock. Swiped any way, it goes early
+   (UndoToast.tsx), so the browser scrolls nothing from it. */
 .jx-undo {
   position: fixed; z-index: 45; left: 12px; right: 12px;
   bottom: calc(env(safe-area-inset-bottom, 0px) + var(--jx-tabs-h) + var(--jx-mini-h) + 22px);
   display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px;
   border-radius: 14px; background: var(--jx-fg); color: var(--jx-bg);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); font-size: 14px; line-height: 1.35;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  transition: transform 180ms ease-out, opacity 180ms ease-out;
 }
 /* With the pill put away there is no pill to sit above. */
 .jx-undo.low { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--jx-tabs-h) + 14px); }
 .jx-undo span { flex: 1; min-width: 0; }
 .jx .jx-undo button { flex: none; border: 0; background: none; color: var(--jx-bg); font-weight: 700; padding: 8px 10px; }
-@media (prefers-reduced-motion: reduce) { .jx-tabbin { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .jx-tabbin { animation: none; } .jx-undo { transition: none; } }
 .jx-tab {
   position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;

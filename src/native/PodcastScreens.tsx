@@ -51,6 +51,7 @@ import { VinylRecordFace } from '../components/decks/VinylRecord'
 import { ShelfRow } from '../components/Shelf'
 import { fallbackHue } from '../lib/art'
 import { IconBell, IconShuffle, IconBack15, IconDownload, IconDownloaded, IconForward30, IconGrip, IconMore, IconPause, IconPlay, IconPlus, IconPodcast, IconQueue, IconSearch } from './icons'
+import { UndoToast } from './UndoToast'
 import { seekPodcastBy, useHoldToSeek } from '../lib/holdToSeek'
 import './podcasts.css'
 
@@ -199,16 +200,6 @@ function useFindEpisodes<E extends { title: string; notes?: string }>(episodes: 
 /** Lower case, accents gone: "Café" finds "cafe". */
 function fold(text: string): string {
   return text.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase()
-}
-
-export function UndoToast({ text, onUndo }: { text: string; onUndo(): void }) {
-  const t = useT()
-  return (
-    <div className="jx-undo" role="status">
-      <span>{text}</span>
-      <button type="button" onClick={onUndo}>{t('common.undo')}</button>
-    </div>
-  )
 }
 
 function SelectBar({ count, children, onDone }: { count: number; children: ReactNode; onDone(): void }) {
@@ -474,8 +465,8 @@ function PodcastHome() {
           podcasts not above"), and hidden for good from its own button. */}
       {!hideSuggestions && <Suggestions onHide={() => { setSetting('podcastHideSuggestions', true); hidden.deleted(true) }} />}
       </>}
-      {undo.item && <UndoToast text={undo.item.text} onUndo={() => void undo.undo()} />}
-      {hidden.item && <UndoToast text={t('podcasts.suggested_hidden')} onUndo={() => void hidden.undo()} />}
+      {undo.item && <UndoToast text={undo.item.text} of={undo.item} onUndo={() => void undo.undo()} onDismiss={undo.dismiss} />}
+      {hidden.item && <UndoToast text={t('podcasts.suggested_hidden')} of={hidden.item} onUndo={() => void hidden.undo()} onDismiss={hidden.dismiss} />}
       {options && (
         <BottomSheet label={options.title} title={options.title} onClose={() => setOptions(null)}>
           <div className="jx-pod-sheet">
@@ -681,7 +672,7 @@ function ShowScreen({ id }: { id: string }) {
           )}
         </div>
       )}
-      {allHeard.item && <UndoToast text={t('podcasts.marked_played')} onUndo={() => void allHeard.undo()} />}
+      {allHeard.item && <UndoToast text={t('podcasts.marked_played')} of={allHeard.item} onUndo={() => void allHeard.undo()} onDismiss={allHeard.dismiss} />}
       {problem && <p className="jx-card">{problemText(t, problem)}</p>}
       {refreshingFeeds[feedUrl] && !feed && <p className="jx-empty">{t('common.loading')}</p>}
       {feed && allEpisodes.length === 0 && <p className="jx-empty">{t('podcasts.no_episodes')}</p>}
@@ -862,7 +853,7 @@ function EpisodeList({ episodes, showShow = false, first, selectable = false }: 
         </button>
       )}
       {sheet && <EpisodeSheet ep={sheet} onClose={() => setSheet(null)} />}
-      {toast && <div className="jx-undo" role="status"><span>{toast}</span></div>}
+      {toast && <UndoToast text={toast} of={toast} onDismiss={() => setToast(null)} />}
     </>
   )
 }
@@ -1064,7 +1055,7 @@ function GlobalResults({ query }: { query: string }) {
       {waiting && <p className="jx-fine" aria-live="polite">{t('podcasts.searching')}</p>}
       {failed && <p className="jx-fine" role="status">{t('podcasts.search_failed')}</p>}
       {nothing && !failed && <p className="jx-empty">{t('podcasts.search_nothing', { query })}</p>}
-      {alertUndo.item && <UndoToast text={t('podcasts.alert_removed')} onUndo={() => void alertUndo.undo()} />}
+      {alertUndo.item && <UndoToast text={t('podcasts.alert_removed')} of={alertUndo.item} onUndo={() => void alertUndo.undo()} onDismiss={alertUndo.dismiss} />}
     </div>
   )
 }
@@ -1295,7 +1286,7 @@ function FindScreen() {
               </SwipeGroup>
             </>
           )}
-          {alertUndo.item && <UndoToast text={t('podcasts.alert_removed')} onUndo={() => void alertUndo.undo()} />}
+          {alertUndo.item && <UndoToast text={t('podcasts.alert_removed')} of={alertUndo.item} onUndo={() => void alertUndo.undo()} onDismiss={alertUndo.dismiss} />}
         </>
       )}
       {mode === 'shows' && results && results.length === 0 && <p className="jx-empty">{t('podcasts.no_results', { query: query.trim() })}</p>}
@@ -1454,7 +1445,7 @@ function UpNextScreen() {
           <p className="jx-fine">{t('podcasts.reorder_hint')}</p>
         </>
       )}
-      {undo.item && <UndoToast text={undo.item.text} onUndo={() => void undo.undo()} />}
+      {undo.item && <UndoToast text={undo.item.text} of={undo.item} onUndo={() => void undo.undo()} onDismiss={undo.dismiss} />}
     </div>
   )
 }
@@ -1517,7 +1508,7 @@ function DownloadsScreen() {
         </SelectBar>
       )}
       <DownloadRows episodes={episodes} sel={sel} onDelete={drop} />
-      {undo.item && <UndoToast text={t.plural('podcasts.deleted_downloads', undo.item.length)} onUndo={() => void undo.undo()} />}
+      {undo.item && <UndoToast text={t.plural('podcasts.deleted_downloads', undo.item.length)} of={undo.item} onUndo={() => void undo.undo()} onDismiss={undo.dismiss} />}
     </div>
   )
 }
@@ -2033,7 +2024,7 @@ export function PodcastPlayer() {
           <SpeedWheel speed={speed} locale={t.locale} label={t('podcasts.speed_title')} onChange={setSpeed} onTapChosen={() => setPicking(false)} />
         </BottomSheet>
       )}
-      {undo.item && <UndoToast text={t('podcasts.marked_played')} onUndo={() => void undo.undo()} />}
+      {undo.item && <UndoToast text={t('podcasts.marked_played')} of={undo.item} onUndo={() => void undo.undo()} onDismiss={undo.dismiss} />}
     </div>
   )
 }

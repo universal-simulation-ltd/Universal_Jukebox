@@ -72,6 +72,7 @@ import { PRODUCT_TITLE, useJukeboxTitle } from '../lib/jukeboxTitle'
 import './native.css'
 import { applyListDefaults, useHold } from './listDefaults'
 import { bringPillBack, dismissPillUndo, usePillAway } from './pillAway'
+import { UndoToast } from './UndoToast'
 import { watchMusicLibrary } from '../lib/musicLibraryWatch'
 
 // The Albums shelf is the phone app's front door, with "Listen to this" under
@@ -645,26 +646,18 @@ export default function NativeApp() {
         </div>
       )}
       {showTabs && binned && (
-        <div className="jx-undo" role="status">
-          <span>{t('native.tab_binned', { tab: t(TABS.find((x) => x.view === binned.tab)!.label), tune: t('native.tab_tune') })}</span>
-          <button
-            type="button"
-            onClick={() => {
-              useSettingsStore.getState().patch({ tabOrder: binned.tabOrder, hiddenTabs: binned.hiddenTabs })
-              setBinned(null)
-            }}
-          >
-            {t('common.undo')}
-          </button>
-        </div>
+        <UndoToast
+          text={t('native.tab_binned', { tab: t(TABS.find((x) => x.view === binned.tab)!.label), tune: t('native.tab_tune') })}
+          of={binned}
+          onUndo={() => {
+            useSettingsStore.getState().patch({ tabOrder: binned.tabOrder, hiddenTabs: binned.hiddenTabs })
+            setBinned(null)
+          }}
+          onDismiss={() => setBinned(null)}
+        />
       )}
       {showTabs && pillUndo && !binned && (
-        <div className="jx-undo low" role="status">
-          <span>{t('native.mini_away')}</span>
-          <button type="button" onClick={bringPillBack}>
-            {t('common.undo')}
-          </button>
-        </div>
+        <UndoToast low text={t('native.mini_away')} of="pill" onUndo={bringPillBack} onDismiss={dismissPillUndo} />
       )}
       {homeFlash && (
         <p aria-live="polite" className="jx-sr">

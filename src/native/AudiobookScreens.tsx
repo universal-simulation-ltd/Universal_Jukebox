@@ -22,7 +22,8 @@ import { usePodcastStore } from '../stores/podcastStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { PullDrawer } from './PullDrawer'
 import { PullHint, SearchBox } from './LibraryScreens'
-import { Art, UndoToast } from './PodcastScreens'
+import { Art } from './PodcastScreens'
+import { UndoToast } from './UndoToast'
 import { PlayedGlyph } from '../components/PodcastModeGlyphs'
 import { IconBook, IconPause, IconPlay } from './icons'
 import './podcasts.css'
@@ -444,7 +445,7 @@ function AudiobooksHome() {
 
       <p className="jx-fine jx-book-credit">{t('audiobooks.credit')}</p>
       </>}
-      {undo.item && <UndoToast text={undo.item.text} onUndo={() => void undo.undo()} />}
+      {undo.item && <UndoToast text={undo.item.text} of={undo.item} onUndo={() => void undo.undo()} onDismiss={undo.dismiss} />}
     </div>
   )
 }
