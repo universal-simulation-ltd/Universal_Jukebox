@@ -13,13 +13,13 @@ export default {
   'artists_on_the_shelf': 'Artists on the shelf',
   'songs_on_the_shelf': 'Songs on the shelf',
   'shelf_n_of_m': 'Shelf {n} of {total}', // screen-reader name of one of several stacked shelves
-  'genre_shelf_one': '{genre} — {count} on the shelf', // screen-reader name of a genre's shelf: "Blues — 12 on the shelf"
-  'genre_shelf_other': '{genre} — {count} on the shelf',
+  'genre_shelf_one': '{genre}: {count} on the shelf', // screen-reader name of a genre's shelf: "Blues: 12 on the shelf"
+  'genre_shelf_other': '{genre}: {count} on the shelf',
   // The caption under the record in the middle of the shelf
   'album_caption': '{detail}: tap the record to open it', // {detail} is "artist · year"
   'artist_caption_one': '{count} album: tap the record to open it',
   'artist_caption_other': '{count} albums: tap the record to open it',
-  'track_caption_hint': '{artist} — tap to play, hold for options', // shown until the person has held a record once
+  'track_caption_hint': '{artist}: tap to play, hold for options', // shown until the person has held a record once
   // A record's button name for screen readers: {name} is the album, artist or song
   'item_open': 'Open {name}',
   'item_play': 'Play {name}',
@@ -30,7 +30,7 @@ export default {
 
   // Jukebox tab (JukeboxShelves.tsx)
   'shelf_n': 'Shelf {n}', // an unnamed shelf, by its place: "Shelf 3"
-  'jukebox_intro': 'Your jukebox. Tap + to put a song on the shelf — each shelf plays as a playlist.',
+  'jukebox_intro': 'Your jukebox. Tap + to put a song on the shelf. Each shelf plays as a playlist.',
   'start_another_shelf': 'Start another shelf',
   'starter_name': 'A few to start with', // the name of the shelf the app fills with five songs the first time, to show what a shelf is
   'loved_name': 'Loved', // the name the ♥ button gives the shelf it makes
@@ -78,8 +78,8 @@ export default {
   'take_off': 'Take off', // removes the record from the shelf
   'add_songs_to': 'Add songs to {name}', // heading of the song picker
   'search_your_songs': 'Search your songs',
-  'picker_more_one': '{count} more — search to find them', // under a capped list of songs
-  'picker_more_other': '{count} more — search to find them',
+  'picker_more_one': '{count} more. Search to find them', // under a capped list of songs
+  'picker_more_other': '{count} more. Search to find them',
 
   // Add to shelf (AddToShelf.tsx) — from a song, an album or Now Playing
   'add_to_shelf': 'Add to shelf', // button; short
@@ -110,22 +110,22 @@ export default {
   'request_another': 'Request another', // caption under the + tile
   'nothing_requested': 'Nothing requested yet',
   'requests_explainer': 'Use this area to remind yourself to add items to your library at a later date.',
-  'request_caption_got': '{what} — in your library ✓', // {what} is "Album · The Beatles"
-  'request_caption_to_get': '{what} — tick it once it’s in your library',
+  'request_caption_got': '{what}: in your library ✓', // {what} is "Album · The Beatles"
+  'request_caption_to_get': '{what}. Tick it once it’s in your library',
   // The kinds of request (the three-way switch, and captions)
   'kind_track': 'Song', // short
   'kind_album': 'Album', // short
   'kind_artist': 'Artist', // short
-  'kind_default_track': 'Song — new requests start here', // tooltip on the default kind
-  'kind_default_album': 'Album — new requests start here',
-  'kind_default_artist': 'Artist — new requests start here',
+  'kind_default_track': 'Song: new requests start here', // tooltip on the default kind
+  'kind_default_album': 'Album: new requests start here',
+  'kind_default_artist': 'Artist: new requests start here',
   'kind_double_tap_track': 'Double-tap to start new requests on Song', // tooltip on the other kinds
   'kind_double_tap_album': 'Double-tap to start new requests on Album',
   'kind_double_tap_artist': 'Double-tap to start new requests on Artist',
   // The Request music dialog
   'request_music': 'Request music', // dialog heading
   'what_to_get': 'What to get', // screen-reader name of the Song / Album / Artist switch
-  'double_tap_hint': 'Double-tap one to start there every time — it’s the orange one.',
+  'double_tap_hint': 'Double-tap one to start there every time. It’s the orange one.',
   'field_song': 'Song', // placeholder of the title box
   'field_album': 'Album',
   'field_artist': 'Artist',
@@ -134,11 +134,11 @@ export default {
   'field_artist_optional': 'Artist (optional)', // placeholder of the second box
   'find_a_picture': 'Find a picture', // button
   'searching': 'Searching…',
-  'picture_privacy': 'Finding a picture sends what you typed to Apple’s iTunes Search — nothing else, and only when you tap it. The picture you pick is kept on this device.',
+  'picture_privacy': 'Finding a picture sends what you typed to Apple’s iTunes Search. Nothing else, and only when you tap it. The picture you pick is kept on this device.',
   'no_pictures': 'No pictures found. Try other words, or add it without one.',
   'pick_cover_for_artist': 'Pick one of their covers to stand for them.',
   'error_iphone_browser': 'Apple’s search sends iPhone browsers to the Music app instead of answering, so pictures can’t be found here. They can in the Jukebox app, or on an iPad or computer. You can still add it without one.',
-  'error_search': 'The search didn’t get an answer. Check the connection and try again — or add it without a picture.',
+  'error_search': 'The search didn’t get an answer. Check the connection and try again, or add it without a picture.',
   'error_download': 'That picture wouldn’t download. Pick another, or add it without one.',
   'adding': 'Adding…',
   'add_with_picture': 'Add with this picture', // button

@@ -351,7 +351,7 @@ function RequestDialog({ onClose }: { onClose(): void }) {
               </button>
             ))}
           </div>
-          <p className="-mt-1 text-center text-[11px] text-slate-400 dark:text-slate-500">
+          <p className="-mt-1 text-center text-[11px] text-slate-500 dark:text-slate-400">
             {t('shelves.double_tap_hint')}
           </p>
           <form

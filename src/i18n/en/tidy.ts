@@ -6,20 +6,20 @@
 export default {
   'back_to_library': 'Back to your library',
   'title': 'Tidy up your library', // page heading
-  'intro': 'Missing covers found on your own disk, and records that have been split in two by inconsistent tags. Nothing is looked up online and {strong} — this only corrects the library here.', // {strong} is intro_strong, in bold
+  'intro': 'Missing covers found on your own disk, and records that have been split in two by inconsistent tags. Nothing is looked up online and {strong}: this only corrects the library here.', // {strong} is intro_strong, in bold
   'intro_strong': 'your music files are never changed',
   'looking': 'Looking through your library…',
   'covers_access': 'Missing covers are looked for in your music files, which need your folder again.', // above the tidy-up's results on the website, before the button
   'allow_access': 'Allow access', // button: asks the browser for the music folder again, then looks for covers
   'covers_phone': 'On the phone, the tidy-up looks for records split in two. Covers come from your files when they are scanned.', // the tidy-up on iPhone and Android
-  'nothing_split': 'Nothing to do — no records look like they have been split in two.',
-  'applied_one': 'Done — {count} change applied. They will survive rescanning, because they are stored separately from the library.', // followed by the "Look again" button
-  'applied_other': 'Done — {count} changes applied. They will survive rescanning, because they are stored separately from the library.',
+  'nothing_split': 'Nothing to do. No records look like they have been split in two.',
+  'applied_one': 'Done. {count} change applied. They will survive rescanning, because they are stored separately from the library.', // followed by the "Look again" button
+  'applied_other': 'Done. {count} changes applied. They will survive rescanning, because they are stored separately from the library.',
   'look_again': 'Look again', // button
-  'nothing_to_do_all_art': 'Nothing to do — every album already has its artwork, and no records look like they have been split in two.',
-  'nothing_to_do_checked_one': 'Nothing to do — checked {count} album with no artwork and found nothing on disk to use, and no records look like they have been split in two.',
-  'nothing_to_do_checked_other': 'Nothing to do — checked {count} albums with no artwork and found nothing on disk to use, and no records look like they have been split in two.',
-  'nothing_to_do_note': 'The app only uses artwork that is already in your files or sitting in the folder beside them — it never asks the internet, which is also why it can’t invent a cover that isn’t there.',
+  'nothing_to_do_all_art': 'Nothing to do. Every album already has its artwork, and no records look like they have been split in two.',
+  'nothing_to_do_checked_one': 'Nothing to do. Checked {count} album with no artwork and found nothing on disk to use, and no records look like they have been split in two.',
+  'nothing_to_do_checked_other': 'Nothing to do. Checked {count} albums with no artwork and found nothing on disk to use, and no records look like they have been split in two.',
+  'nothing_to_do_note': 'The app only uses artwork that is already in your files or sitting in the folder beside them. It never asks the internet, which is also why it can’t invent a cover that isn’t there.',
   'suggestions_one': '{count} suggestion · {selected} selected', // {selected} is how many are ticked
   'suggestions_other': '{count} suggestions · {selected} selected',
   'select_all': 'Select all',

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, useLayoutEffect } from 'react'
 import { buttonClass } from '@unisim/sdk'
 import { hasOwnMusicFolder, isNativeShell, usesChosenFolder } from '../lib/nativeFile'
 import { hasMusicLibrary, musicLibraryOnMac } from '../lib/appleMusic'
@@ -136,6 +136,10 @@ export default function Landing() {
     setAnswerState(next)
   }
   const busy = importProgress !== null || building
+
+  // The library takes this page's place without a change of address, so start it
+  // at its top: the button that filled it is often a screen down.
+  useLayoutEffect(() => () => window.scrollTo(0, 0), [])
 
   const tryExample = () => {
     setBuilding(true)
@@ -465,7 +469,7 @@ export default function Landing() {
         }}
       />
 
-      <p className="mt-10 text-[12px] text-slate-400 dark:text-slate-500">
+      <p className="mt-10 text-[12px] text-slate-600 dark:text-slate-400">
         {t('landing.not_streaming')}
       </p>
     </div>

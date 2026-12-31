@@ -191,7 +191,7 @@ export function announceTrack(track: Track, coverUrl: string | null): void {
   announced = track.id
   const mine = ++seq
   const title = track.title
-  const body = [track.artist ?? track.albumArtist, track.album].filter(Boolean).join(' — ')
+  const body = [track.artist ?? track.albumArtist, track.album].filter(Boolean).join(' · ')
   void (async () => {
     const image = await thumbnail(coverUrl)
     if (mine !== seq) return

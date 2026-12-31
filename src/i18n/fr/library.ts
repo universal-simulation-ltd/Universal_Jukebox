@@ -7,8 +7,8 @@ const library: Draft['library'] = {
   'nothing_matching': 'Aucun résultat pour « {query} ».',
   'no_genre_big_enough_one': 'Aucun genre n’a ici {count} morceau ou plus : il n’y a rien à classer. Revenez à A–Z.',
   'no_genre_big_enough_other': 'Aucun genre n’a ici {count} morceaux ou plus : il n’y a rien à classer. Revenez à A–Z.',
-  'no_full_albums_one': 'Aucun album complet — chaque album ici a moins de {count} piste. Touchez « Albums complets » pour afficher tous les albums.',
-  'no_full_albums_other': 'Aucun album complet — chaque album ici a moins de {count} pistes. Touchez « Albums complets » pour afficher tous les albums.',
+  'no_full_albums_one': 'Aucun album complet. Chaque album ici a moins de {count} piste. Touchez « Albums complets » pour afficher tous les albums.',
+  'no_full_albums_other': 'Aucun album complet. Chaque album ici a moins de {count} pistes. Touchez « Albums complets » pour afficher tous les albums.',
   'no_albums_yet': 'Aucun album pour l’instant.',
   'no_artist_matching': 'Aucun artiste ne correspond à « {query} ».',
   'no_big_artists_one': 'Aucun artiste n’a encore {count} morceau ou plus. Touchez « Min. {count} » pour afficher tous les artistes.',
@@ -18,10 +18,10 @@ const library: Draft['library'] = {
 
   // Genres (GenreHeading, GenreIndex, lib/genres.ts)
   'no_genre': 'Sans genre',
-  'genre_footnote_one_genre_one': '{count} morceau non affiché — un genre a moins de {min} morceaux. Tout est dans A–Z.',
-  'genre_footnote_one_genre_other': '{count} morceaux non affichés — un genre a moins de {min} morceaux. Tout est dans A–Z.',
-  'genre_footnote_genres_one': '{count} morceau non affiché — {genres} genres ont moins de {min} morceaux. Tout est dans A–Z.',
-  'genre_footnote_genres_other': '{count} morceaux non affichés — {genres} genres ont moins de {min} morceaux. Tout est dans A–Z.',
+  'genre_footnote_one_genre_one': '{count} morceau non affiché : un genre a moins de {min} morceaux. Tout est dans A–Z.',
+  'genre_footnote_one_genre_other': '{count} morceaux non affichés : un genre a moins de {min} morceaux. Tout est dans A–Z.',
+  'genre_footnote_genres_one': '{count} morceau non affiché : {genres} genres ont moins de {min} morceaux. Tout est dans A–Z.',
+  'genre_footnote_genres_other': '{count} morceaux non affichés : {genres} genres ont moins de {min} morceaux. Tout est dans A–Z.',
   'no_genre_matching': 'Aucun genre ne correspond à « {query} ».',
   'no_music_yet': 'Aucune musique pour l’instant.',
   'no_genre_listed_one': 'Aucun genre n’a ici {count} morceau ou plus. Touchez « Min. {count} » dans les options de la liste pour afficher tous les genres.',
@@ -36,7 +36,7 @@ const library: Draft['library'] = {
   'back_to_albums': 'Retour aux albums',
   'all_albums': 'Tous les albums',
   'search_album': 'Rechercher dans {title}',
-  'open_jukebox_album_on': 'Ouvrir le juke-box — {title} est en cours de lecture',
+  'open_jukebox_album_on': 'Ouvrir le juke-box : {title} est en cours de lecture',
   'play_album_on_deck': 'Lire {title} sur la platine',
   'click_to_open_jukebox': 'Cliquez pour ouvrir le juke-box',
   'all_albums_by_one': '{count} album de {artist}',
@@ -58,8 +58,8 @@ const library: Draft['library'] = {
   'their_albums_other': 'Ses albums ({count}) ›',
 
   // The Artists tab (ArtistList)
-  'showing_albums_one': '{count} album affiché — touchez pour replier',
-  'showing_albums_other': '{count} albums affichés — touchez pour replier',
+  'showing_albums_one': '{count} album affiché. Touchez pour replier',
+  'showing_albums_other': '{count} albums affichés. Touchez pour replier',
   'play_or_shuffle': 'Lire ou lire en aléatoire',
 
   // The Tracks tab (TrackList)
@@ -85,10 +85,10 @@ const library: Draft['library'] = {
   'dont_show_again': 'Ne plus afficher',
 
   // The shuffle button beside the list options (ShuffleLibrary)
-  'shuffle_artists_all': 'Artistes en aléatoire — chaque artiste en entier, ses morceaux mélangés',
-  'shuffle_artists_these': 'Ces artistes en aléatoire — chaque artiste en entier, ses morceaux mélangés',
-  'shuffle_albums_all': 'Albums en aléatoire — chaque album en entier, dans l’ordre',
-  'shuffle_albums_these': 'Ces albums en aléatoire — chaque album en entier, dans l’ordre',
+  'shuffle_artists_all': 'Artistes en aléatoire : chaque artiste en entier, ses morceaux mélangés',
+  'shuffle_artists_these': 'Ces artistes en aléatoire : chaque artiste en entier, ses morceaux mélangés',
+  'shuffle_albums_all': 'Albums en aléatoire : chaque album en entier, dans l’ordre',
+  'shuffle_albums_these': 'Ces albums en aléatoire : chaque album en entier, dans l’ordre',
   'shuffle_songs_all': 'Tous les morceaux en aléatoire',
   'shuffle_songs_these': 'Ces morceaux en aléatoire',
 

@@ -702,7 +702,7 @@ export function ShelfRow<T>({ items, label, start = 0, keyOf, nameOf, verb = 'op
             {text.title}
             {text.lyrics && <LyricsMark kind={text.lyrics} className="ml-1.5 h-[14px] w-[14px] -translate-y-px align-middle text-orange-700 dark:text-orange-400" />}
           </p>
-          <p className="text-[12.5px] text-slate-500 dark:text-slate-400">{text.detail}</p>
+          <p className="text-[12.5px] text-slate-600 dark:text-slate-400">{text.detail}</p>
         </div>
       )}
       {below && current !== undefined && <div className="mt-3 flex items-center justify-center gap-2 px-4">{below(current)}</div>}

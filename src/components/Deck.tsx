@@ -420,7 +420,7 @@ export default function Deck({ album, size, ceremonial = false, underArm, onOpen
 
       {/* The affordance, kept quiet: the deck is also the thing you are meant to
           just watch. */}
-      <p className="mt-3 text-[11px] text-slate-400 opacity-0 transition-opacity group-hover:opacity-100 dark:text-slate-500">
+      <p className="mt-3 text-[11px] text-slate-500 opacity-0 transition-opacity group-hover:opacity-100 dark:text-slate-400">
         {t('decks.open_album')}
       </p>
 

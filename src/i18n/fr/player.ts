@@ -31,7 +31,7 @@ const player: Draft['player'] = {
   'unmute': 'Rétablir le son',
   'volume': 'Volume',
   'volume_on_device': 'Volume : boutons de votre appareil',
-  'volume_on_device_hint': 'Cet appareil ne laisse pas une app régler le volume de lecture — il dépend de ses propres boutons de volume.',
+  'volume_on_device_hint': 'Cet appareil ne laisse pas une app régler le volume de lecture. Il dépend de ses propres boutons de volume.',
   'playing_next_show': 'Afficher la suite',
   'playing_next_hide': 'Masquer la suite',
   'playing_next': 'À suivre',
@@ -61,10 +61,10 @@ const player: Draft['player'] = {
 
   // Sleep timer (SleepButton, lib/sleep.ts)
   'sleep': 'Veille',
-  'sleep_aria_off': 'Minuteur de veille — touchez pour 15 minutes, maintenez pour choisir une durée',
-  'sleep_aria_next_one': 'La musique s’arrête dans {left} — touchez pour {count} minute, maintenez pour choisir',
-  'sleep_aria_next_other': 'La musique s’arrête dans {left} — touchez pour {count} minutes, maintenez pour choisir',
-  'sleep_aria_to_off': 'La musique s’arrête dans {left} — touchez pour désactiver, maintenez pour choisir',
+  'sleep_aria_off': 'Minuteur de veille. Touchez pour 15 minutes, maintenez pour choisir une durée',
+  'sleep_aria_next_one': 'La musique s’arrête dans {left}. Touchez pour {count} minute, maintenez pour choisir',
+  'sleep_aria_next_other': 'La musique s’arrête dans {left}. Touchez pour {count} minutes, maintenez pour choisir',
+  'sleep_aria_to_off': 'La musique s’arrête dans {left}. Touchez pour désactiver, maintenez pour choisir',
   'sleep_left_min': '{min} min',
   'sleep_left_hr_min': '{hr} h {min}',
   'sleep_timer': 'Minuteur de veille',
@@ -82,7 +82,7 @@ const player: Draft['player'] = {
 
   // Keep awake (KeepAwakeButton)
   'keep_awake': 'Anti-veille',
-  'keep_awake_aria_on': 'L’écran reste allumé tant que cette page est ouverte — touchez pour le laisser se verrouiller',
+  'keep_awake_aria_on': 'L’écran reste allumé tant que cette page est ouverte. Touchez pour le laisser se verrouiller',
   'keep_awake_aria_off': 'Garder l’écran allumé tant que cette page est ouverte',
 
   // Quiet and Loud (LevelButton)
@@ -90,17 +90,17 @@ const player: Draft['player'] = {
   'level_loud': 'Plus fort',
   'level_minus_db': '−{db} dB',
   'level_plus_db': '+{db} dB',
-  'level_quiet_aria_off': 'Plus bas : désactivé — touchez pour {db} dB',
-  'level_quiet_aria_on_next': 'Plus bas : {shown} — touchez pour {db} dB',
-  'level_quiet_aria_on_off': 'Plus bas : {shown} — touchez pour désactiver',
-  'level_loud_aria_off': 'Plus fort : désactivé — touchez pour {db} dB',
-  'level_loud_aria_on_next': 'Plus fort : {shown} — touchez pour {db} dB',
-  'level_loud_aria_on_off': 'Plus fort : {shown} — touchez pour désactiver',
+  'level_quiet_aria_off': 'Plus bas : désactivé. Touchez pour {db} dB',
+  'level_quiet_aria_on_next': 'Plus bas : {shown}. Touchez pour {db} dB',
+  'level_quiet_aria_on_off': 'Plus bas : {shown}. Touchez pour désactiver',
+  'level_loud_aria_off': 'Plus fort : désactivé. Touchez pour {db} dB',
+  'level_loud_aria_on_next': 'Plus fort : {shown}. Touchez pour {db} dB',
+  'level_loud_aria_on_off': 'Plus fort : {shown}. Touchez pour désactiver',
   'level_hold_off': 'Maintenez pour désactiver.',
 
   // Output (OutputButton)
   'output': 'Sortie',
-  'output_aria_away': 'Le son est envoyé vers un autre appareil — choisissez où il sort',
+  'output_aria_away': 'Le son est envoyé vers un autre appareil. Choisissez où il sort',
   'output_aria_here': 'Choisissez où sort le son',
 
   // The machine (PlayerButton)
@@ -108,8 +108,8 @@ const player: Draft['player'] = {
 
   // Preview (PreviewButton)
   'preview_stop_aria': 'Arrêter la pré-écoute de {title}',
-  'preview_aria_one': 'Pré-écouter {title} — {count} seconde à partir de la seconde {start}',
-  'preview_aria_other': 'Pré-écouter {title} — {count} secondes à partir de la seconde {start}',
+  'preview_aria_one': 'Pré-écouter {title}, {count} seconde à partir de la seconde {start}',
+  'preview_aria_other': 'Pré-écouter {title}, {count} secondes à partir de la seconde {start}',
   'preview_stop_title': 'Arrêter la pré-écoute',
   'preview_title_one': 'Pré-écouter {count} seconde',
   'preview_title_other': 'Pré-écouter {count} secondes',
@@ -121,15 +121,15 @@ const player: Draft['player'] = {
   'bedside_nothing_playing': 'Aucune lecture en cours',
 
   // Playback messages (lib/audio.ts, stores/playerStore.ts)
-  'error_cant_decode_browser': 'Ce navigateur ne peut pas décoder ce fichier. S’il s’agit d’un .m4a, il est peut-être en Apple Lossless plutôt qu’en AAC — Universal Converter peut le convertir en FLAC.',
-  'error_cant_decode_app': 'L’application ne peut pas décoder ce fichier. S’il s’agit d’un .m4a, il est peut-être en Apple Lossless plutôt qu’en AAC — Universal Converter peut le convertir en FLAC.',
-  'error_damaged': 'Ce fichier semble endommagé — le son s’est interrompu en cours de décodage.',
+  'error_cant_decode_browser': 'Ce navigateur ne peut pas décoder ce fichier. S’il s’agit d’un .m4a, il est peut-être en Apple Lossless plutôt qu’en AAC. Universal Converter peut le convertir en FLAC.',
+  'error_cant_decode_app': 'L’application ne peut pas décoder ce fichier. S’il s’agit d’un .m4a, il est peut-être en Apple Lossless plutôt qu’en AAC. Universal Converter peut le convertir en FLAC.',
+  'error_damaged': 'Ce fichier semble endommagé : le son s’est interrompu en cours de décodage.',
   'error_unreadable': 'Le fichier n’a pas pu être lu. S’il se trouve sur un disque externe, vérifiez qu’il est toujours branché.',
   'error_cancelled': 'La lecture a été annulée.',
   'error_wont_play': 'Ce fichier n’a pas voulu se lire.',
   'error_unreachable': 'Ce fichier n’est plus accessible. Si le dossier a été déplacé ou le disque débranché, choisissez à nouveau le dossier.',
   'error_unreachable_restore': 'Ce fichier n’est plus accessible. Choisissez à nouveau le dossier pour rétablir la lecture.',
-  'error_unplayable_iphone': 'Ce morceau ne peut pas être lu — il n’est plus sur cet iPhone, ou c’est un téléchargement Apple Music, qu’iOS ne laisse pas les autres apps lire.',
+  'error_unplayable_iphone': 'Ce morceau ne peut pas être lu. Il n’est plus sur cet iPhone, ou c’est un téléchargement Apple Music, qu’iOS ne laisse pas les autres apps lire.',
   'skipped_not_on_iphone': 'n’est plus sur cet iPhone',
   'skipped_file_missing': 'fichier introuvable',
   'foldup_hint': 'Balayez vers le haut pour plus de boutons',

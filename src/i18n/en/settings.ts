@@ -58,7 +58,7 @@ export default {
   'hide_hits': 'Hide the Hits shelf', // tick box; “Hits” is the shelf's name
   'hide_hits_hint': 'Tick to take away the shelf at the top of Shelves that ranks your songs by how they do in the world.',
   'hits_online': 'Look songs up for the Hits shelf', // tick box
-  'hits_online_hint': 'Ask ListenBrainz how often each of your songs is played worldwide. This sends each song’s title and the artist’s name — nothing else, and nothing at all while this is off. Songs go fifty at a time, and the answers are kept on this device, so a song is only looked up again after three months.',
+  'hits_online_hint': 'Ask ListenBrainz how often each of your songs is played worldwide. This sends each song’s title and the artist’s name. Nothing else, and nothing at all while this is off. Songs go fifty at a time, and the answers are kept on this device, so a song is only looked up again after three months.',
   'hits_deep': 'Ratings and awards too', // tick box, under “Look songs up for the Hits shelf”
   'hits_deep_hint': 'After the plays, also ask MusicBrainz how each song the world plays is rated, and Wikidata what awards it has won. Slower: about one song a second.',
   'hits_looked_up_one': '{count} song looked up for Hits', // above “Forget them”
@@ -86,7 +86,7 @@ export default {
   'summary_backup_none': 'Your music stays on your devices', // the Backup section's summary line
   'your_music': 'Your music',
   'your_music_hint': 'Jukebox never uploads your music, so keep a copy somewhere safe yourself: Proton Drive, iCloud Drive, Google Drive or OneDrive all work. Make the music folder available offline on your phone, then add it from Your complete library in the menu. On a new phone, do the same and restore a backup below to get your shelves back.',
-  'backup_blocked_trying': 'Go back to your own music first — the example library is being tried.',
+  'backup_blocked_trying': 'Go back to your own music first. The example library is being tried.',
   'backup_blocked_loading': 'Available once your library has loaded.',
   'save_file': 'Save a backup file',
   'save_file_hint': 'Your shelves, requests, settings and any lyrics you added, as one small file. No account needed.',
@@ -114,7 +114,7 @@ export default {
 
   // What you're playing on (section)
   'deck_title': 'What you’re playing on', // section title
-  'deck_note': 'The deck on Now Playing. It changes the picture and the sound it makes starting up — never the music.',
+  'deck_note': 'The deck on Now Playing. It changes the picture and the sound it makes starting up, never the music.',
   'deck_choice': 'Deck', // the choice of machine
   // The years each machine takes over, under Automatic
   'eras_note': 'Albums from before {year} go on the jukebox. An album with no year goes on vinyl.',
@@ -130,35 +130,35 @@ export default {
   'ladder_artist': 'When the artist changes',
   'ladder_first': 'Once per visit',
   'ladder_off': 'Never', // keep short: also shown at the slider's right end
-  'ladder_artist_hint': 'Only when somebody new comes on — a whole discography plays through without interruption.',
+  'ladder_artist_hint': 'Only when somebody new comes on. A whole discography plays through without interruption.',
   'ladder_first_hint': 'Only the first time you press play after opening the app.',
-  'ladder_off_hint': 'Music starts immediately, every time. Tracks on one album still run into each other with no gap — that is the crossfade, not the animation.',
+  'ladder_off_hint': 'Music starts immediately, every time. Tracks on one album still run into each other with no gap. That is the crossfade, not the animation.',
   'no_crossfade': 'No crossfade between records', // tick box
-  'no_crossfade_hint': 'Tick and, when the next song is on a different record, the needle lifts, there’s a moment’s silence, and it drops on the next record. Unticked, the two play together while one machine slides out and the next slides in, counting 3, 2, 1 — with the start-up sound as it arrives.',
+  'no_crossfade_hint': 'Tick and, when the next song is on a different record, the needle lifts, there’s a moment’s silence, and it drops on the next record. Unticked, the two play together while one machine slides out and the next slides in, counting 3, 2, 1, with the start-up sound as it arrives.',
   'crossfade_timing': 'Crossfade timing',
   'crossfade_timing_hint': '{track} s within a record, {record} s between records, {skip} s when you press Next.', // s = seconds; each number is like 1.8
   'fine_tune': 'Fine-tune…', // button, opens the crossfade sheet
-  'sound_volume_hint': '0 is the level it has always been. Drag it to hear it — it still rides your main volume, so turning the music down turns this down with it.',
+  'sound_volume_hint': '0 is the level it has always been. Drag it to hear it. It still rides your main volume, so turning the music down turns this down with it.',
 
   // Sound (section)
   'sound_title': 'Sound', // section title
   'sound_note': 'Applied as the music plays. Nothing here changes your files.',
   'original_levels': 'Original sound levels', // tick box
-  'original_levels_hint': 'Tick to play every song exactly as loud as it was made. Unticked, loud songs are turned down to meet the rest, so a track doesn’t blast your ears off — each song is measured once, on this device, the first time it plays, and quiet songs are left as they are. A song tagged with ReplayGain uses its tag instead of being measured.',
+  'original_levels_hint': 'Tick to play every song exactly as loud as it was made. Unticked, loud songs are turned down to meet the rest, so a track doesn’t blast your ears off. Each song is measured once, on this device, the first time it plays, and quiet songs are left as they are. A song tagged with ReplayGain uses its tag instead of being measured.',
   'quiet_loud': 'Quiet or loud', // slider
   'quiet_loud_hint': 'Left of centre turns the music down further than the phone’s lowest volume, for listening in bed. Right of centre turns it up; past +10 dB most songs will distort.',
   'no_graph_app': 'The app couldn’t get the audio graph this needs. Everything else still works.', // “audio graph”: the browser's audio processing
   'no_graph_browser': 'This browser wouldn’t give the app the audio graph this needs. Everything else still works.',
   'volume_boost': 'Volume boost', // slider
-  'volume_boost_hint': 'Extra gain on top of the volume slider, for quietly-mastered albums. Above about 2× a loud record will start to distort — that is the recording clipping, not a fault.',
+  'volume_boost_hint': 'Extra gain on top of the volume slider, for quietly-mastered albums. Above about 2× a loud record will start to distort. That is the recording clipping, not a fault.',
   'no_boost_graph_app': 'The app couldn’t get the audio graph a boost needs. Everything else still works.',
   'no_boost_graph_browser': 'This browser wouldn’t give the app the audio graph a boost needs. Everything else still works.',
-  'no_boost_iphone': 'Not in the iPhone app — the boost would stop your music playing when the app is in the background.',
+  'no_boost_iphone': 'Not in the iPhone app: the boost would stop your music playing when the app is in the background.',
   'fade_in': 'Fade in', // slider
   'fade_in_hint': 'Each track rises from silence when it starts.',
   'fade_out': 'Fade out', // slider
-  'fade_out_hint': 'Each track falls away before it ends — including the last one of an album. Two tracks of the SAME record already blend into each other; this is for the ends of things.',
-  'no_fades_hint': 'This device doesn’t let an app set the playback volume — that belongs to the hardware buttons — so a fade can’t be heard. Tracks change over cleanly instead.',
+  'fade_out_hint': 'Each track falls away before it ends, including the last one of an album. Two tracks of the SAME record already blend into each other; this is for the ends of things.',
+  'no_fades_hint': 'This device doesn’t let an app set the playback volume (that belongs to the hardware buttons), so a fade can’t be heard. Tracks change over cleanly instead.',
   // The Sound summary: "Stable volume, quiet −10 dB, boost off, 1.5s fades" — lower-case list items
   'summary_stable': 'stable volume',
   'summary_original': 'original sound levels',
@@ -206,16 +206,16 @@ export default {
   'lyrics_title': 'Lyrics', // section title
   'lyrics_note': 'Jukebox reads the lyrics your files were tagged with, and a .lrc file saved beside a song under the same name (rescan after adding them). Most files have neither.',
   'lyrics_online': 'Look up missing lyrics online', // tick box
-  'lyrics_online_hint': 'When a track has no lyrics of its own, ask lrclib.net for them. This sends that track’s artist, title, album and length — nothing else, and nothing at all while this is off. Answers are kept on this device so each track is only ever asked about once.',
+  'lyrics_online_hint': 'When a track has no lyrics of its own, ask lrclib.net for them. This sends that track’s artist, title, album and length. Nothing else, and nothing at all while this is off. Answers are kept on this device so each track is only ever asked about once.',
   'no_lyrics_around': 'No lyrics around the record', // tick box, unticked by default: lyrics DO go round the record unless it is ticked
-  'lyrics_around_hint': 'On Now Playing, the words appear around the spinning record as they are sung — in one of three styles, chosen below. Needs lyrics with timings.',
+  'lyrics_around_hint': 'On Now Playing, the words appear around the spinning record as they are sung, in one of three styles, chosen below. Needs lyrics with timings.',
   'lyrics_style': 'Style',
   'style_arc': 'First line, then around the record',
   'style_lines': 'Every line, word by word',
   'style_orbit': 'Turning around the record',
   'style_orbit_hint': 'The whole song written once around the record, turning anti-clockwise so the word being sung is at the top. Lines rise from the bottom, cross the top and go back down the other side, blurring away as they leave. Holds still and shows the arc instead if your device asks for less motion.',
   'lock_lyrics': 'Lyrics on the lock screen', // tick box
-  'lock_lyrics_hint': 'While a song plays, the line being sung takes the artist’s place on the lock screen and in the phone’s music controls — the artist comes back between lines. Needs lyrics with timings. With this on, each song’s lyrics are found as it starts, even if you never open them.',
+  'lock_lyrics_hint': 'While a song plays, the line being sung takes the artist’s place on the lock screen and in the phone’s music controls. The artist comes back between lines. Needs lyrics with timings. With this on, each song’s lyrics are found as it starts, even if you never open them.',
   'lyrics_looked_up_one': '{count} track has been looked up on lrclib.net.',
   'lyrics_looked_up_other': '{count} tracks have been looked up on lrclib.net.',
   'forget_them': 'Forget them', // link: deletes the answers kept on this device
@@ -240,7 +240,7 @@ export default {
   'about_title': 'About this track', // section title; the same name as the button on Now Playing
   'about_note': 'The story of the song on the deck, and of who’s singing it, from Wikipedia.',
   'about_online': 'Look songs up on Wikipedia', // tick box
-  'about_online_hint': 'When you open “About this track” on Now Playing, ask Wikipedia about the song and the artist. This sends the song’s title and the artist’s name — nothing else, and nothing at all while this is off. Answers are kept on this device, so each song is only looked up once.',
+  'about_online_hint': 'When you open “About this track” on Now Playing, ask Wikipedia about the song and the artist. This sends the song’s title and the artist’s name. Nothing else, and nothing at all while this is off. Answers are kept on this device, so each song is only looked up once.',
   'summary_about_on': 'Looks songs up on Wikipedia', // summary
   'songs_looked_up_one': '{count} song has been looked up on Wikipedia.',
   'songs_looked_up_other': '{count} songs have been looked up on Wikipedia.',
@@ -253,7 +253,7 @@ export default {
   'summary_errors_hidden': 'errors hidden',
   'summary_errors_shown': 'errors shown',
   'notify': 'Notify me of each new song', // tick box
-  'notify_hint': 'The song, the artist and the cover, as each song starts — while Jukebox isn’t on screen, since when it is, the song is right in front of you. There’s only ever one: the next song’s takes its place, rather than a pile building up. It makes no sound of its own.',
+  'notify_hint': 'The song, the artist and the cover, as each song starts, while Jukebox isn’t on screen, since when it is, the song is right in front of you. There’s only ever one: the next song’s takes its place, rather than a pile building up. It makes no sound of its own.',
   'notify_no_support': 'This browser won’t let a web page show notifications. On an iPhone or iPad, add Jukebox to your Home Screen (Share, then Add to Home Screen) and turn this on from there.', // Share and Add to Home Screen: Safari's own words in your language
   'notify_off_native': 'Notifications are off for Jukebox. Turn them on in your phone’s Settings, under Notifications, then come back here.',
   'notify_off_desktop': 'Notifications are off for Universal Jukebox. Turn them on in Windows Settings, under System › Notifications, then come back here.', // Windows' own words in your language

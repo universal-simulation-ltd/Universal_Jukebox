@@ -23,20 +23,20 @@ export default {
 
   // The panel's states
   'looking': 'Looking…', // while the words are being found
-  'instrumental': 'lrclib.net has this one down as an instrumental — there are no words to show.',
+  'instrumental': 'lrclib.net has this one down as an instrumental: there are no words to show.',
   'untagged': 'This track has no artist or title in its tags, so there is nothing to look it up by. Naming it in the tidy-up would fix that.', // "the tidy-up" is the app's Tidy page
   'error_fallback': 'That didn’t work.', // a lookup failed with no reason given
   'none_in_file': 'There are no lyrics saved in this file.',
   'none_anywhere': 'No lyrics in this file, and lrclib.net doesn’t have this one either.',
-  'offer_online': 'Jukebox can look them up on lrclib.net instead. That sends the track’s artist, title, album and length — nothing else, and nothing at all unless you turn it on.',
+  'offer_online': 'Jukebox can look them up on lrclib.net instead. That sends the track’s artist, title, album and length. Nothing else, and nothing at all unless you turn it on.',
   'look_up_online': 'Look them up online', // button: turns the online lookup on
   'more_in_settings': 'More about this in Tune this app', // link to the settings page
 
   // A timed sheet's lock (chip)
   'following': 'Following', // chip, locked: the sheet follows the song; short
   'free_scroll': 'Free scroll', // chip, unlocked: scroll the sheet by hand; short
-  'following_title': 'Following the song — unlock to scroll the lyrics yourself', // hover text, locked
-  'free_scroll_title': 'Scrolling freely — lock to follow the song again', // hover text, unlocked
+  'following_title': 'Following the song. Unlock to scroll the lyrics yourself', // hover text, locked
+  'free_scroll_title': 'Scrolling freely. Lock to follow the song again', // hover text, unlocked
 
   // Adding or replacing a lyrics file
   'add_file_hint': 'Got the words yourself? A timed .lrc file follows along with the song; plain text shows as the words.',
@@ -48,11 +48,11 @@ export default {
 
   // "Around the record" chip — the words drawn around the spinning record
   'around': 'Around the record', // chip; short
-  'around_on_title': 'The words are around the record — tap to take them off', // hover text, on
+  'around_on_title': 'The words are around the record. Tap to take them off', // hover text, on
   'around_off_title': 'Show the words around the record as they are sung', // hover text, off
 
   // Sing along (full screen)
-  'sing_along_dialog': 'Sing along — {title}', // screen reader name of the full-screen view; {title} is the song's title
+  'sing_along_dialog': 'Sing along: {title}', // screen reader name of the full-screen view; {title} is the song's title
   'close_sing_along': 'Close sing along', // screen reader: the × button
 
   // lrclib.net lookup errors (lib/lrclib.ts), shown in the panel above "Try again"

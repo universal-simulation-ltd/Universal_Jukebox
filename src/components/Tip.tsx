@@ -26,10 +26,10 @@ export default function Tip({ id, detail }: { id: TipId; detail: string }) {
   return (
     <span className="pointer-events-none absolute inset-x-0 -bottom-3 z-10 flex justify-center">
       <span role="note" className="flex flex-col items-center motion-safe:animate-[jb-tip-bob_1.6s_ease-in-out_infinite]">
-        <span className="h-0 w-0 border-x-[7px] border-b-[8px] border-x-transparent border-b-orange-600" aria-hidden />
-        <span className="rounded-full bg-orange-600 px-3.5 py-1 text-center text-[12.5px] leading-tight font-semibold whitespace-nowrap text-white shadow-lg">
+        <span className="h-0 w-0 border-x-[7px] border-b-[8px] border-x-transparent border-b-orange-700" aria-hidden />
+        <span className="rounded-full bg-orange-700 px-3.5 py-1 text-center text-[12.5px] leading-tight font-semibold whitespace-nowrap text-white shadow-lg">
           {t('app.tip_tap_here')}
-          <span className="block text-[10.5px] font-medium opacity-90">{detail}</span>
+          <span className="block text-[10.5px] font-medium">{detail}</span>
         </span>
       </span>
     </span>

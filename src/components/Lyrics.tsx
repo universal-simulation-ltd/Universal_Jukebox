@@ -134,7 +134,7 @@ function Provenance() {
   const sheet = useLyricsStore((s) => s.sheet)
   if (status !== 'ready' || !sheet) return null
   return (
-    <p className="text-[12px] text-slate-400 dark:text-slate-500">
+    <p className="text-[12px] text-slate-500 dark:text-slate-400">
       {t(sheet.source === 'file' ? 'lyrics.source_file' : sheet.source === 'upload' ? 'lyrics.source_upload' : 'lyrics.source_online')}
       {/* Two items in a list, joined with the suite's middle dot — not a sentence. */}
       {sheet.synced ? ` · ${t('lyrics.following_along')}` : ''}

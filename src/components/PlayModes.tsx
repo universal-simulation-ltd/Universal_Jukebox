@@ -234,7 +234,7 @@ export default function PlayModes({ kind = 'music', podcast }: { kind?: PlayerKi
     <p
       {...holdHandlers}
       data-hold-hint=""
-      className="mx-auto mt-1 w-fit px-3 py-2 text-center text-[10.5px] text-slate-500/80 select-none [-webkit-touch-callout:none] sm:text-[11px] dark:text-slate-400/80"
+      className="mx-auto mt-1 w-fit px-3 py-2 text-center text-[10.5px] text-slate-600 select-none [-webkit-touch-callout:none] sm:text-[11px] dark:text-slate-400"
     >
       {t('decks.hold_to_edit')}
     </p>
@@ -594,7 +594,7 @@ function EditTile({ mode, sign, disabled = false, ariaLabel, dragHandlers, onTap
           </span>
         )}
       </span>
-      <span className="text-center text-[11px] leading-tight font-medium text-slate-500 sm:text-[11.5px] dark:text-slate-400">
+      <span className="text-center text-[11px] leading-tight font-medium text-slate-600 sm:text-[11.5px] dark:text-slate-400">
         {MODE_LABELS[mode]}
       </span>
     </button>

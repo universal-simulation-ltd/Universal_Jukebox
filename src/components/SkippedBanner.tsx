@@ -58,7 +58,7 @@ export default function SkippedBanner() {
             {skipped.map((s, i) => (
               <li key={`${s.id}-${i}`}>
                 <span className="font-medium">{s.title}</span>
-                {s.artist ? ` — ${s.artist}` : ''}
+                {s.artist ? ` · ${s.artist}` : ''}
                 <span className="opacity-75"> · {s.reason}</span>
               </li>
             ))}

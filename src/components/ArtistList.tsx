@@ -151,7 +151,7 @@ export default function ArtistList({ query, order, genre: inGenre, hold }: {
 
   if (artists.length === 0 || (genre && genre.groups.length === 0)) {
     return (
-      <p className="py-16 text-center text-sm text-slate-500 dark:text-slate-400">
+      <p className="py-16 text-center text-sm text-slate-600 dark:text-slate-400">
         {query.trim()
           ? t('library.no_artist_matching', { query })
           : min3 && library.length > 0 && albums.length === 0
@@ -210,7 +210,7 @@ export default function ArtistList({ query, order, genre: inGenre, hold }: {
                 <p className="mt-2 line-clamp-2 text-[13px] font-medium text-slate-900 group-hover:text-orange-700 dark:text-slate-100 dark:group-hover:text-orange-400">
                   {shownName(artist.name)}
                 </p>
-                <p className="line-clamp-1 text-[12px] text-slate-500 dark:text-slate-400">{t.plural('common.albums', 1)}</p>
+                <p className="line-clamp-1 text-[12px] text-slate-600 dark:text-slate-400">{t.plural('common.albums', 1)}</p>
               </button>
             </li>
           )
@@ -274,7 +274,7 @@ export default function ArtistList({ query, order, genre: inGenre, hold }: {
                 >
                   {shownName(artist.name)}
                 </p>
-                <p className="line-clamp-1 text-[12px] text-slate-500 dark:text-slate-400">
+                <p className="line-clamp-1 text-[12px] text-slate-600 dark:text-slate-400">
                   {isOpen
                     ? t.plural('library.showing_albums', artist.albums.length)
                     : t.plural('common.albums', artist.albums.length)}
@@ -302,7 +302,7 @@ export default function ArtistList({ query, order, genre: inGenre, hold }: {
                   <p className="mt-2 line-clamp-2 text-[13px] font-medium text-slate-900 group-hover:text-orange-700 dark:text-slate-100 dark:group-hover:text-orange-400">
                     {t('library.all_songs_by', { artist: shownName(artist.name) })}
                   </p>
-                  <p className="text-[12px] text-slate-500 dark:text-slate-400">{t('library.play_or_shuffle')}</p>
+                  <p className="text-[12px] text-slate-600 dark:text-slate-400">{t('library.play_or_shuffle')}</p>
                 </button>
               </li>
             )}
@@ -324,7 +324,7 @@ export default function ArtistList({ query, order, genre: inGenre, hold }: {
                     <p className="mt-2 line-clamp-2 text-[13px] font-medium text-slate-900 group-hover:text-orange-700 dark:text-slate-100 dark:group-hover:text-orange-400">
                       {shownName(album.title)}
                     </p>
-                    {album.year && <p className="text-[12px] text-slate-500 dark:text-slate-400">{album.year}</p>}
+                    {album.year && <p className="text-[12px] text-slate-600 dark:text-slate-400">{album.year}</p>}
                   </button>
                 </li>
               ))}

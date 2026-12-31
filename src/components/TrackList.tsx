@@ -158,7 +158,7 @@ export default function TrackList({ query, order, genre: inGenre }: { query: str
 
   if (matched.length === 0 || (genre && genre.groups.length === 0)) {
     return (
-      <p className="py-16 text-center text-sm text-slate-500 dark:text-slate-400">
+      <p className="py-16 text-center text-sm text-slate-600 dark:text-slate-400">
         {query.trim()
           ? t('library.nothing_matching', { query })
           : genre && tracks.length > 0
@@ -220,7 +220,7 @@ export default function TrackList({ query, order, genre: inGenre }: { query: str
 
       {!onShelf && hidden > 0 && (
         <div className="py-6 text-center">
-          <p className="text-[13px] text-slate-500 dark:text-slate-400">
+          <p className="text-[13px] text-slate-600 dark:text-slate-400">
             {t('library.showing_first', { cap: t.num(CAP), total: t.num(matched.length) })}
           </p>
           <button
@@ -295,18 +295,18 @@ export function SongRow({ track, onPlay, subtitle, ticked, cover }: {
             </span>
             {hasLyrics && <LyricsMark kind={hasLyrics} className="h-[13px] w-[13px] text-orange-700 dark:text-orange-400" />}
           </span>
-          <span className="block truncate text-[12px] text-slate-500 dark:text-slate-400">
-            {subtitle ?? ([track.artist, track.album].filter(Boolean).join(' — ') || t('library.unknown'))}
+          <span className="block truncate text-[12px] text-slate-600 dark:text-slate-400">
+            {subtitle ?? ([track.artist, track.album].filter(Boolean).join(' · ') || t('library.unknown'))}
             {/* Its plays in the world, once Hits has looked it up. */}
             {world && <span className="text-orange-700 dark:text-orange-400"> · {world}</span>}
           </span>
         </span>
         {/* Hidden below 560px (tier T5): the format chip is the first
             thing that goes when the row has to earn its width. */}
-        <span className="hidden shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-slate-500 uppercase sm:inline dark:border-slate-700 dark:text-slate-400">
+        <span className="hidden shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-slate-600 uppercase sm:inline dark:border-slate-700 dark:text-slate-400">
           {track.ext}
         </span>
-        <span className="shrink-0 text-[12px] tabular-nums text-slate-400 dark:text-slate-500">
+        <span className="shrink-0 text-[12px] tabular-nums text-slate-600 dark:text-slate-400">
           {clock(track.durationSec)}
         </span>
       </button>

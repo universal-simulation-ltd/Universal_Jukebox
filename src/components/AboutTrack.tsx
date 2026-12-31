@@ -36,7 +36,7 @@ export default function AboutTrack() {
         <h2 className="text-[13px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
           {t('about.track_heading')}
         </h2>
-        {status === 'ready' && <p className="text-[12px] text-slate-400 dark:text-slate-500">{t('about.from_wikipedia')}</p>}
+        {status === 'ready' && <p className="text-[12px] text-slate-500 dark:text-slate-400">{t('about.from_wikipedia')}</p>}
       </div>
       <Body />
     </section>

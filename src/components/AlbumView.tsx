@@ -291,7 +291,7 @@ export default function AlbumView({ albumId }: { albumId: string }) {
           return (
             <li key={track.id}>
               {first && (
-                <p className="pt-5 pb-2 text-[11px] font-semibold tracking-wide text-slate-400 uppercase dark:text-slate-500">
+                <p className="pt-5 pb-2 text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
                   {t('library.disc_number', { number: track.discNo ?? 1 })}
                 </p>
               )}
@@ -337,7 +337,7 @@ export default function AlbumView({ albumId }: { albumId: string }) {
                 {world.ofSong(track) && (
                   <span className="hidden shrink-0 text-[12px] text-orange-700 sm:inline dark:text-orange-400">{world.ofSong(track)}</span>
                 )}
-                <span className="shrink-0 text-[12px] tabular-nums text-slate-400 dark:text-slate-500">
+                <span className="shrink-0 text-[12px] tabular-nums text-slate-500 dark:text-slate-400">
                   {clock(track.durationSec)}
                 </span>
               </button>

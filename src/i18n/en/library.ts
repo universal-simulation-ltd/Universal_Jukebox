@@ -12,8 +12,8 @@ export default {
   'nothing_matching': 'Nothing matching “{query}”.', // a search found nothing; {query} is what was typed
   'no_genre_big_enough_one': 'No genre here has {count} song or more, so there is nothing to file. Switch back to A–Z.', // {count} is always 3; "A–Z" is the list order button
   'no_genre_big_enough_other': 'No genre here has {count} songs or more, so there is nothing to file. Switch back to A–Z.',
-  'no_full_albums_one': 'No full albums — every album here has fewer than {count} track. Tap “Full albums” to show all albums.', // {count} is always 3
-  'no_full_albums_other': 'No full albums — every album here has fewer than {count} tracks. Tap “Full albums” to show all albums.',
+  'no_full_albums_one': 'No full albums. Every album here has fewer than {count} track. Tap “Full albums” to show all albums.', // {count} is always 3
+  'no_full_albums_other': 'No full albums. Every album here has fewer than {count} tracks. Tap “Full albums” to show all albums.',
   'no_albums_yet': 'No albums yet.',
   'no_artist_matching': 'No artist matching “{query}”.',
   'no_big_artists_one': 'No artist has {count} song or more yet. Tap “Min. {count}” to show all artists.', // {count} is always 3; “Min. 3” is a list option
@@ -25,10 +25,10 @@ export default {
   'no_genre': 'No genre', // the genre that holds the songs whose files carry no genre at all; a heading, keep it short
   // The note under a genre-grouped list. {count} songs are hidden; {min} is always 3. Chosen by the
   // number of songs; "one genre" and "{genres} genres" are separate keys.
-  'genre_footnote_one_genre_one': '{count} song not shown — one genre has fewer than {min} songs. They are all there in A–Z.',
-  'genre_footnote_one_genre_other': '{count} songs not shown — one genre has fewer than {min} songs. They are all there in A–Z.',
-  'genre_footnote_genres_one': '{count} song not shown — {genres} genres have fewer than {min} songs. They are all there in A–Z.',
-  'genre_footnote_genres_other': '{count} songs not shown — {genres} genres have fewer than {min} songs. They are all there in A–Z.',
+  'genre_footnote_one_genre_one': '{count} song not shown: one genre has fewer than {min} songs. They are all there in A–Z.',
+  'genre_footnote_one_genre_other': '{count} songs not shown: one genre has fewer than {min} songs. They are all there in A–Z.',
+  'genre_footnote_genres_one': '{count} song not shown: {genres} genres have fewer than {min} songs. They are all there in A–Z.',
+  'genre_footnote_genres_other': '{count} songs not shown: {genres} genres have fewer than {min} songs. They are all there in A–Z.',
   'no_genre_matching': 'No genre matching “{query}”.',
   'no_music_yet': 'No music yet.',
   'no_genre_listed_one': 'No genre here has {count} song or more. Tap “Min. {count}” in the list options to show all genres.', // {count} is always 3
@@ -44,7 +44,7 @@ export default {
   'back_to_albums': 'Back to albums',
   'all_albums': 'All albums', // the back link at the top of an album's page
   'search_album': 'Search {title}', // the search box inside an album's page; {title} is the album's name
-  'open_jukebox_album_on': 'Open the jukebox — {title} is on', // the album cover, for a screen reader, while that album is playing
+  'open_jukebox_album_on': 'Open the jukebox: {title} is on', // the album cover, for a screen reader, while that album is playing
   'play_album_on_deck': 'Play {title} on the deck', // the album cover, for a screen reader
   'click_to_open_jukebox': 'Click to open jukebox', // over the album cover on hover
   'all_albums_by_one': 'All {count} album by {artist}', // a link to the artist's page; only shown for 2 or more
@@ -66,8 +66,8 @@ export default {
   'their_albums_other': 'Their {count} albums ›',
 
   // The Artists tab (ArtistList)
-  'showing_albums_one': 'Showing {count} album — tap to fold up', // under an artist opened in place; one short line
-  'showing_albums_other': 'Showing {count} albums — tap to fold up',
+  'showing_albums_one': 'Showing {count} album. Tap to fold up', // under an artist opened in place; one short line
+  'showing_albums_other': 'Showing {count} albums. Tap to fold up',
   'play_or_shuffle': 'Play or shuffle', // under the “All songs by …” card
 
   // The Songs tab (TrackList)
@@ -94,10 +94,10 @@ export default {
 
   // The shuffle button beside the list options (ShuffleLibrary). "These" is a list narrowed by a
   // search, a genre, “Full albums” or “Min. 3”.
-  'shuffle_artists_all': 'Shuffle artists — each artist in full, their songs shuffled',
-  'shuffle_artists_these': 'Shuffle these artists — each artist in full, their songs shuffled',
-  'shuffle_albums_all': 'Shuffle albums — each album in full, in order',
-  'shuffle_albums_these': 'Shuffle these albums — each album in full, in order',
+  'shuffle_artists_all': 'Shuffle artists: each artist in full, their songs shuffled',
+  'shuffle_artists_these': 'Shuffle these artists: each artist in full, their songs shuffled',
+  'shuffle_albums_all': 'Shuffle albums: each album in full, in order',
+  'shuffle_albums_these': 'Shuffle these albums: each album in full, in order',
   'shuffle_songs_all': 'Shuffle all songs',
   'shuffle_songs_these': 'Shuffle these songs',
 

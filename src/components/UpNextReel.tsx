@@ -123,7 +123,7 @@ export default function UpNextReel({ onMore }: { onMore?: () => void } = {}) {
     <section className="mt-8" aria-labelledby="jb-reel-heading">
       <p
         id="jb-reel-heading"
-        className="mb-3 text-[11px] font-semibold tracking-wide text-slate-400 uppercase lg:text-slate-600 dark:text-slate-500 lg:dark:text-slate-400"
+        className="mb-3 text-[11px] font-semibold tracking-wide text-slate-600 uppercase dark:text-slate-400"
       >
         {t('player.waiting_to_go_on')}
       </p>
@@ -278,7 +278,7 @@ function Waiting({
       <span className="mt-2 block text-[11.5px] leading-snug font-medium break-words text-slate-700 dark:text-slate-200">
         {track.title}
       </span>
-      <span className="mt-0.5 block truncate text-[10.5px] text-slate-400 lg:text-slate-600 dark:text-slate-500 lg:dark:text-slate-400">
+      <span className="mt-0.5 block truncate text-[10.5px] text-slate-600 dark:text-slate-400">
         {track.artist ?? track.albumArtist ?? t('common.unknown_artist')}
       </span>
     </>
@@ -377,10 +377,10 @@ function MoreRecords({ count, onOpen }: { count: number; onOpen?: () => void }) 
           </span>
         </div>
       </div>
-      <span className="mt-2 block text-[11.5px] leading-snug font-medium text-slate-500 lg:text-slate-700 dark:text-slate-400 lg:dark:text-slate-200">
+      <span className="mt-2 block text-[11.5px] leading-snug font-medium text-slate-600 lg:text-slate-700 dark:text-slate-400 lg:dark:text-slate-200">
         {t.plural('player.more_records', count)}
       </span>
-      <span className="mt-0.5 block text-[10.5px] text-slate-400 lg:text-slate-600 dark:text-slate-500 lg:dark:text-slate-400">
+      <span className="mt-0.5 block text-[10.5px] text-slate-600 dark:text-slate-400">
         {t('player.in_the_queue')}
       </span>
       </button>

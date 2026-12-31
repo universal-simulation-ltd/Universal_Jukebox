@@ -154,7 +154,7 @@ export default function ResumeCard({ wrap, kind = 'album' }: { wrap?: (card: Rea
           <button
             type="button"
             onClick={() => setSetting('resumeCard', false)}
-            className="rounded-full px-2.5 py-1 text-[12px] text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800"
+            className="rounded-full px-2.5 py-1 text-[12px] text-slate-500 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-400 dark:hover:bg-slate-800"
           >
             {t('library.dont_show_again')}
           </button>

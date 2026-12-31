@@ -98,7 +98,7 @@ export default function AlbumGrid({ query, order, genre: inGenre, hold, restAt }
 
   if (shown.length === 0 || (genre && genre.groups.length === 0)) {
     return (
-      <p className="py-16 text-center text-sm text-slate-500 dark:text-slate-400">
+      <p className="py-16 text-center text-sm text-slate-600 dark:text-slate-400">
         {query.trim()
           ? t('library.nothing_matching', { query })
           : genre && albums.length > 0
@@ -142,7 +142,7 @@ export default function AlbumGrid({ query, order, genre: inGenre, hold, restAt }
           {shownName(album.title)}
           {withLyrics.has(album.id) && <LyricsMark kind={withLyrics.get(album.id)} className="ml-1 h-[0.95em] w-[0.95em] -translate-y-px align-middle text-orange-700 dark:text-orange-400" />}
         </p>
-        <p className={`line-clamp-1 text-slate-500 dark:text-slate-400 ${small ? 'text-[10.5px]' : 'text-[12px]'}`}>
+        <p className={`line-clamp-1 text-slate-600 dark:text-slate-400 ${small ? 'text-[10.5px]' : 'text-[12px]'}`}>
           {shownName(album.artist)}
           {album.year && columns !== 4 ? ` · ${album.year}` : ''}
         </p>

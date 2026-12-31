@@ -15,19 +15,19 @@ const lyrics: Draft['lyrics'] = {
   'following_along': 'şarkıyla birlikte ilerliyor',
 
   'looking': 'Aranıyor…',
-  'instrumental': 'lrclib.net’e göre bu parça enstrümantal — gösterilecek söz yok.',
+  'instrumental': 'lrclib.net’e göre bu parça enstrümantal: gösterilecek söz yok.',
   'untagged': 'Bu parçanın etiketlerinde sanatçı ya da başlık yok, bu yüzden arama yapmak için bir bilgi yok. Kitaplığı düzenle sayfasında ona bir ad vermek bunu düzeltir.',
   'error_fallback': 'Bu işe yaramadı.',
   'none_in_file': 'Bu dosyada kayıtlı şarkı sözü yok.',
   'none_anywhere': 'Bu dosyada şarkı sözü yok ve lrclib.net’te de bulunmuyor.',
-  'offer_online': 'Jukebox bunun yerine sözleri lrclib.net’te arayabilir. Bunun için parçanın sanatçısı, başlığı, albümü ve süresi gönderilir — başka hiçbir şey gönderilmez, siz açmadıkça da hiçbir şey gönderilmez.',
+  'offer_online': 'Jukebox bunun yerine sözleri lrclib.net’te arayabilir. Bunun için parçanın sanatçısı, başlığı, albümü ve süresi gönderilir. Başka hiçbir şey gönderilmez, siz açmadıkça da hiçbir şey gönderilmez.',
   'look_up_online': 'Sözleri çevrimiçi ara',
   'more_in_settings': 'Bu konuda daha fazlası: Bu uygulamayı ayarla',
 
   'following': 'Takipte',
   'free_scroll': 'Serbest kaydırma',
-  'following_title': 'Şarkı takip ediliyor — sözleri kendiniz kaydırmak için kilidi açın',
-  'free_scroll_title': 'Serbest kaydırma — şarkıyı yeniden takip etmek için kilitleyin',
+  'following_title': 'Şarkı takip ediliyor. Sözleri kendiniz kaydırmak için kilidi açın',
+  'free_scroll_title': 'Serbest kaydırma. Şarkıyı yeniden takip etmek için kilitleyin',
 
   'add_file_hint': 'Sözler sizde mi var? Zamanlamalı bir .lrc dosyası şarkıyla birlikte ilerler; düz metin ise sözler olarak gösterilir.',
 
@@ -38,10 +38,10 @@ const lyrics: Draft['lyrics'] = {
   'unreadable': 'O dosya metin olarak okunamadı.',
 
   'around': 'Plağın çevresinde',
-  'around_on_title': 'Sözler plağın çevresinde — kaldırmak için dokunun',
+  'around_on_title': 'Sözler plağın çevresinde. Kaldırmak için dokunun',
   'around_off_title': 'Sözleri söylendikçe plağın çevresinde göster',
 
-  'sing_along_dialog': 'Birlikte söyle — {title}',
+  'sing_along_dialog': 'Birlikte söyle: {title}',
   'close_sing_along': 'Birlikte söyle görünümünü kapat',
 
   'error_offline': 'Bağlantı yok, bu yüzden hiçbir şey aranamadı.',

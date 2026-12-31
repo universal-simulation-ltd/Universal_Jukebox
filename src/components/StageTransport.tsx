@@ -62,7 +62,7 @@ export default function StageTransport({ compact = false, after }: { compact?: b
           background: `linear-gradient(to right, var(--jb-accent, #E05504) ${share}%, rgb(148 163 184 / 0.35) ${share}%)`,
         }}
       />
-      <div className="mt-1.5 flex items-center justify-between text-[11.5px] tabular-nums text-slate-500 dark:text-slate-400">
+      <div className="mt-1.5 flex items-center justify-between text-[11.5px] tabular-nums text-slate-600 dark:text-slate-400">
         <span>{clock(position)}</span>
         <span>{cursor >= 0 ? t.plural('player.queue_position', queue.length, { position: t.num(cursor + 1) }) : ''}</span>
         <span>{known ? `−${clock(Math.max(0, durationSec - position))}` : '—'}</span>

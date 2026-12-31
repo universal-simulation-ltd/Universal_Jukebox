@@ -816,7 +816,7 @@ function ResetDefaults() {
           ↺ {translateNav(language, 'prefs.reset_defaults')}
         </button>
       )}
-      <p className="mt-1.5 text-[12px] text-slate-500 dark:text-slate-400">
+      <p className="mt-1.5 text-[12px] text-slate-600 dark:text-slate-400">
         {t('settings.reset_note')}
       </p>
     </div>
@@ -1944,7 +1944,7 @@ function Ladder({
       {/* The two ends, named. Without them a slider with no scale is a control
           you have to drag to find out what it does — and the whole reason this
           replaced radios was that the ORDER means something. */}
-      <div className="mt-1.5 flex justify-between text-[11px] text-slate-400 dark:text-slate-500">
+      <div className="mt-1.5 flex justify-between text-[11px] text-slate-500 dark:text-slate-400">
         <span>{copy[CEREMONY_LADDER[0]].label}</span>
         <span>{copy[CEREMONY_LADDER[CEREMONY_LADDER.length - 1]].label}</span>
       </div>

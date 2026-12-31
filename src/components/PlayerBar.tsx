@@ -373,7 +373,7 @@ function QueuePeek() {
         >
           {/* Shuffle, moved here off the bar — it is about what plays next. */}
           <div className="sticky top-0 z-10 -mx-1.5 -mt-1.5 mb-1 flex items-center justify-between border-b border-slate-100 bg-white px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900">
-            <span className="text-[11px] font-semibold tracking-wide text-slate-400 uppercase dark:text-slate-500">{t('player.playing_next')}</span>
+            <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{t('player.playing_next')}</span>
             <ChipToggle selected={shuffle} onClick={toggleShuffle} icon={<ShuffleGlyph />}>
               {shuffle ? t('player.shuffle_on') : t('player.shuffle_off')}
             </ChipToggle>

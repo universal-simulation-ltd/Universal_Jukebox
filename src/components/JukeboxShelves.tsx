@@ -103,15 +103,15 @@ export default function JukeboxShelves() {
       {exampleOnly ? null : showHits ? (
         <HitsShelf tracks={tracks} albumOf={albumOf} onRemove={() => { setSetting('hitsShelf', false); setHitsRemoved(true) }} />
       ) : hitsRemoved ? (
-        <p role="status" className="text-center text-[13px] text-slate-500 dark:text-slate-400">{t('shelves.hits_removed')}</p>
+        <p role="status" className="text-center text-[13px] text-slate-600 dark:text-slate-400">{t('shelves.hits_removed')}</p>
       ) : null}
       {showMostPlayed ? (
         <MostPlayedShelf byId={byId} albumOf={albumOf} onRemove={() => { setSetting('mostPlayedShelf', false); setRemoved(true) }} />
       ) : removed ? (
-        <p role="status" className="text-center text-[13px] text-slate-500 dark:text-slate-400">{t('shelves.most_played_removed')}</p>
+        <p role="status" className="text-center text-[13px] text-slate-600 dark:text-slate-400">{t('shelves.most_played_removed')}</p>
       ) : null}
       {shelves.length === 0 && (
-        <p className="text-center text-[13px] text-slate-500 dark:text-slate-400">
+        <p className="text-center text-[13px] text-slate-600 dark:text-slate-400">
           {t('shelves.jukebox_intro')}
         </p>
       )}
@@ -254,7 +254,7 @@ function MostPlayedShelf({ byId, albumOf, onRemove }: { byId: ReadonlyMap<string
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
         <p className="text-[14px] font-semibold text-slate-900 dark:text-slate-100">
           {name}
-          <span className="ml-1.5 font-normal text-slate-500 dark:text-slate-400">{t.plural('common.songs', songs.length)}</span>
+          <span className="ml-1.5 font-normal text-slate-600 dark:text-slate-400">{t.plural('common.songs', songs.length)}</span>
         </p>
         {remove}
       </div>
@@ -365,7 +365,7 @@ function HitsShelf({ tracks, albumOf, onRemove }: { tracks: readonly Track[]; al
     : t(paused ? 'shelves.hits_paused' : 'shelves.hits_looking_up', counts)
   const looking = (busy || paused) && progress.done < progress.total ? (
     <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-      <p role="status" className="text-[12.5px] text-slate-500 dark:text-slate-400">
+      <p role="status" className="text-[12.5px] text-slate-600 dark:text-slate-400">
         {status}
       </p>
       <button
@@ -383,7 +383,7 @@ function HitsShelf({ tracks, albumOf, onRemove }: { tracks: readonly Track[]; al
       <button type="button" onClick={() => setSetting('hitsDeep', true)} className={pill}>
         {t('shelves.hits_add_deep')}
       </button>
-      <p className="text-[12px] text-slate-500 dark:text-slate-400">{t('shelves.hits_add_deep_hint')}</p>
+      <p className="text-[12px] text-slate-600 dark:text-slate-400">{t('shelves.hits_add_deep_hint')}</p>
     </div>
   )
   if (songs.length === 0) {
@@ -393,7 +393,7 @@ function HitsShelf({ tracks, albumOf, onRemove }: { tracks: readonly Track[]; al
           <p className="text-[14px] font-semibold text-slate-900 dark:text-slate-100">{name}</p>
           {remove}
         </div>
-        {looking || <p className="text-[12.5px] text-slate-500 dark:text-slate-400">{t('shelves.hits_none_yet')}</p>}
+        {looking || <p className="text-[12.5px] text-slate-600 dark:text-slate-400">{t('shelves.hits_none_yet')}</p>}
         {offer}
       </div>
     )
@@ -403,7 +403,7 @@ function HitsShelf({ tracks, albumOf, onRemove }: { tracks: readonly Track[]; al
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
         <p className="text-[14px] font-semibold text-slate-900 dark:text-slate-100">
           {name}
-          <span className="ml-1.5 font-normal text-slate-500 dark:text-slate-400">{t.plural('common.songs', songs.length)}</span>
+          <span className="ml-1.5 font-normal text-slate-600 dark:text-slate-400">{t.plural('common.songs', songs.length)}</span>
         </p>
         {remove}
       </div>
@@ -447,7 +447,7 @@ function HitsShelf({ tracks, albumOf, onRemove }: { tracks: readonly Track[]; al
               {t('common.shuffle')}
             </button>
       </div>
-      <p className="mt-2 text-center text-[12px] text-slate-500 dark:text-slate-400">{t('shelves.hits_credit')}</p>
+      <p className="mt-2 text-center text-[12px] text-slate-600 dark:text-slate-400">{t('shelves.hits_credit')}</p>
     </div>
   )
 }
@@ -480,7 +480,7 @@ function JukeboxShelfRow({
           {ticked && <SelectCheckbox checked={ticked.on} onChange={ticked.toggle} label={t('library.select_item', { name })} />}
           <span className="min-w-0">
             {name}
-            <span className="ml-1.5 font-normal text-slate-500 dark:text-slate-400">{songs.length > 0 ? t.plural('common.songs', songs.length) : t('shelves.shelf_empty')}</span>
+            <span className="ml-1.5 font-normal text-slate-600 dark:text-slate-400">{songs.length > 0 ? t.plural('common.songs', songs.length) : t('shelves.shelf_empty')}</span>
           </span>
         </p>
       </div>
@@ -600,7 +600,7 @@ function ShelfEditor({ shelfId, name, songs, onAdd, onGone }: { shelfId: string;
   return (
     <div className="mx-auto mt-4 max-w-xl rounded-2xl border border-slate-200 px-4 py-3 dark:border-slate-800">
       <label className="block">
-        <span className="text-[12px] font-medium text-slate-500 dark:text-slate-400">{t('shelves.shelf_name')}</span>
+        <span className="text-[12px] font-medium text-slate-600 dark:text-slate-400">{t('shelves.shelf_name')}</span>
         <span className="u-field u-field--sm mt-1">
           <input
             value={draft}
@@ -620,7 +620,7 @@ function ShelfEditor({ shelfId, name, songs, onAdd, onGone }: { shelfId: string;
           <li key={song.id} className={row}>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px] text-slate-900 dark:text-slate-100">{song.title}</span>
-              <span className="block truncate text-[12px] text-slate-500 dark:text-slate-400">{song.artist ?? song.albumArtist ?? t('common.unknown_artist')}</span>
+              <span className="block truncate text-[12px] text-slate-600 dark:text-slate-400">{song.artist ?? song.albumArtist ?? t('common.unknown_artist')}</span>
             </span>
             <button type="button" className={iconBtn} disabled={i === 0} onClick={() => move(shelfId, song.id, -1)} aria-label={t('shelves.move_up_named', { title: song.title })}>
               <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M10 15V5M5.5 9.5 10 5l4.5 4.5" /></svg>
@@ -635,7 +635,7 @@ function ShelfEditor({ shelfId, name, songs, onAdd, onGone }: { shelfId: string;
         ))}
       </ul>
       {undo && (
-        <p role="status" className="mt-1 flex items-center justify-between gap-2 text-[12.5px] text-slate-500 dark:text-slate-400">
+        <p role="status" className="mt-1 flex items-center justify-between gap-2 text-[12.5px] text-slate-600 dark:text-slate-400">
           <span className="min-w-0 truncate">{t('shelves.taken_off', { title: undo.title })}</span>
           <button
             type="button"
@@ -739,8 +739,8 @@ function SongPicker({ shelfId, name, onClose }: { shelfId: string; name: string;
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] text-slate-900 dark:text-slate-100">{track.title}</span>
-                    <span className="block truncate text-[12px] text-slate-500 dark:text-slate-400">
-                      {[track.artist ?? track.albumArtist, track.album].filter(Boolean).join(' — ')}
+                    <span className="block truncate text-[12px] text-slate-600 dark:text-slate-400">
+                      {[track.artist ?? track.albumArtist, track.album].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                   <span
@@ -756,7 +756,7 @@ function SongPicker({ shelfId, name, onClose }: { shelfId: string; name: string;
             )
           })}
           {found.length > shown.length && (
-            <li className="px-2 py-3 text-center text-[12px] text-slate-500 dark:text-slate-400">
+            <li className="px-2 py-3 text-center text-[12px] text-slate-600 dark:text-slate-400">
               {t.plural('shelves.picker_more', found.length - shown.length)}
             </li>
           )}

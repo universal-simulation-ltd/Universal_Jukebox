@@ -37,7 +37,7 @@ export default {
   'unmute': 'Unmute',
   'volume': 'Volume', // the volume slider, for screen readers
   'volume_on_device': 'Volume is on your device’s buttons', // small, in place of the volume slider; keep to ~35 characters
-  'volume_on_device_hint': 'This device doesn’t let an app set the playback volume — that belongs to its own volume buttons.', // hover text on the line above
+  'volume_on_device_hint': 'This device doesn’t let an app set the playback volume. That belongs to its own volume buttons.', // hover text on the line above
   'playing_next_show': 'What’s playing next', // queue button on the player bar
   'playing_next_hide': 'Hide what’s playing next',
   'playing_next': 'Playing next', // heading of the small queue popover; shown in capitals
@@ -67,10 +67,10 @@ export default {
 
   // Sleep timer (SleepButton, lib/sleep.ts)
   'sleep': 'Sleep', // round button's word; keep to ~8 characters
-  'sleep_aria_off': 'Sleep timer — tap for 15 minutes, hold to choose a time',
-  'sleep_aria_next_one': 'The music stops in {left} — tap for {count} minute, hold to choose', // {left} is a time left, "14 min"
-  'sleep_aria_next_other': 'The music stops in {left} — tap for {count} minutes, hold to choose',
-  'sleep_aria_to_off': 'The music stops in {left} — tap for off, hold to choose',
+  'sleep_aria_off': 'Sleep timer. Tap for 15 minutes, hold to choose a time',
+  'sleep_aria_next_one': 'The music stops in {left}. Tap for {count} minute, hold to choose', // {left} is a time left, "14 min"
+  'sleep_aria_next_other': 'The music stops in {left}. Tap for {count} minutes, hold to choose',
+  'sleep_aria_to_off': 'The music stops in {left}. Tap for off, hold to choose',
   'sleep_left_min': '{min} min', // time left, under the Sleep button: "14 min"; keep short
   'sleep_left_hr_min': '{hr}h {min}', // time left of an hour or more: "1h 05" ({min} is always two digits); keep short
   'sleep_timer': 'Sleep timer', // title of the time picker
@@ -88,7 +88,7 @@ export default {
 
   // Keep awake (KeepAwakeButton)
   'keep_awake': 'Keep awake', // round button's word; keep to ~10 characters
-  'keep_awake_aria_on': 'The screen stays on while this page is open — tap to let it lock',
+  'keep_awake_aria_on': 'The screen stays on while this page is open. Tap to let it lock',
   'keep_awake_aria_off': 'Keep the screen on while this page is open',
 
   // Quiet and Loud (LevelButton) — each tap steps the music 10 dB further down or up
@@ -96,17 +96,17 @@ export default {
   'level_loud': 'Loud', // round button's word; keep to ~8 characters
   'level_minus_db': '−{db} dB', // the word under Quiet while it is on: "−20 dB"
   'level_plus_db': '+{db} dB', // the word under Loud while it is on: "+20 dB"
-  'level_quiet_aria_off': 'Quiet: off — tap for {db} dB',
-  'level_quiet_aria_on_next': 'Quiet: {shown} — tap for {db} dB', // {shown} is "−20 dB"
-  'level_quiet_aria_on_off': 'Quiet: {shown} — tap for off',
-  'level_loud_aria_off': 'Loud: off — tap for {db} dB',
-  'level_loud_aria_on_next': 'Loud: {shown} — tap for {db} dB', // {shown} is "+20 dB"
-  'level_loud_aria_on_off': 'Loud: {shown} — tap for off',
+  'level_quiet_aria_off': 'Quiet: off. Tap for {db} dB',
+  'level_quiet_aria_on_next': 'Quiet: {shown}. Tap for {db} dB', // {shown} is "−20 dB"
+  'level_quiet_aria_on_off': 'Quiet: {shown}. Tap for off',
+  'level_loud_aria_off': 'Loud: off. Tap for {db} dB',
+  'level_loud_aria_on_next': 'Loud: {shown}. Tap for {db} dB', // {shown} is "+20 dB"
+  'level_loud_aria_on_off': 'Loud: {shown}. Tap for off',
   'level_hold_off': 'Hold to turn it off.',
 
   // Output (OutputButton) — opens the phone's or browser's own speaker picker
   'output': 'Output', // round button's word; keep to ~8 characters
-  'output_aria_away': 'Sound is going to another device — choose where it comes out',
+  'output_aria_away': 'Sound is going to another device. Choose where it comes out',
   'output_aria_here': 'Choose where the sound comes out',
 
   // The machine (PlayerButton) — {deck} and {next} are machine names: Vinyl, CD, Cassette…
@@ -114,8 +114,8 @@ export default {
 
   // Preview (PreviewButton) — a short listen from a song list
   'preview_stop_aria': 'Stop previewing {title}',
-  'preview_aria_one': 'Preview {title} — {count} second from {start} seconds in', // {count} and {start} are both 10
-  'preview_aria_other': 'Preview {title} — {count} seconds from {start} seconds in',
+  'preview_aria_one': 'Preview {title}, {count} second from {start} seconds in', // {count} and {start} are both 10
+  'preview_aria_other': 'Preview {title}, {count} seconds from {start} seconds in',
   'preview_stop_title': 'Stop the preview', // hover text
   'preview_title_one': 'Preview {count} second', // hover text: "Preview 10 seconds"
   'preview_title_other': 'Preview {count} seconds',
@@ -127,15 +127,15 @@ export default {
   'bedside_nothing_playing': 'Nothing playing', // under the clock when no song is on
 
   // Playback messages (lib/audio.ts, stores/playerStore.ts) — shown in a banner when a song will not play
-  'error_cant_decode_browser': 'This browser can\'t decode that file. If it\'s an .m4a it may be Apple Lossless rather than AAC — Universal Converter can turn it into FLAC.',
-  'error_cant_decode_app': 'The app can\'t decode that file. If it\'s an .m4a it may be Apple Lossless rather than AAC — Universal Converter can turn it into FLAC.', // the Windows app
-  'error_damaged': 'That file looks damaged — the audio stopped partway through decoding.',
+  'error_cant_decode_browser': 'This browser can\'t decode that file. If it\'s an .m4a it may be Apple Lossless rather than AAC. Universal Converter can turn it into FLAC.',
+  'error_cant_decode_app': 'The app can\'t decode that file. If it\'s an .m4a it may be Apple Lossless rather than AAC. Universal Converter can turn it into FLAC.', // the Windows app
+  'error_damaged': 'That file looks damaged: the audio stopped partway through decoding.',
   'error_unreadable': 'The file could not be read. If it is on an external drive, check it is still connected.',
   'error_cancelled': 'Playback was cancelled.',
   'error_wont_play': 'That file wouldn\'t play.',
   'error_unreachable': 'That file isn’t reachable any more. If the folder moved or the drive was unplugged, choose the folder again.',
   'error_unreachable_restore': 'That file isn’t reachable any more. Choose the folder again to restore playback.',
-  'error_unplayable_iphone': 'That song can’t be played — it isn’t on this iPhone any more, or it’s an Apple Music download, which iOS doesn’t let other apps play.',
+  'error_unplayable_iphone': 'That song can’t be played. It isn’t on this iPhone any more, or it’s an Apple Music download, which iOS doesn’t let other apps play.',
   'skipped_not_on_iphone': 'not on this iPhone any more', // why a song was skipped, after its name: "Song · not on this iPhone any more"
   'skipped_file_missing': 'its file is missing', // why a song was skipped, after its name: "Song · its file is missing"
   'foldup_hint': 'Swipe up for more buttons', // a first-run hint at the foot of Now Playing on a phone: the row of round buttons (shuffle, repeat, sleep…) is folded away below and opens with a swipe up; tapping the hint opens it too. Keep short

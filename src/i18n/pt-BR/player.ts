@@ -31,7 +31,7 @@ const player: Draft['player'] = {
   'unmute': 'Ativar o som',
   'volume': 'Volume',
   'volume_on_device': 'O volume fica nos botões do aparelho',
-  'volume_on_device_hint': 'Este aparelho não deixa um app definir o volume de reprodução — isso fica com os próprios botões de volume.',
+  'volume_on_device_hint': 'Este aparelho não deixa um app definir o volume de reprodução. Isso fica com os próprios botões de volume.',
   'playing_next_show': 'O que toca a seguir',
   'playing_next_hide': 'Ocultar o que toca a seguir',
   'playing_next': 'Tocando a seguir',
@@ -61,10 +61,10 @@ const player: Draft['player'] = {
 
   // Sleep timer
   'sleep': 'Dormir',
-  'sleep_aria_off': 'Timer de desligamento — toque para 15 minutos, segure para escolher um tempo',
-  'sleep_aria_next_one': 'A música para em {left} — toque para {count} minuto, segure para escolher',
-  'sleep_aria_next_other': 'A música para em {left} — toque para {count} minutos, segure para escolher',
-  'sleep_aria_to_off': 'A música para em {left} — toque para desligar, segure para escolher',
+  'sleep_aria_off': 'Timer de desligamento. Toque para 15 minutos, segure para escolher um tempo',
+  'sleep_aria_next_one': 'A música para em {left}. Toque para {count} minuto, segure para escolher',
+  'sleep_aria_next_other': 'A música para em {left}. Toque para {count} minutos, segure para escolher',
+  'sleep_aria_to_off': 'A música para em {left}. Toque para desligar, segure para escolher',
   'sleep_left_min': '{min} min',
   'sleep_left_hr_min': '{hr}h{min}',
   'sleep_timer': 'Timer de desligamento',
@@ -82,7 +82,7 @@ const player: Draft['player'] = {
 
   // Keep awake
   'keep_awake': 'Tela ligada',
-  'keep_awake_aria_on': 'A tela fica ligada enquanto esta página estiver aberta — toque para deixá-la bloquear',
+  'keep_awake_aria_on': 'A tela fica ligada enquanto esta página estiver aberta. Toque para deixá-la bloquear',
   'keep_awake_aria_off': 'Manter a tela ligada enquanto esta página estiver aberta',
 
   // Quiet and Loud
@@ -90,17 +90,17 @@ const player: Draft['player'] = {
   'level_loud': 'Alto',
   'level_minus_db': '−{db} dB',
   'level_plus_db': '+{db} dB',
-  'level_quiet_aria_off': 'Baixo: desativado — toque para {db} dB',
-  'level_quiet_aria_on_next': 'Baixo: {shown} — toque para {db} dB',
-  'level_quiet_aria_on_off': 'Baixo: {shown} — toque para desativar',
-  'level_loud_aria_off': 'Alto: desativado — toque para {db} dB',
-  'level_loud_aria_on_next': 'Alto: {shown} — toque para {db} dB',
-  'level_loud_aria_on_off': 'Alto: {shown} — toque para desativar',
+  'level_quiet_aria_off': 'Baixo: desativado. Toque para {db} dB',
+  'level_quiet_aria_on_next': 'Baixo: {shown}. Toque para {db} dB',
+  'level_quiet_aria_on_off': 'Baixo: {shown}. Toque para desativar',
+  'level_loud_aria_off': 'Alto: desativado. Toque para {db} dB',
+  'level_loud_aria_on_next': 'Alto: {shown}. Toque para {db} dB',
+  'level_loud_aria_on_off': 'Alto: {shown}. Toque para desativar',
   'level_hold_off': 'Mantenha pressionado para desativar.',
 
   // Output
   'output': 'Saída',
-  'output_aria_away': 'O som está indo para outro aparelho — escolha por onde ele sai',
+  'output_aria_away': 'O som está indo para outro aparelho. Escolha por onde ele sai',
   'output_aria_here': 'Escolha por onde o som sai',
 
   // The machine
@@ -108,8 +108,8 @@ const player: Draft['player'] = {
 
   // Preview
   'preview_stop_aria': 'Parar a prévia de {title}',
-  'preview_aria_one': 'Prévia de {title} — {count} segundo a partir do segundo {start}',
-  'preview_aria_other': 'Prévia de {title} — {count} segundos a partir do segundo {start}',
+  'preview_aria_one': 'Prévia de {title}, {count} segundo a partir do segundo {start}',
+  'preview_aria_other': 'Prévia de {title}, {count} segundos a partir do segundo {start}',
   'preview_stop_title': 'Parar a prévia',
   'preview_title_one': 'Prévia de {count} segundo',
   'preview_title_other': 'Prévia de {count} segundos',
@@ -121,15 +121,15 @@ const player: Draft['player'] = {
   'bedside_nothing_playing': 'Nada tocando',
 
   // Playback messages
-  'error_cant_decode_browser': 'Este navegador não consegue decodificar esse arquivo. Se for um .m4a, pode ser Apple Lossless em vez de AAC — o Universal Converter pode convertê-lo em FLAC.',
-  'error_cant_decode_app': 'O app não consegue decodificar esse arquivo. Se for um .m4a, pode ser Apple Lossless em vez de AAC — o Universal Converter pode convertê-lo em FLAC.',
-  'error_damaged': 'Esse arquivo parece danificado — o áudio parou no meio da decodificação.',
+  'error_cant_decode_browser': 'Este navegador não consegue decodificar esse arquivo. Se for um .m4a, pode ser Apple Lossless em vez de AAC. O Universal Converter pode convertê-lo em FLAC.',
+  'error_cant_decode_app': 'O app não consegue decodificar esse arquivo. Se for um .m4a, pode ser Apple Lossless em vez de AAC. O Universal Converter pode convertê-lo em FLAC.',
+  'error_damaged': 'Esse arquivo parece danificado: o áudio parou no meio da decodificação.',
   'error_unreadable': 'Não foi possível ler o arquivo. Se ele estiver num disco externo, confira se o disco continua conectado.',
   'error_cancelled': 'A reprodução foi cancelada.',
   'error_wont_play': 'Esse arquivo não tocou.',
   'error_unreachable': 'Não dá mais para acessar esse arquivo. Se a pasta mudou de lugar ou o disco foi desconectado, escolha a pasta de novo.',
   'error_unreachable_restore': 'Não dá mais para acessar esse arquivo. Escolha a pasta de novo para voltar a tocar.',
-  'error_unplayable_iphone': 'Não dá para tocar essa música — ela não está mais neste iPhone, ou é um download do Apple Music, que o iOS não deixa outros apps tocarem.',
+  'error_unplayable_iphone': 'Não dá para tocar essa música. Ela não está mais neste iPhone, ou é um download do Apple Music, que o iOS não deixa outros apps tocarem.',
   'skipped_not_on_iphone': 'não está mais neste iPhone',
   'skipped_file_missing': 'o arquivo sumiu',
   'foldup_hint': 'Deslize para cima para ver mais botões',

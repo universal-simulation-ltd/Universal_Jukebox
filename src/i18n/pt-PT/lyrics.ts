@@ -15,19 +15,19 @@ const lyrics: Draft['lyrics'] = {
   'following_along': 'a acompanhar',
 
   'looking': 'A procurar…',
-  'instrumental': 'O lrclib.net tem esta como instrumental — não há letra para mostrar.',
+  'instrumental': 'O lrclib.net tem esta como instrumental: não há letra para mostrar.',
   'untagged': 'Esta faixa não tem artista nem título nas etiquetas, por isso não há nada por onde a procurar. Dar-lhe um nome na arrumação resolveria isso.',
   'error_fallback': 'Isso não funcionou.',
   'none_in_file': 'Não há letra guardada neste ficheiro.',
   'none_anywhere': 'Não há letra neste ficheiro, e o lrclib.net também não a tem.',
-  'offer_online': 'Em vez disso, o Jukebox pode procurá-la no lrclib.net. Isso envia o artista, o título, o álbum e a duração da faixa — mais nada, e nada de todo se não o ativar.',
+  'offer_online': 'Em vez disso, o Jukebox pode procurá-la no lrclib.net. Isso envia o artista, o título, o álbum e a duração da faixa. Mais nada, e nada de todo se não o ativar.',
   'look_up_online': 'Procurar online',
   'more_in_settings': 'Mais sobre isto em Ajustar esta aplicação',
 
   'following': 'A acompanhar',
   'free_scroll': 'Livre',
-  'following_title': 'A acompanhar a música — desbloquear para percorrer a letra manualmente',
-  'free_scroll_title': 'A percorrer livremente — bloquear para voltar a acompanhar a música',
+  'following_title': 'A acompanhar a música. Desbloquear para percorrer a letra manualmente',
+  'free_scroll_title': 'A percorrer livremente. Bloquear para voltar a acompanhar a música',
 
   'add_file_hint': 'Tem a letra? Um ficheiro .lrc sincronizado acompanha a música; o texto simples aparece como letra.',
 
@@ -38,10 +38,10 @@ const lyrics: Draft['lyrics'] = {
   'unreadable': 'Não foi possível ler esse ficheiro como texto.',
 
   'around': 'À volta do disco',
-  'around_on_title': 'A letra está à volta do disco — tocar para a retirar',
+  'around_on_title': 'A letra está à volta do disco. Tocar para a retirar',
   'around_off_title': 'Mostrar a letra à volta do disco à medida que é cantada',
 
-  'sing_along_dialog': 'Cantar — {title}',
+  'sing_along_dialog': 'Cantar: {title}',
   'close_sing_along': 'Fechar o modo cantar',
 
   'error_offline': 'Sem ligação, por isso não foi possível procurar nada.',

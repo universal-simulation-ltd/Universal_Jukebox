@@ -185,7 +185,7 @@ export default function NowPlaying() {
           setSetting('ceremonyMode', 'off')
           skipCeremony()
         }}
-        className="text-[12px] text-slate-500 underline-offset-2 hover:text-orange-700 hover:underline dark:text-slate-400 dark:hover:text-orange-400"
+        className="text-[12px] text-slate-600 underline-offset-2 hover:text-orange-700 hover:underline dark:text-slate-400 dark:hover:text-orange-400"
       >
         {t('player.dont_show_again')}
       </button>
@@ -218,7 +218,7 @@ export default function NowPlaying() {
           // to the start. Crossfading has its own switch in Settings.
           <div className={`flex flex-col justify-center ${landscape ? 'min-h-0' : 'min-h-[8rem]'} ${startAligned}`}>
             <CeremonyCount />
-            <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{t('player.changing_records')}</p>
+            <p className="mt-1 text-[13px] text-slate-600 dark:text-slate-400">{t('player.changing_records')}</p>
           </div>
         ) : (
           <SongWords track={track} landscape={landscape} />
@@ -433,7 +433,7 @@ export default function NowPlaying() {
  */
 function SongWords({ track, landscape, still = false }: { track: Track; landscape: boolean; still?: boolean }) {
   const t = useT()
-  const album = 'mt-1 text-[14px] text-slate-500 lg:text-slate-600 dark:text-slate-400 lg:dark:text-slate-300'
+  const album = 'mt-1 text-[14px] text-slate-600 dark:text-slate-400 lg:dark:text-slate-300'
   return (
     <div className={`flex flex-col justify-center ${landscape ? 'min-h-0 items-start' : 'min-h-[8rem] items-center lg:items-start'}`}>
       {/* One line, "…" past it, the whole title on a tap (`OneLineTitle`). */}

@@ -82,7 +82,7 @@ export default function TrackOptions({ track, onPlay, onClose, onSelect }: {
             ) : null}
           </p>
           <p className="truncate text-[12.5px] text-slate-500 dark:text-slate-400">
-            {[track.artist ?? track.albumArtist, track.album].filter(Boolean).join(' — ') || t('common.unknown_artist')}
+            {[track.artist ?? track.albumArtist, track.album].filter(Boolean).join(' · ') || t('common.unknown_artist')}
           </p>
           <WorldLine className="truncate text-[12.5px] font-medium text-orange-700 dark:text-orange-400" facts={world} />
         </div>
