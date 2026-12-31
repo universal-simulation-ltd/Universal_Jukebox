@@ -24,7 +24,7 @@ La aplicación no tiene decodificadores propios: se apoya en la reproducción de
 - **Está protegida contra copia.** Las pistas vendidas con protección (por ejemplo, antiguas compras de iTunes con la extensión .m4p) y las canciones descargadas mediante una suscripción de streaming solo pueden reproducirse en la aplicación de la tienda o del servicio. Ningún otro reproductor puede abrirlas.
 - **Nada en tu dispositivo puede decodificarla.** Los archivos Windows Media Audio (.wma), Monkey’s Audio (.ape) y WavPack (.wv) no se pueden reproducir. Universal Converter puede convertir los archivos WMA y APE a formatos que esta aplicación reproduce, en tu propio dispositivo.
 - **Es un audiolibro.** El formato de audiolibro .m4b no se reproduce.
-- **No es una grabación.** Un archivo MIDI (.mid) contiene instrucciones —qué notas tocar y cuándo— en lugar de sonido grabado, así que no hay nada que escuchar.
+- **No es una grabación.** Un archivo MIDI (.mid) contiene instrucciones (qué notas tocar y cuándo) en lugar de sonido grabado, así que no hay nada que escuchar.
 - **El archivo está dañado**, por ejemplo, una descarga que se interrumpió a medias.
 
 ## Ver el motivo
@@ -36,7 +36,7 @@ De forma predeterminada, las canciones que no se pueden reproducir se omiten sin
     title: 'Etiquetas y carátulas: de dónde sale tu biblioteca',
     summary: 'Cómo sabe la aplicación el artista, el álbum y la carátula de cada canción.',
     group: 'Lo básico',
-    body: `Universal Jukebox no busca tu música en ningún sitio. Todo lo que ves en la biblioteca —títulos, artistas, álbumes, números de pista, años, géneros y carátulas— se lee de tus propios archivos.
+    body: `Universal Jukebox no busca tu música en ningún sitio. Todo lo que ves en la biblioteca (títulos, artistas, álbumes, números de pista, años, géneros y carátulas) se lee de tus propios archivos.
 
 ## Qué son las etiquetas
 
@@ -86,7 +86,7 @@ Se pueden reproducir las canciones sincronizadas con el iPhone desde un ordenado
 
 ## Qué guarda la aplicación
 
-La aplicación guarda en tu dispositivo un catálogo de tu biblioteca —títulos, artistas, álbumes y copias pequeñas de las carátulas— para abrirse rápido la próxima vez. Ese catálogo no se comparte entre dispositivos: cada dispositivo crea el suyo. Borrar los datos de este sitio en un navegador borra el catálogo, pero nunca tu música. Puedes hacer una copia de seguridad de tus estantes, peticiones y ajustes: consulta «Mantener tu música a salvo».`,
+La aplicación guarda en tu dispositivo un catálogo de tu biblioteca (títulos, artistas, álbumes y copias pequeñas de las carátulas) para abrirse rápido la próxima vez. Ese catálogo no se comparte entre dispositivos: cada dispositivo crea el suyo. Borrar los datos de este sitio en un navegador borra el catálogo, pero nunca tu música. Puedes hacer una copia de seguridad de tus estantes, peticiones y ajustes: consulta «Mantener tu música a salvo».`,
   },
   {
     id: 'cloud-and-streaming',

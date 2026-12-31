@@ -4,7 +4,7 @@ const articles: Article[] = [
   {
     id: 'audio-formats',
     title: 'Audio formats, and why some songs won’t play',
-    summary: 'MP3, FLAC, WAV and the rest — and what stops a file playing.',
+    summary: 'MP3, FLAC, WAV and the rest, and what stops a file playing.',
     group: 'The basics',
     body: `A music file is recorded sound stored as numbers and packed up in a particular way. That packing is called the format, and the letters at the end of the file’s name usually tell you which one it is: .mp3, .m4a, .flac and so on.
 
@@ -24,7 +24,7 @@ The app has no decoders of its own: it relies on the audio support built into yo
 - **It is copy-protected.** Tracks sold with copy protection (older iTunes purchases with the .m4p ending, for example) and songs downloaded through a streaming subscription can only be played by the shop’s or service’s own app. No other player can open them.
 - **Nothing on your device can decode it.** Windows Media Audio (.wma), Monkey’s Audio (.ape) and WavPack (.wv) files can’t be played. Universal Converter can turn WMA and APE files into formats this app plays, on your own device.
 - **It is an audiobook file.** The .m4b audiobook format isn’t played.
-- **It isn’t a recording at all.** A MIDI file (.mid) holds instructions — which notes to play, and when — rather than recorded sound, so there is nothing to hear.
+- **It isn’t a recording at all.** A MIDI file (.mid) holds instructions (which notes to play, and when) rather than recorded sound, so there is nothing to hear.
 - **The file is damaged**, for example a download that stopped part-way.
 
 ## Seeing the reason
@@ -36,18 +36,18 @@ By default, songs that can’t be played are skipped quietly. If you would rathe
     title: 'Tags and album art: where your library comes from',
     summary: 'How the app knows the artist, album and cover of each song.',
     group: 'The basics',
-    body: `Universal Jukebox doesn’t look your music up anywhere. Everything you see in the library — titles, artists, albums, track numbers, years, genres and covers — is read from your own files.
+    body: `Universal Jukebox doesn’t look your music up anywhere. Everything you see in the library (titles, artists, albums, track numbers, years, genres and covers) is read from your own files.
 
 ## What tags are
 
-Most music files carry a small label inside them, called tags. Tags hold facts about the recording: the song’s title, the artist, the album, the track and disc number, the year, the genre, and often a picture of the album cover. They are written by whatever made the file — the shop you bought it from, the program that ripped the CD, or a tag editor.
+Most music files carry a small label inside them, called tags. Tags hold facts about the recording: the song’s title, the artist, the album, the track and disc number, the year, the genre, and often a picture of the album cover. They are written by whatever made the file: the shop you bought it from, the program that ripped the CD, or a tag editor.
 
 The app reads the common kinds of tag used by MP3, M4A, FLAC and Ogg files. Scanning reads only the part of each file where the tags are kept, rather than the whole song, so even a large library is quick to scan.
 
 ## When tags are missing or wrong
 
 - **A file with no tags** is shown by its file name, with any track number at the front taken off. The app won’t guess an artist from a file name, because a wrong guess is worse than a blank.
-- **A record split in two** usually means its tracks were tagged inconsistently — for example, the artist spelt two different ways.
+- **A record split in two** usually means its tracks were tagged inconsistently; for example, the artist spelt two different ways.
 - **A missing cover** can mean the picture was never stored in the files, or that it was stored in a later track rather than the first.
 
 ## Tidying up
@@ -63,7 +63,7 @@ Tidying corrects the library inside the app only. It doesn’t rewrite tags, ren
   {
     id: 'where-your-music-lives',
     title: 'Where your music lives',
-    summary: 'Folders, phones and rescans — and why a browser may ask again.',
+    summary: 'Folders, phones and rescans, and why a browser may ask again.',
     group: 'How it works',
     body: `Universal Jukebox is not a streaming service and has no music of its own. It plays files that are already on your device, or on a drive your device can reach. The app never uploads, moves or edits them.
 
@@ -86,7 +86,7 @@ Songs you sync to the iPhone from a computer can be played. The first time one p
 
 ## What the app keeps
 
-The app keeps a catalogue of your library — titles, artists, albums and small copies of the covers — on your device, so it opens quickly next time. That catalogue isn’t shared between devices: each device builds its own. Clearing a browser’s data for this site clears the catalogue, but never your music. Your shelves, requests and settings can be backed up: see Keeping your music safe.`,
+The app keeps a catalogue of your library (titles, artists, albums and small copies of the covers) on your device, so it opens quickly next time. That catalogue isn’t shared between devices: each device builds its own. Clearing a browser’s data for this site clears the catalogue, but never your music. Your shelves, requests and settings can be backed up: see Keeping your music safe.`,
   },
   {
     id: 'cloud-and-streaming',
@@ -280,7 +280,7 @@ If you like to watch the record turn, **Keep awake** stops the screen dimming or
   {
     id: 'privacy',
     title: 'What leaves your device',
-    summary: 'Nothing is uploaded — and the three optional lookups, exactly.',
+    summary: 'Nothing is uploaded, and the three optional lookups, exactly.',
     group: 'Privacy and security',
     body: `Universal Jukebox is built to work entirely on your own device. Your music is never uploaded, no account is needed, and the app works without an internet connection.
 

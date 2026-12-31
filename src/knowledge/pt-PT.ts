@@ -24,7 +24,7 @@ A aplicação não tem descodificadores próprios: recorre ao suporte de áudio 
 - **Está protegida contra cópia.** As faixas vendidas com proteção (por exemplo, compras antigas do iTunes com a extensão .m4p) e as músicas transferidas através de uma subscrição de streaming só podem ser reproduzidas pela aplicação da loja ou do serviço. Nenhum outro leitor as consegue abrir.
 - **Nada no seu dispositivo a consegue descodificar.** Os ficheiros Windows Media Audio (.wma), Monkey’s Audio (.ape) e WavPack (.wv) não podem ser reproduzidos. O Universal Converter pode converter ficheiros WMA e APE para formatos que esta aplicação reproduz, no seu próprio dispositivo.
 - **É um audiolivro.** O formato de audiolivro .m4b não é reproduzido.
-- **Não é uma gravação.** Um ficheiro MIDI (.mid) contém instruções — que notas tocar e quando — em vez de som gravado, pelo que não há nada para ouvir.
+- **Não é uma gravação.** Um ficheiro MIDI (.mid) contém instruções (que notas tocar e quando) em vez de som gravado, pelo que não há nada para ouvir.
 - **O ficheiro está danificado**, por exemplo, uma transferência que parou a meio.
 
 ## Saber o motivo
@@ -36,7 +36,7 @@ Por predefinição, as músicas que não podem ser reproduzidas são ignoradas s
     title: 'Etiquetas e capas: de onde vem a sua biblioteca',
     summary: 'Como a aplicação sabe o artista, o álbum e a capa de cada música.',
     group: 'O essencial',
-    body: `O Universal Jukebox não procura a sua música em lado nenhum. Tudo o que vê na biblioteca — títulos, artistas, álbuns, números de faixa, anos, géneros e capas — é lido dos seus próprios ficheiros.
+    body: `O Universal Jukebox não procura a sua música em lado nenhum. Tudo o que vê na biblioteca (títulos, artistas, álbuns, números de faixa, anos, géneros e capas) é lido dos seus próprios ficheiros.
 
 ## O que são etiquetas
 
@@ -47,7 +47,7 @@ A aplicação lê os tipos de etiqueta mais comuns usados pelos ficheiros MP3, M
 ## Quando as etiquetas faltam ou estão erradas
 
 - **Um ficheiro sem etiquetas** aparece com o nome do ficheiro, sem o número de faixa que possa ter no início. A aplicação não adivinha o artista a partir do nome do ficheiro, porque um palpite errado é pior do que um campo vazio.
-- **Um disco dividido em dois** significa normalmente que as faixas foram etiquetadas de forma inconsistente — por exemplo, com o nome do artista escrito de duas maneiras.
+- **Um disco dividido em dois** significa normalmente que as faixas foram etiquetadas de forma inconsistente, por exemplo, com o nome do artista escrito de duas maneiras.
 - **Uma capa em falta** pode significar que a imagem nunca foi guardada nos ficheiros, ou que foi guardada numa faixa posterior em vez da primeira.
 
 ## Arrumar a biblioteca
@@ -86,7 +86,7 @@ As músicas sincronizadas com o iPhone a partir de um computador podem ser repro
 
 ## O que a aplicação guarda
 
-A aplicação guarda no seu dispositivo um catálogo da sua biblioteca — títulos, artistas, álbuns e cópias pequenas das capas — para abrir rapidamente da próxima vez. Esse catálogo não é partilhado entre dispositivos: cada dispositivo cria o seu. Apagar os dados deste site num navegador apaga o catálogo, mas nunca a sua música. As prateleiras, os pedidos e as definições podem ter cópia de segurança: consulte Manter a sua música em segurança.`,
+A aplicação guarda no seu dispositivo um catálogo da sua biblioteca (títulos, artistas, álbuns e cópias pequenas das capas) para abrir rapidamente da próxima vez. Esse catálogo não é partilhado entre dispositivos: cada dispositivo cria o seu. Apagar os dados deste site num navegador apaga o catálogo, mas nunca a sua música. As prateleiras, os pedidos e as definições podem ter cópia de segurança: consulte Manter a sua música em segurança.`,
   },
   {
     id: 'cloud-and-streaming',

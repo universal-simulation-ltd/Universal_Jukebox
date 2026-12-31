@@ -37,12 +37,12 @@ const FLAC_RFC: Source = {
   year: 2024,
   href: 'https://www.rfc-editor.org/rfc/rfc9639.html',
   pdf: 'papers/rfc-9639-flac.pdf',
-  licence: 'IETF Trust — RFC, freely redistributable unmodified',
+  licence: 'IETF Trust: RFC, freely redistributable unmodified',
 }
 
 const ID3V24_FRAMES: Source = {
   kind: 'standard',
-  title: 'ID3 tag version 2.4.0 — Native Frames',
+  title: 'ID3 tag version 2.4.0: Native Frames',
   authors: 'Martin Nilsson',
   publisher: 'id3.org',
   year: 2000,
@@ -60,7 +60,7 @@ const LOCAL_FIRST: Source = {
 
 const LRCLIB: Source = {
   kind: 'guidance',
-  title: 'LRCLIB API documentation — the lyrics service the optional lookup asks',
+  title: 'LRCLIB API documentation: the lyrics service the optional lookup asks',
   publisher: 'LRCLIB',
   href: 'https://lrclib.net/docs',
 }
@@ -136,7 +136,7 @@ export const SOURCES: Record<string, Source[]> = {
     },
   ],
   'lyrics': [
-    { ...ID3V24_FRAMES, title: 'ID3 tag version 2.4.0 — Native Frames, §4.8: Unsynchronised lyrics (USLT)' },
+    { ...ID3V24_FRAMES, title: 'ID3 tag version 2.4.0: Native Frames, §4.8: Unsynchronised lyrics (USLT)' },
     LRCLIB,
   ],
   'playing-in-the-background': [
@@ -175,13 +175,13 @@ export const SOURCES: Record<string, Source[]> = {
     },
     {
       kind: 'guidance',
-      title: 'MediaWiki Action API — the Wikipedia interface About this track asks',
+      title: 'MediaWiki Action API: the Wikipedia interface About this track asks',
       publisher: 'Wikimedia Foundation',
       href: 'https://www.mediawiki.org/wiki/API:Main_page',
     },
     {
       kind: 'guidance',
-      title: 'iTunes Search API — the search Find a picture asks',
+      title: 'iTunes Search API: the search Find a picture asks',
       publisher: 'Apple',
       href: 'https://performance-partners.apple.com/search-api',
     },

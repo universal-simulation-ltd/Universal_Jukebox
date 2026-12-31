@@ -4,7 +4,7 @@ const articles: Article[] = [
   {
     id: 'audio-formats',
     title: 'Les formats audio, et pourquoi certains morceaux ne se lisent pas',
-    summary: 'MP3, FLAC, WAV et les autres — et ce qui empêche un fichier de se lire.',
+    summary: 'MP3, FLAC, WAV et les autres, et ce qui empêche un fichier de se lire.',
     group: 'Les bases',
     body: `Un fichier musical, c’est du son enregistré, converti en nombres puis rangé d’une certaine manière. Cette manière de ranger s’appelle le format, et les lettres à la fin du nom du fichier l’indiquent généralement : .mp3, .m4a, .flac, etc.
 
@@ -24,7 +24,7 @@ L’application n’a pas de décodeurs à elle : elle s’appuie sur la lecture
 - **Il est protégé contre la copie.** Les titres vendus avec une protection (par exemple d’anciens achats iTunes au format .m4p) et les morceaux téléchargés via un abonnement de streaming ne peuvent être lus que par l’application de la boutique ou du service. Aucun autre lecteur ne peut les ouvrir.
 - **Rien sur votre appareil ne sait le décoder.** Les fichiers Windows Media Audio (.wma), Monkey’s Audio (.ape) et WavPack (.wv) ne peuvent pas être lus. Universal Converter peut convertir les fichiers WMA et APE dans des formats que cette application lit, directement sur votre appareil.
 - **C’est un livre audio.** Le format de livre audio .m4b n’est pas lu.
-- **Ce n’est pas un enregistrement.** Un fichier MIDI (.mid) contient des instructions — quelles notes jouer, et quand — plutôt que du son enregistré : il n’y a donc rien à entendre.
+- **Ce n’est pas un enregistrement.** Un fichier MIDI (.mid) contient des instructions (quelles notes jouer, et quand) plutôt que du son enregistré : il n’y a donc rien à entendre.
 - **Le fichier est endommagé**, par exemple un téléchargement interrompu en cours de route.
 
 ## Connaître la raison
@@ -36,7 +36,7 @@ Par défaut, les morceaux illisibles sont ignorés sans message. Si vous préfé
     title: 'Tags et pochettes : d’où vient votre bibliothèque',
     summary: 'Comment l’application connaît l’artiste, l’album et la pochette de chaque morceau.',
     group: 'Les bases',
-    body: `Universal Jukebox ne va chercher vos morceaux nulle part. Tout ce que vous voyez dans la bibliothèque — titres, artistes, albums, numéros de piste, années, genres et pochettes — est lu dans vos propres fichiers.
+    body: `Universal Jukebox ne va chercher vos morceaux nulle part. Tout ce que vous voyez dans la bibliothèque (titres, artistes, albums, numéros de piste, années, genres et pochettes) est lu dans vos propres fichiers.
 
 ## Ce que sont les tags
 
@@ -47,7 +47,7 @@ L’application lit les types de tags courants utilisés par les fichiers MP3, M
 ## Quand les tags manquent ou sont faux
 
 - **Un fichier sans tags** est affiché sous son nom de fichier, sans le numéro de piste éventuel placé au début. L’application ne devine pas l’artiste à partir du nom de fichier, car une mauvaise supposition est pire qu’un champ vide.
-- **Disques coupés en deux** : cela signifie généralement que leurs pistes ont été étiquetées de façon incohérente — par exemple, le nom de l’artiste écrit de deux manières.
+- **Disques coupés en deux** : cela signifie généralement que leurs pistes ont été étiquetées de façon incohérente, par exemple, le nom de l’artiste écrit de deux manières.
 - **Une pochette manquante** peut signifier que l’image n’a jamais été enregistrée dans les fichiers, ou qu’elle se trouve dans une piste ultérieure plutôt que dans la première.
 
 ## Faire le ménage
@@ -63,7 +63,7 @@ Le ménage corrige uniquement la bibliothèque dans l’application. Il ne réé
   {
     id: 'where-your-music-lives',
     title: 'Où se trouve votre musique',
-    summary: 'Dossiers, téléphones et nouvelles analyses — et pourquoi un navigateur peut redemander l’accès.',
+    summary: 'Dossiers, téléphones et nouvelles analyses, et pourquoi un navigateur peut redemander l’accès.',
     group: 'Fonctionnement',
     body: `Universal Jukebox n’est pas un service de streaming et ne possède aucune musique. Il lit des fichiers déjà présents sur votre appareil, ou sur un disque auquel votre appareil a accès. L’application ne les envoie jamais en ligne, ne les déplace pas et ne les modifie pas.
 
@@ -86,7 +86,7 @@ Les morceaux synchronisés sur l’iPhone depuis un ordinateur peuvent être lus
 
 ## Ce que l’application conserve
 
-L’application conserve sur votre appareil un catalogue de votre bibliothèque — titres, artistes, albums et petites copies des pochettes — pour s’ouvrir rapidement la fois suivante. Ce catalogue n’est pas partagé entre appareils : chaque appareil construit le sien. Effacer les données de ce site dans un navigateur efface le catalogue, mais jamais votre musique. Vos étagères, vos demandes et vos réglages peuvent être sauvegardés : voir Protéger votre musique.`,
+L’application conserve sur votre appareil un catalogue de votre bibliothèque (titres, artistes, albums et petites copies des pochettes) pour s’ouvrir rapidement la fois suivante. Ce catalogue n’est pas partagé entre appareils : chaque appareil construit le sien. Effacer les données de ce site dans un navigateur efface le catalogue, mais jamais votre musique. Vos étagères, vos demandes et vos réglages peuvent être sauvegardés : voir Protéger votre musique.`,
   },
   {
     id: 'cloud-and-streaming',
@@ -280,7 +280,7 @@ Si vous aimez regarder le disque tourner, **Anti-veille** empêche l’écran de
   {
     id: 'privacy',
     title: 'Ce qui quitte votre appareil',
-    summary: 'Rien n’est envoyé en ligne — et le détail exact des trois recherches facultatives.',
+    summary: 'Rien n’est envoyé en ligne, et le détail exact des trois recherches facultatives.',
     group: 'Confidentialité et sécurité',
     body: `Universal Jukebox est conçu pour fonctionner entièrement sur votre propre appareil. Votre musique n’est jamais envoyée en ligne, aucun compte n’est nécessaire, et l’application fonctionne sans connexion Internet.
 

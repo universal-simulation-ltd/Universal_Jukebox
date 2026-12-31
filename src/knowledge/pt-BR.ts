@@ -24,7 +24,7 @@ O app não tem decodificadores próprios: ele usa o suporte de áudio embutido n
 - **Ela é protegida contra cópia.** Faixas vendidas com proteção (por exemplo, compras antigas do iTunes com a extensão .m4p) e músicas baixadas por uma assinatura de streaming só podem ser tocadas pelo app da loja ou do serviço. Nenhum outro player consegue abri-las.
 - **Nada no seu dispositivo consegue decodificá-la.** Arquivos Windows Media Audio (.wma), Monkey’s Audio (.ape) e WavPack (.wv) não podem ser tocados. O Universal Converter pode converter arquivos WMA e APE em formatos que este app toca, no seu próprio dispositivo.
 - **É um audiolivro.** O formato de audiolivro .m4b não é tocado.
-- **Não é uma gravação.** Um arquivo MIDI (.mid) contém instruções — quais notas tocar e quando — em vez de som gravado, então não há nada para ouvir.
+- **Não é uma gravação.** Um arquivo MIDI (.mid) contém instruções (quais notas tocar e quando) em vez de som gravado, então não há nada para ouvir.
 - **O arquivo está danificado**, por exemplo, um download que parou no meio.
 
 ## Ver o motivo
@@ -36,7 +36,7 @@ Por padrão, as músicas que não podem ser tocadas são puladas sem aviso. Se v
     title: 'Tags e capas: de onde vem a sua biblioteca',
     summary: 'Como o app sabe o artista, o álbum e a capa de cada música.',
     group: 'O básico',
-    body: `O Universal Jukebox não busca a sua música em lugar nenhum. Tudo o que você vê na biblioteca — títulos, artistas, álbuns, números de faixa, anos, gêneros e capas — é lido dos seus próprios arquivos.
+    body: `O Universal Jukebox não busca a sua música em lugar nenhum. Tudo o que você vê na biblioteca (títulos, artistas, álbuns, números de faixa, anos, gêneros e capas) é lido dos seus próprios arquivos.
 
 ## O que são tags
 
@@ -47,7 +47,7 @@ O app lê os tipos de tag mais comuns usados por arquivos MP3, M4A, FLAC e Ogg. 
 ## Quando as tags faltam ou estão erradas
 
 - **Um arquivo sem tags** aparece com o nome do arquivo, sem o número de faixa que possa haver no início. O app não tenta adivinhar o artista pelo nome do arquivo, porque um palpite errado é pior do que um campo vazio.
-- **Um disco dividido em dois** geralmente significa que as faixas foram marcadas de forma inconsistente — por exemplo, com o nome do artista escrito de dois jeitos.
+- **Um disco dividido em dois** geralmente significa que as faixas foram marcadas de forma inconsistente, por exemplo, com o nome do artista escrito de dois jeitos.
 - **Uma capa faltando** pode significar que a imagem nunca foi gravada nos arquivos, ou que foi gravada em uma faixa posterior em vez da primeira.
 
 ## Arrumando a biblioteca
@@ -86,7 +86,7 @@ As músicas sincronizadas com o iPhone a partir de um computador podem ser tocad
 
 ## O que o app guarda
 
-O app guarda no seu dispositivo um catálogo da sua biblioteca — títulos, artistas, álbuns e cópias pequenas das capas — para abrir rápido da próxima vez. Esse catálogo não é compartilhado entre dispositivos: cada dispositivo monta o seu. Apagar os dados deste site em um navegador apaga o catálogo, mas nunca a sua música. Suas estantes, pedidos e ajustes podem ter backup: veja Mantendo a sua música segura.`,
+O app guarda no seu dispositivo um catálogo da sua biblioteca (títulos, artistas, álbuns e cópias pequenas das capas) para abrir rápido da próxima vez. Esse catálogo não é compartilhado entre dispositivos: cada dispositivo monta o seu. Apagar os dados deste site em um navegador apaga o catálogo, mas nunca a sua música. Suas estantes, pedidos e ajustes podem ter backup: veja Mantendo a sua música segura.`,
   },
   {
     id: 'cloud-and-streaming',
