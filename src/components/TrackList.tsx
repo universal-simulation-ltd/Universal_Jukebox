@@ -270,7 +270,11 @@ export function SongRow({ track, onPlay, subtitle, ticked, cover }: {
             <SelectCheckbox checked={ticked.on} onChange={ticked.toggle} label={t('library.select_item', { name: track.title })} />
           </span>
         ) : (
-          <SelectCheckbox checked={ticked.on} onChange={ticked.toggle} label={t('library.select_item', { name: track.title })} />
+          // 14px before the words: the row's 8px gap and this (the SDK's sheet
+          // zeroes a margin on the box itself).
+          <span className="mr-1.5 flex shrink-0">
+            <SelectCheckbox checked={ticked.on} onChange={ticked.toggle} label={t('library.select_item', { name: track.title })} />
+          </span>
         )
       ) : cover !== undefined ? (
         <Cover album={cover ?? undefined} rounded={false} className="h-10 w-10 shrink-0 rounded-md" />

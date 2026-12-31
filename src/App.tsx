@@ -1,6 +1,6 @@
 import { lazy, Suspense, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useOwnerNameSync } from './lib/jukeboxTitle'
-import { CycleDots, PHONE_QUERY, UniversalAppsNavBar, UpdateNotice } from '@unisim/sdk'
+import { CycleDots, PHONE_QUERY, UniversalAppsNavBar, UpdateNotice, useScrollHint } from '@unisim/sdk'
 // <UsageTracker /> sends one "session.opened" row for a signed-in visitor, and
 // that is the only event this app will ever send. Nobody signs in to Jukebox,
 // but since 2026-10-28 the WEBSITE recognises somebody already signed in to
@@ -294,6 +294,8 @@ function WebApp() {
   // In a store, not here: the lists' tick boxes follow it (`lib/selectSeveral.ts`).
   const optionsOpen = useListOptionsOpen()
   const setOptionsOpen = setListOptionsOpen
+  /** That row's edge fade, while it has more to scroll to. */
+  const optionsHint = useScrollHint<HTMLDivElement>()
   /** The tabs row, which scrolls sideways on a phone. */
   const tabsNav = useRef<HTMLElement>(null)
   /** The last tap on a tab — a second on the same one soon after is a double tap. */
@@ -726,7 +728,20 @@ function WebApp() {
                   "Remove the now playing button (they click mini player)"). */}
             </div>
             {optionsOpen && view !== 'jukebox' && (
-              <div id="jb-list-options" className="-mt-2 mb-5 flex flex-wrap items-center justify-center gap-2">
+              // One line that scrolls sideways, its options 4px apart, with the
+              // SDK's edge fade (BRANDING.md ▸ Chips: "A row of list options");
+              // never a second line. Centred by the inner row's auto margins,
+              // which give way once it overflows (a centred flex row would cut
+              // its start off). The padding keeps a focus outline inside the
+              // scroller.
+              <div
+                id="jb-list-options"
+                ref={optionsHint.ref}
+                style={optionsHint.style}
+                data-swipe-x="row"
+                className={`${optionsHint.className} -mt-3 mb-4 flex overflow-x-auto px-1 py-1`}
+              >
+              <div className="mx-auto flex shrink-0 items-center gap-1 whitespace-nowrap">
                 {/* A–Z ↔ Random: the label says the order you are IN. */}
                 <button
                   type="button"
@@ -850,6 +865,7 @@ function WebApp() {
                     <SearchGlyph />
                   </button>
                 )}
+              </div>
               </div>
             )}
 

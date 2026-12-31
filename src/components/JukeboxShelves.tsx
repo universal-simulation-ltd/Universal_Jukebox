@@ -476,7 +476,8 @@ function JukeboxShelfRow({
   return (
     <div>
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-        <p className="flex min-w-0 items-center gap-2 text-[14px] font-semibold text-slate-900 dark:text-slate-100">
+        {/* 14px between the tick box and the name (BRANDING.md ▸ "the tick box has room of its own"). */}
+        <p className="flex min-w-0 items-center gap-3.5 text-[14px] font-semibold text-slate-900 dark:text-slate-100">
           {ticked && <SelectCheckbox checked={ticked.on} onChange={ticked.toggle} label={t('library.select_item', { name })} />}
           <span className="min-w-0">
             {name}
