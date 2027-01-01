@@ -38,6 +38,7 @@ import GenreIndex from './components/GenreIndex'
 import Settings from './components/Settings'
 import Tidy from './components/Tidy'
 import TrackList from './components/TrackList'
+import { useLeaveEmptyStageAtLaunch } from './lib/emptyStage'
 import { NAVIGATED, arrivedByHistory, currentRoute, goHome, navigate, type Route, type View } from './lib/route'
 import { showRoute } from './lib/morph'
 import { useBooting } from './lib/boot'
@@ -206,6 +207,8 @@ export default function App() {
 function WebApp() {
   const t = useT()
   const route = useRoute()
+  // Opened on Now Playing with nothing on: the library instead (`lib/emptyStage.ts`).
+  useLeaveEmptyStageAtLaunch()
   const mini = useMiniMode()
 
   // ⚠️ A NEW SCREEN OPENS AT ITS TOP (James, 2026-09-10: "when it goes to the

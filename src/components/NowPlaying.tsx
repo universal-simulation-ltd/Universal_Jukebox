@@ -119,16 +119,16 @@ export default function NowPlaying() {
   if (!track) {
     return (
       <div className="py-20 text-center">
-        {/* The app reopens on the page it was last on, so "Nothing playing"
-            is often the FIRST screen after a relaunch — exactly when the way
-            back to where you were is wanted. */}
+        {/* Seldom seen: a launch that lands here goes to the library instead
+            (`lib/emptyStage.ts`). What is left is the queue emptied while this
+            page is open, so the way back to where you were is still offered. */}
         <div className="mx-auto mb-8 max-w-md text-left">
           <ResumeCard />
         </div>
         <p className="text-sm text-slate-500 dark:text-slate-400">{t('player.nothing_playing')}</p>
         <button
           type="button"
-          onClick={() => navigate({ view: 'albums' })}
+          onClick={() => goHome()}
           className="mt-3 text-sm font-medium text-orange-700 underline-offset-2 hover:underline dark:text-orange-400"
         >
           {t('player.pick_an_album')}
