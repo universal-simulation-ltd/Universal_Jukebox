@@ -1,6 +1,7 @@
 import WidgetKit
 import SwiftUI
 import Security
+import AppIntents
 
 // "Resume listening" on the Home Screen and the Lock Screen: the last song
 // Jukebox played, on the record and machine that played it, and one tap to
@@ -15,7 +16,7 @@ import Security
 //
 // WHILE A SONG PLAYS it says "Now playing" instead, with the song's progress
 // bar running on its own (James, 2026-11-02: "when playing could it show
-// that?"), and a tap just opens the app. The app reports play/pause, length
+// that?"), and a tap on the widget just opens the app. The app reports play/pause, length
 // and position (`WidgetShare.playback`); the timeline turns back into
 // "Resume listening" a few seconds after the song should have ended, so a
 // closed app can't leave the widget saying "Now playing" for ever.
@@ -27,6 +28,17 @@ import Security
 // way a real one does: the arm is down on it while a song plays and parked
 // off it when it stops. Only on a record (LP or jukebox single), never the
 // CD or the tape machines (`LockArt.tonearm` → `WidgetShare.save`).
+//
+// PLAY, PAUSE AND SKIP BUTTONS (James, 2027-01-01), on the two Home Screen
+// sizes. They are App Intents (`ios/App/Shared/WidgetTransport.swift`) that
+// iOS runs in the APP, not here; the app does what the lock screen's buttons
+// do (`WidgetShare.control`) and the widget is redrawn after. Playing: pause,
+// and next (a podcast: 30 seconds on, as on its lock screen). Not playing:
+// play, which carries on without opening the app. Anywhere else on the widget
+// a tap is as before. When the app says Play needs it open (`needsApp`: a
+// podcast after the app was closed, say), there is no button and the tap that
+// opens the app carries on, as it always did. The Lock Screen sizes are too
+// small for buttons and are unchanged.
 //
 // ⚠️ NO NETWORK, NO LIBRARY ACCESS. Everything here comes from that item;
 // the widget never reads the music folder or asks anything of anyone.
@@ -62,6 +74,12 @@ private enum ResumeStore {
         let length = item["duration"] as? Double ?? 0
         let from = Date(timeIntervalSince1970: start)
         return Playing(start: from, end: length > 0 ? from.addingTimeInterval(length) : nil)
+    }
+
+    /// Play can't be done from a button: the app has to be opened for it
+    /// (`WidgetShare.needsApp`).
+    static func needsApp() -> Bool {
+        read(playbackAccount)?["needsApp"] as? Bool == true
     }
 
     static func load() -> ResumeEntry {
@@ -103,6 +121,11 @@ struct ResumeEntry: TimelineEntry {
     let song: Song?
     /// Set while the song is playing.
     var playing: Playing? = nil
+    /// Not playing, and no Play button: the tap that opens the app carries on.
+    var needsApp = false
+
+    /// The Home Screen sizes' Play button is on offer.
+    var playButton: Bool { song != nil && playing == nil && !needsApp }
 
     /// Playing: just open the app. Otherwise carry on from where it stopped.
     var link: URL {
@@ -132,7 +155,8 @@ struct ResumeProvider: TimelineProvider {
     }
 
     static func entries(now: Date = Date()) -> [ResumeEntry] {
-        let resting = ResumeStore.load()
+        var resting = ResumeStore.load()
+        resting.needsApp = ResumeStore.needsApp()
         guard resting.song != nil, let playing = ResumeStore.playing() else { return [resting] }
         // Unknown length: give it ten minutes, then stop claiming.
         let over = (playing.end ?? now.addingTimeInterval(600)).addingTimeInterval(5)
@@ -141,7 +165,7 @@ struct ResumeProvider: TimelineProvider {
         live.playing = playing
         return [
             ResumeEntry(date: now, song: live.song, playing: playing),
-            ResumeEntry(date: over, song: resting.song),
+            ResumeEntry(date: over, song: resting.song, needsApp: resting.needsApp),
         ]
     }
 }
@@ -274,6 +298,50 @@ private struct ProgressBar: View {
     }
 }
 
+/// One of the widget's buttons: play, pause, or next (a podcast: 30 s on).
+/// The intent runs in the app (`Shared/WidgetTransport.swift`).
+private struct TransportButton<I: AppIntent>: View {
+    let intent: I
+    let symbol: String
+    let name: LocalizedStringKey
+    let size: CGFloat
+    let tint: Color
+
+    var body: some View {
+        Button(intent: intent) {
+            Image(systemName: symbol)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: size, height: size)
+                .foregroundColor(tint)
+                .widgetAccentable()
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(name))
+    }
+}
+
+/// Pause and next while a song plays; play when it doesn't.
+private struct Transport: View {
+    let entry: ResumeEntry
+    let tint: Color
+    var size: CGFloat = 28
+
+    var body: some View {
+        if entry.playing != nil {
+            TransportButton(intent: WidgetPauseIntent(), symbol: "pause.circle.fill", name: "Pause", size: size, tint: tint)
+            if entry.song?.podcast == true {
+                TransportButton(intent: WidgetNextIntent(), symbol: "goforward.30", name: "Skip forward 30 seconds", size: size, tint: tint)
+            } else {
+                TransportButton(intent: WidgetNextIntent(), symbol: "forward.end.circle.fill", name: "Next song", size: size, tint: tint)
+            }
+        } else if entry.playButton {
+            TransportButton(intent: WidgetPlayIntent(), symbol: "play.circle.fill", name: "Play", size: size, tint: tint)
+        }
+    }
+}
+
 private struct EmptyMessage: View {
     var body: some View {
         Text("Play something and it waits here.")
@@ -288,9 +356,15 @@ struct SmallView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Sleeve(song: entry.song, playing: entry.playing != nil)
-                .frame(width: 64, height: 64)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            HStack(alignment: .top, spacing: 0) {
+                Sleeve(song: entry.song, playing: entry.playing != nil)
+                    .frame(width: 64, height: 64)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Spacer(minLength: 0)
+                VStack(spacing: 8) {
+                    Transport(entry: entry, tint: Palette.accent(scheme))
+                }
+            }
             Spacer(minLength: 0)
             ResumeLabel(scheme: scheme, playing: entry.playing != nil)
             if let song = entry.song {
@@ -321,11 +395,12 @@ struct MediumView: View {
             VStack(alignment: .leading, spacing: 4) {
                 ResumeLabel(scheme: scheme, playing: entry.playing != nil)
                 if let song = entry.song {
-                    Text(song.title).font(.headline).lineLimit(2)
+                    Text(song.title).font(.headline).lineLimit(entry.playing == nil ? 2 : 1)
                     if !song.artist.isEmpty {
                         Text(song.artist).font(.subheadline).foregroundColor(.secondary).lineLimit(1)
                     }
-                    if !song.album.isEmpty {
+                    // Playing: the line gives its room to the buttons.
+                    if !song.album.isEmpty && entry.playing == nil {
                         Text(song.album).font(.caption).foregroundColor(.secondary).lineLimit(1)
                     }
                 } else {
@@ -334,8 +409,14 @@ struct MediumView: View {
                 }
                 Spacer(minLength: 0)
                 if let playing = entry.playing {
+                    HStack(spacing: 12) {
+                        Transport(entry: entry, tint: Palette.accent(scheme), size: 30)
+                    }
                     ProgressBar(playing: playing, tint: Palette.accent(scheme), remaining: true)
+                } else if entry.playButton {
+                    Transport(entry: entry, tint: Palette.accent(scheme), size: 34)
                 } else {
+                    // No button: the whole widget opens the app (`ResumeEntry.link`).
                     Image(systemName: "play.circle.fill")
                         .font(.title)
                         .foregroundColor(Palette.accent(scheme))

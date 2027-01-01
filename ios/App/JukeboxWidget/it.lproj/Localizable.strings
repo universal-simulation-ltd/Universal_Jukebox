@@ -3,3 +3,8 @@
 "Play something and it waits here." = "Fai partire qualcosa e ti aspetterà qui.";
 "The last song you played, ready to carry on from the same second." = "L’ultimo brano che hai ascoltato, pronto a ripartire dallo stesso secondo.";
 "Now playing" = "In riproduzione";
+/* The buttons' names for VoiceOver. */
+"Play" = "Riproduci";
+"Pause" = "Pausa";
+"Next song" = "Brano successivo";
+"Skip forward 30 seconds" = "Avanti di 30 secondi";

@@ -42,6 +42,8 @@ import JavaScriptCore
 /// Siri sends those to whichever app holds Now Playing, through the remote
 /// commands `NowPlayingPlugin` already registers. A second, app-named copy
 /// here would only bring the app to the front for a pause.
+/// (The widget's own play, pause and skip buttons are separate intents, hidden
+/// from Siri and Shortcuts: `ios/App/Shared/WidgetTransport.swift`.)
 ///
 /// ⚠️ "JUKEBOX" ALONE WORKS BECAUSE OF `INAlternativeAppNames` in Info.plist.
 /// `.applicationName` is otherwise only the display name, "Universal Jukebox".

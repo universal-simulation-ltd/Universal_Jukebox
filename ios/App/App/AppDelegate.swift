@@ -29,6 +29,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // launch the app in the background, with no scene and no web view, and
         // the session must be live to hear it (`WatchBridge.swift`).
         WatchBridge.shared.start()
+        // The widget's play, pause and skip buttons. Here for the same reason:
+        // a press can launch the app in the background, with no scene
+        // (`Shared/WidgetTransport.swift`, `WidgetShare.control`).
+        if #available(iOS 17.0, *) {
+            WidgetTransport.handler = { action in await WidgetShare.control(action) }
+        }
         // Podcast alerts' background look — registered before launch ends, as iOS requires.
         PodcastAlerts.register()
         // The Hits lookup's processing window (`HitsLookup` in HitsLookupPlugin.swift).

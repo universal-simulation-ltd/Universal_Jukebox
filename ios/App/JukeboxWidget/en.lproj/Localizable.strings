@@ -3,3 +3,8 @@
 "Play something and it waits here." = "Play something and it waits here.";
 "The last song you played, ready to carry on from the same second." = "The last song you played, ready to carry on from the same second.";
 "Now playing" = "Now playing";
+/* The buttons' names for VoiceOver. */
+"Play" = "Play";
+"Pause" = "Pause";
+"Next song" = "Next song";
+"Skip forward 30 seconds" = "Skip forward 30 seconds";

@@ -29,6 +29,8 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		707AB7F7AEF2674EE37D812B /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AB150FF28F8B0DA0C508C9A3 /* WidgetKit.framework */; };
 		846D97924450885823605102 /* JukeboxWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF2F4CFBA2298CCF53254559 /* JukeboxWatchApp.swift */; };
+		7A1D0E5F27010100A0000002 /* WidgetTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0E5F27010100A0000001 /* WidgetTransport.swift */; };
+		7A1D0E5F27010100A0000003 /* WidgetTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D0E5F27010100A0000001 /* WidgetTransport.swift */; };
 		8D56F0FC3230378AB44A8C0A /* WatchProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 566D6E1506DAD133FAB6441D /* WatchProtocol.swift */; };
 		9111FC0A6EDCAEE7AE09A56A /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 53DC09D6B11F35263046497B /* Foundation.framework */; };
 		A084ECDBA7D38E1E42DFC39D /* Pods_App.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF277DCFFFF123FFC6DF26C7 /* Pods_App.framework */; };
@@ -128,6 +130,7 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		53DC09D6B11F35263046497B /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		54630082C874778AEF4D8173 /* library.json */ = {isa = PBXFileReference; includeInIndex = 1; path = library.json; sourceTree = "<group>"; };
+		7A1D0E5F27010100A0000001 /* WidgetTransport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetTransport.swift; sourceTree = "<group>"; };
 		566D6E1506DAD133FAB6441D /* WatchProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchProtocol.swift; sourceTree = "<group>"; };
 		5DEEB845499603AF67B098BA /* pt-PT */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "pt-PT"; path = "pt-PT.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		5EA14225B22E6994CF4DDCEE /* WatchPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchPlugin.swift; sourceTree = "<group>"; };
@@ -297,6 +300,7 @@
 			isa = PBXGroup;
 			children = (
 				566D6E1506DAD133FAB6441D /* WatchProtocol.swift */,
+				7A1D0E5F27010100A0000001 /* WidgetTransport.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -590,6 +594,7 @@
 				1F80CF283CFCF250F6581CE6 /* WatchBridge.swift in Sources */,
 				F062F387D498D088F4D789B6 /* WatchPlugin.swift in Sources */,
 				8D56F0FC3230378AB44A8C0A /* WatchProtocol.swift in Sources */,
+				7A1D0E5F27010100A0000002 /* WidgetTransport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -598,6 +603,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1C1C1AB270D255960D107AB9 /* JukeboxWidget.swift in Sources */,
+				7A1D0E5F27010100A0000003 /* WidgetTransport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

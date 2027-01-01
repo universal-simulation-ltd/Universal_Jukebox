@@ -865,6 +865,8 @@ final class JukeboxEngine: NSObject {
         if !appActive {
             measureAhead()
             if notify { announce(e) }
+            // The widget's song: the page, asleep, can't say (`WidgetShare.saveAway`).
+            WidgetShare.saveAway(title: e.title, artist: e.artist, album: e.album, cover: artCache[e.albumId])
         }
     }
 
@@ -1656,6 +1658,9 @@ final class JukeboxEngine: NSObject {
         artworkAlbum = albumId
         animatedArtwork = [:]
         publishNowPlaying()
+        if !appActive, let e = decks[active].entry {
+            WidgetShare.saveAway(title: e.title, artist: e.artist, album: e.album, cover: image)
+        }
     }
 
     // MARK: - Preview
