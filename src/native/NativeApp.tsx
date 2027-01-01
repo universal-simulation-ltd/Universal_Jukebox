@@ -40,7 +40,7 @@ import { useLibraryStore } from '../stores/libraryStore'
 import { usePlayerStore } from '../stores/playerStore'
 import { adoptOnce, useSettingsStore, type HomeTab, type ListTab } from '../stores/settingsStore'
 import { discoverFirst } from '../lib/resume'
-import { useLeaveEmptyStageAtLaunch } from '../lib/emptyStage'
+import { useLeaveEmptyStage } from '../lib/emptyStage'
 import { albumsOfBigArtists, isFullAlbum, orderFrom, type LibraryOrder } from '../lib/libraryView'
 import { libraryInGenre } from '../lib/genres'
 import { matchAlbums, matchArtistNames, tabCounts } from '../lib/search'
@@ -184,7 +184,7 @@ export default function NativeApp() {
   const t = useT()
   const route = useRoute()
   // Opened on Now Playing with nothing on: the library instead (`lib/emptyStage.ts`).
-  useLeaveEmptyStageAtLaunch()
+  useLeaveEmptyStage()
   // The screen stays on while Hits is looking songs up (James, 2026-11-13:
   // "set the app to stay open when it's looking up awards etc"). On the iPhone
   // the pass stops the moment the app leaves the screen, so a phone that

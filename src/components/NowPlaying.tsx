@@ -119,9 +119,10 @@ export default function NowPlaying() {
   if (!track) {
     return (
       <div className="py-20 text-center">
-        {/* Seldom seen: a launch that lands here goes to the library instead
-            (`lib/emptyStage.ts`). What is left is the queue emptied while this
-            page is open, so the way back to where you were is still offered. */}
+        {/* Seldom seen: opening the app, or coming back to it, on this page
+            with nothing on goes to the library instead (`lib/emptyStage.ts`).
+            What is left is the queue emptied while this page is on screen, so
+            the way back to where you were is still offered. */}
         <div className="mx-auto mb-8 max-w-md text-left">
           <ResumeCard />
         </div>

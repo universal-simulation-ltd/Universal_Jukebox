@@ -14,18 +14,33 @@ import { currentTrack, usePlayerStore } from '../stores/playerStore'
 // Playing or Up next with nothing on, the app goes to the front door instead
 // (`goHome`: the starred tab, with the tab bar under it).
 //
-// ⚠️ ONCE, AT LAUNCH, and not whenever the player is empty: `playTracks` and
-// `resume` open Now Playing a line BEFORE they fill the queue, and a song
-// Siri started is adopted from the engine a moment after the page loads.
+// ⚠️ AND ON COMING BACK TO THE APP. The queue can empty while the page is
+// alive and out of sight: a "stop" from the lock screen or a headset
+// (`mediaSession`'s `onStop` clears it), or the library losing the songs. The
+// page was left on Now Playing, so the same empty screen met you on return
+// with no reload at all.
+//
+// ⚠️ AT THOSE TWO MOMENTS ONLY, not whenever the player is empty: `playTracks`
+// and `resume` open Now Playing a line BEFORE they fill the queue. A queue
+// emptied while you are looking at Now Playing keeps the "Nothing playing."
+// words, which is then the truth about what just happened.
 //
 // ⚠️ CALL IT AFTER THE SHELL'S `useRoute`. `goHome` announces the move with
 // `NAVIGATED`, and effects run in order: called first, the announcement would
 // land before `useRoute` was listening and the screen would stay where it was.
-export function useLeaveEmptyStageAtLaunch(): void {
+export function useLeaveEmptyStage(): void {
   useEffect(() => {
-    const { view } = currentRoute()
-    if (view !== 'playing' && view !== 'queue') return
-    if (currentTrack(usePlayerStore.getState())) return
-    goHome()
+    const leave = () => {
+      const { view } = currentRoute()
+      if (view !== 'playing' && view !== 'queue') return
+      if (currentTrack(usePlayerStore.getState())) return
+      goHome()
+    }
+    leave()
+    const back = () => {
+      if (document.visibilityState === 'visible') leave()
+    }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
   }, [])
 }
