@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isNativeShell } from './nativeFile'
 
 // Opening on NOTHING, on purpose.
 //
@@ -58,6 +59,16 @@ export const BOOT_BLANK_MS = 600
 export const BOOT_MAX_MS = 15000
 
 /**
+ * The same, on the website and the desktop app: the 2.5s it always was.
+ *
+ * The long wait is for the phone apps, whose storage is the app's own and
+ * whose cold start is the slow one. A browser is where the database can hang
+ * for good (a Safari private window), and 15s of record on every visit there
+ * would be a worse trade than the front door after 2.5s.
+ */
+export const BOOT_MAX_WEB_MS = 2500
+
+/**
  * - `blank`: render nothing; the page keeps its ground colour.
  * - `waiting`: still reading, and long enough that it should say so.
  * - `open`: show the app — the library is back, or was given up on.
@@ -65,8 +76,8 @@ export const BOOT_MAX_MS = 15000
 export type BootPhase = 'blank' | 'waiting' | 'open'
 
 /** The phase for a read that has (or has not) finished, `elapsedMs` after mount. */
-export function bootPhase(hydrating: boolean, elapsedMs: number): BootPhase {
-  if (!hydrating || elapsedMs >= BOOT_MAX_MS) return 'open'
+export function bootPhase(hydrating: boolean, elapsedMs: number, maxMs: number = BOOT_MAX_MS): BootPhase {
+  if (!hydrating || elapsedMs >= maxMs) return 'open'
   return elapsedMs >= BOOT_BLANK_MS ? 'waiting' : 'blank'
 }
 
@@ -74,17 +85,19 @@ export function bootPhase(hydrating: boolean, elapsedMs: number): BootPhase {
  * What to show while the stored library is being read.
  *
  * Pass `libraryStore.status === 'loading'`. Goes to `open` the moment the
- * library is back — or after `BOOT_MAX_MS`, whichever comes first, and never
+ * library is back — or after `BOOT_MAX_MS` (`BOOT_MAX_WEB_MS` outside the
+ * phone apps), whichever comes first, and never
  * leaves it again for the life of the page.
  */
 export function useBoot(hydrating: boolean): BootPhase {
   const [elapsed, setElapsed] = useState(0)
+  const max = isNativeShell() ? BOOT_MAX_MS : BOOT_MAX_WEB_MS
   useEffect(() => {
     if (!hydrating) return
-    const timers = [BOOT_BLANK_MS, BOOT_MAX_MS].map((ms) => window.setTimeout(() => setElapsed(ms), ms))
+    const timers = [BOOT_BLANK_MS, max].map((ms) => window.setTimeout(() => setElapsed(ms), ms))
     return () => timers.forEach((timer) => window.clearTimeout(timer))
     // Once, from mount: `hydrating` only ever goes from true to false.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  return bootPhase(hydrating, elapsed)
+  return bootPhase(hydrating, elapsed, max)
 }

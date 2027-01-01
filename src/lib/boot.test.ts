@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOOT_BLANK_MS, BOOT_MAX_MS, bootPhase } from './boot'
+import { BOOT_BLANK_MS, BOOT_MAX_MS, BOOT_MAX_WEB_MS, bootPhase } from './boot'
 
 describe('what shows while the library is read at launch', () => {
   it('is blank at first, so a quick read never flashes a loading screen', () => {
@@ -21,5 +21,10 @@ describe('what shows while the library is read at launch', () => {
 
   it('gives up on a read that never settles, and shows the app', () => {
     expect(bootPhase(true, BOOT_MAX_MS)).toBe('open')
+  })
+
+  it('gives up sooner in a browser, where a database can hang for good', () => {
+    expect(bootPhase(true, BOOT_MAX_WEB_MS - 1, BOOT_MAX_WEB_MS)).toBe('waiting')
+    expect(bootPhase(true, BOOT_MAX_WEB_MS, BOOT_MAX_WEB_MS)).toBe('open')
   })
 })
