@@ -19,12 +19,25 @@ import { useEffect, useState } from 'react'
 // keeps the ground colour `index.css` puts on `<html>`. One paint, the finished
 // app, no front door in between.
 //
+// A read that takes longer than a blink gets a turning record (`BootRecord`)
+// rather than more blank — and never the front door, until the read is known
+// to have come back empty or has been given up on.
+//
 // ⚠️ The ground colour is only right from the first paint because `index.html`
 // puts the theme class on `<html>` during head parsing. Read the note there
 // before touching either.
 
 /**
- * How long the blank is allowed to last before the app is shown regardless.
+ * How long the page stays blank before the turning record takes over.
+ *
+ * A healthy read is back well inside this (a 5,000-track library in tens of
+ * milliseconds on a desktop), so most opens still go from the ground colour
+ * straight to the finished app, with no loading screen flashed in between.
+ */
+export const BOOT_BLANK_MS = 600
+
+/**
+ * How long the library is waited for before the app is shown regardless.
  *
  * ⚠️ THIS IS NOT BELT AND BRACES, and deleting it turns a slow read into a dead
  * app. `hydrate()` cannot reject (see the store), but "cannot reject" is not
@@ -33,27 +46,45 @@ import { useEffect, useState } from 'react'
  * already resolves-rather-than-rejects precisely because a music player must
  * work when storage does not. Before this gate existed, a database that never
  * opened cost the user nothing — they got the landing page and could pick a
- * folder. With it, they would get an empty page forever.
+ * folder. Without this, they would get a turning record forever.
  *
- * 2.5s is longer than any healthy hydrate (a 5,000-track library reads back in
- * tens of milliseconds) and shorter than a person's patience with a blank
- * window.
+ * ⚠️ It was 2.5s, with a blank page all the way, and that was too short for a
+ * phone: a cold launch of the iPhone app with a big library (every album's
+ * cover is a Blob in the same read) could pass it, and the welcome screen then
+ * showed until the library arrived (James, 2027-01-01: "When cold launching
+ * jukebox I see this for a moment"). The wait is now long, and has the record
+ * on screen (`BootRecord`) so it does not look dead.
  */
-export const BOOT_MAX_MS = 2500
+export const BOOT_MAX_MS = 15000
 
 /**
- * True while the app should render nothing at all.
- *
- * Pass `libraryStore.status === 'loading'`. Goes false the moment the library
- * is back — or after `BOOT_MAX_MS`, whichever comes first, and never goes true
- * again for the life of the page.
+ * - `blank`: render nothing; the page keeps its ground colour.
+ * - `waiting`: still reading, and long enough that it should say so.
+ * - `open`: show the app — the library is back, or was given up on.
  */
-export function useBooting(hydrating: boolean): boolean {
-  const [waited, setWaited] = useState(false)
+export type BootPhase = 'blank' | 'waiting' | 'open'
+
+/** The phase for a read that has (or has not) finished, `elapsedMs` after mount. */
+export function bootPhase(hydrating: boolean, elapsedMs: number): BootPhase {
+  if (!hydrating || elapsedMs >= BOOT_MAX_MS) return 'open'
+  return elapsedMs >= BOOT_BLANK_MS ? 'waiting' : 'blank'
+}
+
+/**
+ * What to show while the stored library is being read.
+ *
+ * Pass `libraryStore.status === 'loading'`. Goes to `open` the moment the
+ * library is back — or after `BOOT_MAX_MS`, whichever comes first, and never
+ * leaves it again for the life of the page.
+ */
+export function useBoot(hydrating: boolean): BootPhase {
+  const [elapsed, setElapsed] = useState(0)
   useEffect(() => {
-    if (waited) return
-    const timer = window.setTimeout(() => setWaited(true), BOOT_MAX_MS)
-    return () => window.clearTimeout(timer)
-  }, [waited])
-  return hydrating && !waited
+    if (!hydrating) return
+    const timers = [BOOT_BLANK_MS, BOOT_MAX_MS].map((ms) => window.setTimeout(() => setElapsed(ms), ms))
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+    // Once, from mount: `hydrating` only ever goes from true to false.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return bootPhase(hydrating, elapsed)
 }

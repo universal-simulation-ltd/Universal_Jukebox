@@ -41,7 +41,8 @@ import TrackList from './components/TrackList'
 import { useLeaveEmptyStage } from './lib/emptyStage'
 import { NAVIGATED, arrivedByHistory, currentRoute, goHome, navigate, type Route, type View } from './lib/route'
 import { showRoute } from './lib/morph'
-import { useBooting } from './lib/boot'
+import BootRecord from './components/BootRecord'
+import { useBoot } from './lib/boot'
 import { MINI_QUERY } from './lib/miniMode'
 import { matchAlbums, matchArtistNames, tabCounts } from './lib/search'
 import { GENRE_MIN, libraryInGenre, shownGenre } from './lib/genres'
@@ -467,7 +468,10 @@ function WebApp() {
    *
    * ⚠️ It must go BELOW every hook in this component. React counts them.
    */
-  if (useBooting(status === 'loading')) return null
+  const boot = useBoot(status === 'loading')
+  if (boot === 'blank') return null
+  // A slow read (a phone's cold start): a turning record, not the front door.
+  if (boot === 'waiting') return <BootRecord />
 
   // ⚠️ No background class on the root div. The page colour is on `<html>` —
   // see the note in `index.css`: an opaque background here is what made Now

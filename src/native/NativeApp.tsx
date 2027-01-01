@@ -31,7 +31,8 @@ import Settings, { YourJukebox } from '../components/Settings'
 import SkippedBanner from '../components/SkippedBanner'
 import About from '../components/About'
 import Tidy from '../components/Tidy'
-import { useBooting } from '../lib/boot'
+import BootRecord from '../components/BootRecord'
+import { useBoot } from '../lib/boot'
 import { haptic } from '../lib/haptics'
 import { usePrefersReducedMotion } from '../lib/usePrefersReducedMotion'
 import { NAVIGATED, arrivedByHistory, currentRoute, entryBelow, goHome, navigate, type Route, type View } from '../lib/route'
@@ -456,7 +457,10 @@ export default function NativeApp() {
     return () => window.clearTimeout(timer)
   }, [homeFlash])
 
-  if (useBooting(status === 'loading')) return null
+  const boot = useBoot(status === 'loading')
+  if (boot === 'blank') return null
+  // A slow read (a phone's cold start): a turning record, not the front door.
+  if (boot === 'waiting') return <BootRecord />
 
   // The bar as it stands: the shown tabs in their order — or, while one is
   // held, the order it would drop into — then Tune.
