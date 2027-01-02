@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { installChipStyles } from '@unisim/sdk'
+import { installChipStyles, useBackCloses } from '@unisim/sdk'
 import Cover from './Cover'
 import CoverFan from './CoverFan'
 import Record45 from './Record45'
@@ -253,6 +253,7 @@ function RequestDialog({ onClose }: { onClose(): void }) {
   const [error, setError] = useState<RequestError | null>(null)
   const words = kind === 'artist' ? title : [title, artist].filter((w) => w.trim()).join(' ')
 
+  useBackCloses(onClose)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useBackCloses } from '@unisim/sdk'
 import { goHome } from '../lib/route'
 import { useLibraryStore } from '../stores/libraryStore'
 import { usePlayerStore } from '../stores/playerStore'
@@ -27,6 +28,9 @@ export default function TryExampleDialog({ onClose }: { onClose(): void }) {
   const somethingLoaded = usePlayerStore((s) => s.queue.length > 0)
   const [building, setBuilding] = useState(false)
 
+  useBackCloses(() => {
+    if (!building) onClose()
+  })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !building) onClose()

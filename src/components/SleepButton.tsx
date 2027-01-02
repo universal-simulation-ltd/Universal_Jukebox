@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { WheelSheet } from '@unisim/sdk'
+import { WheelSheet, useBackCloses } from '@unisim/sdk'
 import './valueWheel.css'
 import { SleepIcon } from './WheelIcons'
 import { SLEEP_MAX_MIN, SLEEP_PRESETS, sleepLeft } from '../lib/sleep'
@@ -120,6 +120,7 @@ function SleepPicker({ initial, on, onChoose, onClose }: { initial: number; on: 
   const [mins, setMins] = useState(Math.round((initial % 60) / 5) * 5)
   const total = Math.min(SLEEP_MAX_MIN, hours * 60 + mins)
 
+  useBackCloses(onClose)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()

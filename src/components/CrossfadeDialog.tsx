@@ -1,4 +1,4 @@
-import { Radio } from '@unisim/sdk'
+import { Radio, useBackCloses } from '@unisim/sdk'
 import { useEffect, useState } from 'react'
 import { engineActive } from '../lib/audio'
 import { fadeLevel, LEAD_OUT, STAGGER, type FadeCurve } from '../lib/fadeCurve'
@@ -38,6 +38,7 @@ export default function CrossfadeDialog({ onClose }: { onClose(): void }) {
   const s = useSettingsStore()
   const [preview, setPreview] = useState<Preview>('track')
 
+  useBackCloses(onClose)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()

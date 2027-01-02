@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChipToggle } from '@unisim/sdk'
+import { ChipToggle, useBackCloses } from '@unisim/sdk'
 import Cover from './Cover'
 import { clock } from '../lib/format'
 import { currentRoute, navigate } from '../lib/route'
@@ -307,6 +307,7 @@ function QueuePeek() {
   const shuffle = usePlayerStore((s) => s.shuffle)
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle)
   const [open, setOpen] = useState(false)
+  useBackCloses(() => setOpen(false), open)
   const wrap = useRef<HTMLDivElement>(null)
   const t = useT()
 

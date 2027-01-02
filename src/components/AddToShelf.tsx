@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { buttonClass } from '@unisim/sdk'
+import { buttonClass, useBackCloses } from '@unisim/sdk'
 import { useT } from '../i18n'
 import { NAME_MAX, NEW_SHELF, shelfName, unnamedShelf } from '../lib/shelves'
 import { useShelvesStore } from '../stores/shelvesStore'
@@ -134,6 +134,7 @@ export function ShelfSheet({ tracks, title, onClose }: { tracks: Track[]; title:
   /** What the shelf would be called if it is left unnamed — the placeholder. */
   const nextName = unnamedShelf(shelves.length + 1)
 
+  useBackCloses(onClose)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()

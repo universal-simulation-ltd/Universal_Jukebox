@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useBackCloses } from '@unisim/sdk'
 import { useT } from '../i18n'
 import { usePlayerStore } from '../stores/playerStore'
 import type { Track } from '../lib/types'
@@ -50,6 +51,7 @@ export default function CollectionOptions({ title, subtitle, tracks, links, lead
   const [said, setSaid] = useState<string | null>(null)
   const [shelving, setShelving] = useState(false)
 
+  useBackCloses(onClose)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { SelectCheckbox, SelectionBar, installChipStyles, useSelection } from '@unisim/sdk'
+import { SelectCheckbox, SelectionBar, installChipStyles, useSelection, useBackCloses } from '@unisim/sdk'
 import { SleeveRecord } from './Record45'
 import PlaylistNotice from './PlaylistNotice'
 import Requests from './Requests'
@@ -683,6 +683,7 @@ function SongPicker({ shelfId, name, onClose }: { shelfId: string; name: string;
   )
   const shown = found.slice(0, PICKER_CAP)
 
+  useBackCloses(onClose)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()

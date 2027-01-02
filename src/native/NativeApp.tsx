@@ -20,7 +20,7 @@
 // `homeTab`, the same setting as the website's starred tab).
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { requestSearch, useTabReorder } from '@unisim/sdk'
+import { requestSearch, useTabReorder, useBackCloses } from '@unisim/sdk'
 import { BedsideHost } from '../components/Bedside'
 import ErrorBanner from '../components/ErrorBanner'
 import JukeboxShelves from '../components/JukeboxShelves'
@@ -300,6 +300,7 @@ export default function NativeApp() {
     return () => window.clearTimeout(timer)
   }, [binned])
   // Any tap elsewhere puts the bubble away.
+  useBackCloses(() => setTabMenu(null), tabMenu !== null)
   useEffect(() => {
     if (!tabMenu) return
     const away = (e: PointerEvent) => {

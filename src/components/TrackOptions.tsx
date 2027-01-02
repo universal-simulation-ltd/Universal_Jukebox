@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useBackCloses } from '@unisim/sdk'
 import { useT } from '../i18n'
 import { navigate } from '../lib/route'
 import { clock } from '../lib/format'
@@ -32,6 +33,7 @@ export default function TrackOptions({ track, onPlay, onClose, onSelect }: {
   const [shelving, setShelving] = useState(false)
   const world = useSongFacts(track, false)
 
+  useBackCloses(onClose)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()

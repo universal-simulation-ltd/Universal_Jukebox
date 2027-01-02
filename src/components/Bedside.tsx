@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useBackCloses } from '@unisim/sdk'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import Deck from './Deck'
@@ -85,6 +86,7 @@ function Bedside({ onClose }: { onClose(): void }) {
   const colour = useSleeveColour(album)
   const time = useClock(t.locale)
   useKeepAwake(true)
+  useBackCloses(onClose)
 
   // Lying down the record sits beside the words; standing, above them.
   const [size, setSize] = useState(() => deckSize())

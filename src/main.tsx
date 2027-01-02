@@ -5,6 +5,7 @@ import './native/firstRun'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { UniversalProvider, installBoxStyles, installButtonStyles, installTabStyles } from '@unisim/sdk'
+import { installAndroidBack } from './native/androidBack'
 import App from './App'
 import { I18nRoot } from './i18n'
 import { startApplyingSettings } from './lib/applySettings'
@@ -167,6 +168,8 @@ html.jx-phone .to-\\[\\#E05504\\] { --tw-gradient-to: ${s[800]}; }
 html.jx-phone .ring-\\[\\#E05504\\] { --tw-ring-color: ${c.fill}; }
 html.jx-phone .accent-\\[\\#E05504\\] { accent-color: ${c.fill}; }`
 }, { appIcon: true })
+
+installAndroidBack()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

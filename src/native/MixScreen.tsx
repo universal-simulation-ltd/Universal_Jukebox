@@ -21,6 +21,7 @@
 // every frame and writes the angle straight onto the record (no re-render).
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useBackCloses } from '@unisim/sdk'
 import Cover from '../components/Cover'
 import { clock, shownName } from '../lib/format'
 import { haptic } from '../lib/haptics'
@@ -474,6 +475,7 @@ function MixPicker({ deck, mode, onClose }: { deck: DeckId; mode: Picking['mode'
   const [query, setQuery] = useState('')
   const found = useMemo(() => matchTracks(tracks, query), [tracks, query])
   const shown = found.slice(0, PICKER_ROWS)
+  useBackCloses(onClose)
 
   useEffect(() => {
     const prev = document.documentElement.style.overflow
