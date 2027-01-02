@@ -3,7 +3,7 @@ import { importLyricsFolder } from '../lib/importLyrics'
 import { hasMusicLibrary, musicLibraryOnMac } from '../lib/appleMusic'
 import HelpArticleLink from './HelpArticleLink'
 import { KNOWLEDGE_BASE } from '../knowledge'
-import { KnowledgeBaseDialog, LANGUAGE_LABELS, offeredLanguages, translateNav, useGlobalPreferences, useResetAppDefaults, signOut, useAppTitleChoice, useCallMe, CALL_ME_MAX, useUniversal, DeleteAccountDialog, SignInDialog, type Language, Radio, Switch, resetWelcome } from '@unisim/sdk'
+import { KnowledgeBaseDialog, LANGUAGE_LABELS, offeredLanguages, translateNav, useGlobalPreferences, useResetAppDefaults, useSignOut, useAppTitleChoice, useCallMe, CALL_ME_MAX, useUniversal, DeleteAccountDialog, SignInDialog, type Language, Radio, Switch, resetWelcome } from '@unisim/sdk'
 import { engineActive } from '../lib/audio'
 import { graphAllowed, graphUnavailable, quietUnavailable } from '../lib/audioGraph'
 import { playTransportCue } from '../lib/crackle'
@@ -1414,7 +1414,7 @@ function CallMeField({ placeholder }: { placeholder: string }) {
 
 export function YourJukebox() {
   const t = useT()
-  const { supabase } = useUniversal()
+  const signOut = useSignOut()
   // With no "Call me" set this is the name the account gives (profile, email).
   const callMePlaceholder = useCallMe() ?? t('settings.whose_jukebox_placeholder')
   const { signedIn, email } = useSignedIn()
@@ -1505,7 +1505,7 @@ export function YourJukebox() {
       <div className="px-5 py-4">
         <button
           type="button"
-          onClick={() => void signOut(supabase)}
+          onClick={() => void signOut()}
           className="text-[13px] font-semibold text-slate-700 hover:text-orange-700 dark:text-slate-200 dark:hover:text-orange-400"
         >
           {t('settings.sign_out')}
