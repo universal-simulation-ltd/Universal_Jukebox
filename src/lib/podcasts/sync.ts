@@ -40,7 +40,8 @@
 // holds, so signing in never loses a show from either side. A library made
 // before this existed counts as a guest's. What one account leaves on a shared
 // phone never goes to the next, changed signed out or not: the next one takes
-// its own, or starts empty.
+// its own, or starts empty, and the last one's are set aside on the phone until
+// it comes back (`accountSync.ts`, LEFT_KEY).
 //
 // Privacy: feed addresses, show and episode titles, episode addresses and
 // where you are in them. No downloads, no device, nothing about the music.

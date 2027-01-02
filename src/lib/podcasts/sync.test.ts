@@ -20,7 +20,7 @@ import {
   parseUpNext,
   samePlaces,
 } from './sync'
-import { STAMPS_KEY, createPodcastSync, type PodcastSync, type PrefsTable } from './accountSync'
+import { LEFT_KEY, STAMPS_KEY, createPodcastSync, type PodcastSync, type PrefsTable } from './accountSync'
 
 const T0 = 1_765_000_000_000
 
@@ -205,7 +205,7 @@ function device(start: PodcastLibrary, clock: { now: number }, stamps?: Map<stri
       listeners.add(l)
       return () => listeners.delete(l)
     },
-    storage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => void storage.set(k, v) },
+    storage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => void storage.set(k, v), removeItem: (k) => void storage.delete(k) },
     now: () => clock.now,
   })
   return d
@@ -362,18 +362,65 @@ describe('two accounts on one phone: neither gets the other’s podcasts', () =>
     expect(work.rows.size).toBe(0)
   })
 
-  it('a list too long to have been saved online is not thrown away, and does not go up', async () => {
+  it('what was never saved online comes back with its own account', async () => {
+    const { clock, personal, work, phone } = await usedByPersonal()
+    // No signal: a show followed and a place, neither of which went up.
+    const offline: PrefsTable = { read: async () => null, write: async () => false }
+    await phone.sync.setUser(null, null)
+    await phone.sync.setUser('personal', offline)
+    phone.change((lib) => savePosition(follow(lib, show(4), clock.now), 'lb:own-book', 120, 600, clock.now))
+    await phone.sync.flush()
+    clock.now += 1_000
+    await phone.sync.setUser('work', work)
+    expect(phone.lib.shows).toEqual([])
+    clock.now += 1_000
+    phone.change((lib) => follow(lib, show(2), clock.now))
+    await phone.sync.flush()
+    nothingOfPersonal(work)
+
+    clock.now += 1_000
+    await phone.sync.setUser('personal', personal)
+    expect(phone.lib.shows.map((s) => s.feedUrl).sort()).toEqual([show(1).feedUrl, show(4).feedUrl])
+    expect(phone.lib.progress['lb:own-book'].sec).toBe(120)
+    expect(phone.storage.has(LEFT_KEY('personal'))).toBe(false)
+    expect(parseFollows(personal.rows.get(ROWS.follows))!.shows).toHaveLength(2)
+    expect(JSON.stringify([...personal.rows.values()])).not.toContain('show-2')
+  })
+
+  it('a change made signed out waits for the account it was made in', async () => {
+    const { clock, personal, work, phone } = await usedByPersonal()
+    await phone.sync.setUser(null, null)
+    phone.change((lib) => follow(lib, show(3), clock.now))
+    clock.now += 1_000
+    await phone.sync.setUser('work', work)
+    clock.now += 1_000
+    await phone.sync.setUser('personal', personal)
+    expect(phone.lib.shows.map((s) => s.feedUrl).sort()).toEqual([show(1).feedUrl, show(3).feedUrl])
+  })
+
+  it('a list too long to be online is set aside whole, and with no room nothing is replaced', async () => {
     const clock = { now: T0 }
+    const personal = new FakeAccount()
+    const work = new FakeAccount()
     const phone = device(emptyLibrary(), clock)
-    await phone.sync.setUser('personal', new FakeAccount())
+    await phone.sync.setUser('personal', personal)
     phone.change((lib) => Array.from({ length: 200 }, (_, i) => i).reduce((l, n) => follow(l, show(n), T0), lib))
     await phone.sync.flush()
-    const work = new FakeAccount()
+
+    const set = phone.storage.set.bind(phone.storage)
+    phone.storage.set = (k, v) => {
+      if (k === LEFT_KEY('personal')) throw new Error('full')
+      return set(k, v)
+    }
     await phone.sync.setUser('work', work)
     expect(phone.lib.shows).toHaveLength(200)
-    phone.change((lib) => ({ ...lib, shows: lib.shows.slice(0, 3) }))
-    await phone.sync.flush()
-    expect(work.rows.has(ROWS.follows)).toBe(false)
+    expect(work.rows.size).toBe(0)
+
+    phone.storage.set = set
+    await phone.sync.pull()
+    expect(phone.lib.shows).toEqual([])
+    await phone.sync.setUser('personal', personal)
+    expect(phone.lib.shows).toHaveLength(200)
   })
 })
 

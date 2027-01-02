@@ -170,6 +170,8 @@ async function phone({ uid = null, seed = {} } = {}) {
     localStorage.setItem('unisim:whats-new-seen:jukebox', '9.9')
     // …and a fresh one would ask which tabs go on the bar: asked.
     localStorage.setItem('jukebox:tabs-chosen', '1')
+    // …and the suite's welcome card sits over the page: seen.
+    localStorage.setItem('unisim:welcome:2', 'done')
     for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v)
   }, [session, seed])
   const page = await context.newPage()

@@ -47,6 +47,8 @@ import {
 
 /** Where this device keeps its stamps. */
 export const STAMPS_KEY = 'jukebox:podcasts-sync'
+/** What an account left on this phone when another one arrived, kept until it comes back. */
+export const LEFT_KEY = (uid: string): string => `jukebox:podcasts-left:${uid}`
 const FOLLOWS_DELAY_MS = 1500
 const PLACES_EVERY_MS = 30_000
 const RESUME_THROTTLE_MS = 30_000
@@ -69,7 +71,7 @@ export interface PodcastSyncDeps {
   /** Whether this device's player has an episode loaded (it keeps it: `applyUpNext`). */
   playerLoaded(): boolean
   subscribe(listener: (lib: PodcastLibrary, before: PodcastLibrary) => void): () => void
-  storage: Pick<Storage, 'getItem' | 'setItem'>
+  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
   onStatus?(status: SyncStatus): void
   now?(): number
 }
@@ -79,6 +81,12 @@ interface Stored {
   upNext?: Stamp
   /** The account the places were last merged with. */
   uid?: string
+}
+
+/** One account's podcasts, set aside: only the sets that were its own. */
+interface Left extends Partial<Pick<PodcastLibrary, 'shows' | 'current' | 'queue' | 'progress'>> {
+  follows?: Stamp
+  upNext?: Stamp
 }
 
 export interface PodcastSync {
@@ -221,6 +229,48 @@ export function createPodcastSync(deps: PodcastSyncDeps): PodcastSync {
     schedule()
   })
 
+  /**
+   * Another account's podcasts are here: set them aside before this account's
+   * take their place, since some may not be online (no signal, a change made
+   * signed out, a list too long to send, your own audiobooks). False = no room,
+   * so nothing may be replaced.
+   */
+  const setAside = (s: Stored, me: string): boolean => {
+    const owner = [s.uid, s.follows?.uid, s.upNext?.uid].find((u) => u && u !== me)
+    if (!owner) return true
+    const { shows, current, queue, progress } = deps.getLib()
+    const left: Left = {
+      ...(s.follows?.uid === owner ? { follows: s.follows, shows } : {}),
+      ...(s.upNext?.uid === owner ? { upNext: s.upNext, current, queue } : {}),
+      ...(s.uid === owner ? { progress } : {}),
+    }
+    try {
+      deps.storage.setItem(LEFT_KEY(owner), JSON.stringify(left))
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /** Put back what this account left here, before it meets what is online. */
+  const putBack = (s: Stored, me: string): void => {
+    let left: Left | null = null
+    try {
+      left = JSON.parse(deps.storage.getItem(LEFT_KEY(me)) ?? 'null') as Left | null
+    } catch { /* unreadable: what is online stands */ }
+    if (!left) return
+    const { shows, current = null, queue, progress } = left
+    adopt((lib) => ({
+      ...lib,
+      ...(shows ? { shows } : {}),
+      ...(queue ? { current: deps.playerLoaded() ? lib.current : current, queue } : {}),
+      ...(progress ? { progress } : {}),
+    }))
+    if (shows && left.follows) s.follows = left.follows
+    if (queue && left.upNext) s.upNext = left.upNext
+    if (progress) s.uid = me
+  }
+
   const pullOnce = async (): Promise<void> => {
     const me = uid
     if (!me || !table) return
@@ -233,6 +283,8 @@ export function createPodcastSync(deps: PodcastSyncDeps): PodcastSync {
     const s = read()
     const at = now()
     const out = new Set<SyncSet>()
+    if (!setAside(s, me)) return
+    putBack(s, me)
 
     switch (decide(s.follows ?? null, follows, me)) {
       case 'apply':
@@ -249,9 +301,6 @@ export function createPodcastSync(deps: PodcastSyncDeps): PodcastSync {
         out.add('follows')
         break
       case 'clear':
-        // Too many to have been saved online: this is the only copy, so it stays
-        // (and still never goes up to this account).
-        if (!encodeFollows(deps.getLib(), at)) break
         adopt((lib) => applyFollows(lib, { v: 1, at, shows: [] }, at))
         s.follows = { at, uid: me }
         break
@@ -288,6 +337,7 @@ export function createPodcastSync(deps: PodcastSyncDeps): PodcastSync {
     if (!switched && !samePlaces(places, encodePlaces(deps.getLib().progress, at))) out.add('places')
     s.uid = me
     write(s)
+    deps.storage.removeItem(LEFT_KEY(me))
     if (out.size) await send([...out])
   }
 
