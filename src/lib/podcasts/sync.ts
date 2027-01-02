@@ -38,8 +38,9 @@
 // nothing; a change made signed out (a guest's) is saved to the account on
 // sign-in, and for a library that means MERGED with what the account already
 // holds, so signing in never loses a show from either side. A library made
-// before this existed counts as a guest's. A stamp made for one account says
-// nothing to another (a shared phone).
+// before this existed counts as a guest's. What one account leaves on a shared
+// phone never goes to the next, changed signed out or not: the next one takes
+// its own, or starts empty.
 //
 // Privacy: feed addresses, show and episode titles, episode addresses and
 // where you are in them. No downloads, no device, nothing about the music.
@@ -86,20 +87,21 @@ export interface Stamp {
   at: number
   /** Changed while signed out: saved to the account (merged) on sign-in. */
   guest?: true
-  /** The account it was last synced with. */
+  /** The account it was last synced with. With `guest`: whose it was before the change. */
   uid?: string
 }
 
-export type SyncAction = 'apply' | 'push' | 'merge' | 'none'
+export type SyncAction = 'apply' | 'push' | 'merge' | 'clear' | 'none'
 
 /**
  * What to do with one set: `apply` the account's here, `push` this device's,
- * `merge` the two (a guest's change meeting the account), or nothing.
+ * `merge` the two (a guest's change meeting the account), `clear` what
+ * another account left here when this one has nothing saved, or nothing.
  */
 export function decide(local: Stamp | null, remote: { at: number } | null, uid: string): SyncAction {
-  const mine = local && (!local.uid || local.uid === uid || local.guest) ? local : null
+  const mine = local && (!local.uid || local.uid === uid) ? local : null
   if (mine?.guest) return remote ? 'merge' : 'push'
-  if (!mine) return remote ? 'apply' : 'none'
+  if (!mine) return remote ? 'apply' : local ? 'clear' : 'none'
   if (!remote) return 'push'
   if (mine.at > remote.at) return 'push'
   if (mine.at < remote.at) return 'apply'

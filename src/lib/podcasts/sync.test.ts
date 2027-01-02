@@ -43,7 +43,11 @@ describe('decide (the suite rule, per set)', () => {
     expect(decide({ at: 1, guest: true }, null, 'u')).toBe('push')
     // Another account's stamp on a shared phone says nothing to this one.
     expect(decide({ at: 9, uid: 'other' }, { at: 5 }, 'u')).toBe('apply')
-    expect(decide({ at: 9, uid: 'other' }, null, 'u')).toBe('none')
+    expect(decide({ at: 9, uid: 'other' }, null, 'u')).toBe('clear')
+    // Changed signed out, but in the library another account left: still theirs.
+    expect(decide({ at: 9, guest: true, uid: 'other' }, { at: 5 }, 'u')).toBe('apply')
+    expect(decide({ at: 9, guest: true, uid: 'other' }, null, 'u')).toBe('clear')
+    expect(decide({ at: 9, guest: true, uid: 'u' }, { at: 5 }, 'u')).toBe('merge')
   })
 })
 
@@ -293,6 +297,83 @@ describe('the sync, two devices against one account', () => {
     await phone.sync.setUser('u', account)
     expect(phone.lib.shows.map((s) => s.feedUrl).sort()).toEqual([show(1).feedUrl, show(2).feedUrl, show(7).feedUrl].sort())
     expect(parseFollows(account.rows.get(ROWS.follows))!.shows).toHaveLength(3)
+  })
+})
+
+describe('two accounts on one phone: neither gets the other’s podcasts', () => {
+  /** Personal has used this phone, and everything is saved online. */
+  async function usedByPersonal() {
+    const clock = { now: T0 }
+    const personal = new FakeAccount()
+    const work = new FakeAccount()
+    const phone = device(emptyLibrary(), clock)
+    await phone.sync.setUser('personal', personal)
+    clock.now += 1_000
+    phone.change((lib) => savePosition(queueLast(follow(lib, show(1), clock.now), ref('mine'), clock.now), 'mine', 300, 3600, clock.now))
+    await phone.sync.flush()
+    clock.now += 1_000
+    return { clock, personal, work, phone }
+  }
+  const nothingOfPersonal = (work: FakeAccount) => {
+    const all = JSON.stringify([...work.rows.values()])
+    expect(all).not.toContain('show-1')
+    expect(all).not.toContain('mine')
+  }
+
+  it('an account with nothing saved starts empty, and stays so after a change and a second read', async () => {
+    const { clock, personal, work, phone } = await usedByPersonal()
+    await phone.sync.setUser('work', work)
+    expect(phone.lib.shows).toEqual([])
+    expect(phone.lib.queue).toEqual([])
+    expect(phone.lib.progress).toEqual({})
+
+    clock.now += 1_000
+    phone.change((lib) => follow(lib, show(2), clock.now))
+    await phone.sync.flush()
+    await phone.sync.pull()
+    nothingOfPersonal(work)
+    expect(parseFollows(work.rows.get(ROWS.follows))!.shows.map((t) => t[0])).toEqual([show(2).feedUrl])
+
+    // Back: Personal's own, as it was.
+    clock.now += 1_000
+    await phone.sync.setUser('personal', personal)
+    expect(phone.lib.shows.map((s) => s.feedUrl)).toEqual([show(1).feedUrl])
+    expect(phone.lib.queue.map((q) => q.id)).toEqual(['mine'])
+    expect(phone.lib.progress.mine.sec).toBe(300)
+  })
+
+  it('a change made signed out does not turn it into a guest’s library', async () => {
+    const { clock, work, phone } = await usedByPersonal()
+    await phone.sync.setUser(null, null)
+    phone.change((lib) => queueLast(follow(lib, show(3), clock.now), ref('later'), clock.now))
+    clock.now += 1_000
+    await phone.sync.setUser('work', work)
+    expect(phone.lib.shows).toEqual([])
+    await phone.sync.pull()
+    nothingOfPersonal(work)
+  })
+
+  it('a change before the new account has been read (no signal) goes to neither', async () => {
+    const { clock, work, phone } = await usedByPersonal()
+    const offline: PrefsTable = { read: async () => null, write: (uid, rows) => work.write(uid, rows) }
+    await phone.sync.setUser('work', offline)
+    phone.change((lib) => savePosition(queueLast(follow(lib, show(3), clock.now), ref('later'), clock.now), 'mine', 900, 3600, clock.now))
+    await phone.sync.flush()
+    expect(work.rows.size).toBe(0)
+  })
+
+  it('a list too long to have been saved online is not thrown away, and does not go up', async () => {
+    const clock = { now: T0 }
+    const phone = device(emptyLibrary(), clock)
+    await phone.sync.setUser('personal', new FakeAccount())
+    phone.change((lib) => Array.from({ length: 200 }, (_, i) => i).reduce((l, n) => follow(l, show(n), T0), lib))
+    await phone.sync.flush()
+    const work = new FakeAccount()
+    await phone.sync.setUser('work', work)
+    expect(phone.lib.shows).toHaveLength(200)
+    phone.change((lib) => ({ ...lib, shows: lib.shows.slice(0, 3) }))
+    await phone.sync.flush()
+    expect(work.rows.has(ROWS.follows)).toBe(false)
   })
 })
 

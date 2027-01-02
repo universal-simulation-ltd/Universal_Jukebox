@@ -163,6 +163,9 @@ export function createPodcastSync(deps: PodcastSyncDeps): PodcastSync {
     }, delay)
   }
 
+  /** What is here was left by another account: it never goes up to this one. */
+  const notMine = (owner: string | undefined): boolean => !!uid && !!owner && owner !== uid
+
   const send = async (sets: SyncSet[]): Promise<void> => {
     if (!uid || !table || !sets.length) return
     const lib = deps.getLib()
@@ -171,6 +174,7 @@ export function createPodcastSync(deps: PodcastSyncDeps): PodcastSync {
     const rows: { app: string; data: unknown }[] = []
     for (const set of sets) {
       dirty.delete(set)
+      if (notMine(set === 'places' ? s.uid : s[set]?.uid)) continue
       if (set === 'follows') {
         const stampAt = s.follows && !s.follows.guest ? s.follows.at : at
         const row = encodeFollows(lib, stampAt)
@@ -202,14 +206,15 @@ export function createPodcastSync(deps: PodcastSyncDeps): PodcastSync {
     progressRef = lib.progress
     if (quiet > 0 || !(changedFollows || changedUpNext || changedPlaces)) return
     const s = read()
-    const stamp: Stamp = uid ? { at: now(), uid } : { at: now(), guest: true }
-    if (changedFollows) {
-      s.follows = stamp
-      dirty.add('follows')
-    }
-    if (changedUpNext) {
-      s.upNext = stamp
-      dirty.add('upNext')
+    // Signed out, or before this account's own has been read, a change is made
+    // to whatever the last account left here: it is still that account's.
+    for (const set of [changedFollows && 'follows', changedUpNext && 'upNext'] as const) {
+      if (!set) continue
+      const was = s[set]
+      if (notMine(was?.uid)) s[set] = { ...was, at: now() }
+      else if (uid) s[set] = { at: now(), uid }
+      else s[set] = { at: now(), guest: true, ...(was?.uid ? { uid: was.uid } : {}) }
+      dirty.add(set)
     }
     if (changedPlaces) dirty.add('places')
     write(s)
@@ -243,6 +248,13 @@ export function createPodcastSync(deps: PodcastSyncDeps): PodcastSync {
         if (s.follows?.guest) s.follows = { at, uid: me }
         out.add('follows')
         break
+      case 'clear':
+        // Too many to have been saved online: this is the only copy, so it stays
+        // (and still never goes up to this account).
+        if (!encodeFollows(deps.getLib(), at)) break
+        adopt((lib) => applyFollows(lib, { v: 1, at, shows: [] }, at))
+        s.follows = { at, uid: me }
+        break
     }
 
     switch (decide(s.upNext ?? null, upNext, me)) {
@@ -259,14 +271,18 @@ export function createPodcastSync(deps: PodcastSyncDeps): PodcastSync {
         if (s.upNext?.guest) s.upNext = { at, uid: me }
         out.add('upNext')
         break
+      case 'clear':
+        adopt((lib) => applyUpNext(lib, { v: 1, at, current: null, queue: [] }, at, deps.playerLoaded()))
+        s.upNext = { at, uid: me }
+        break
     }
 
     // Places: always merged, episode by episode. Another account's places on
     // this phone are not this one's: the account's replace them, and nothing
     // of theirs goes up.
     const switched = !!s.uid && s.uid !== me
-    if (places) adopt((lib) => {
-      const progress = switched ? placesFrom(places) : mergePlaces(lib.progress, places)
+    if (places || switched) adopt((lib) => {
+      const progress = switched ? (places ? placesFrom(places) : {}) : mergePlaces(lib.progress, places!)
       return progress === lib.progress ? lib : { ...lib, progress, updatedAt: at }
     })
     if (!switched && !samePlaces(places, encodePlaces(deps.getLib().progress, at))) out.add('places')
@@ -296,7 +312,9 @@ export function createPodcastSync(deps: PodcastSyncDeps): PodcastSync {
         status(false)
         return
       }
-      await pull()
+      // A read still under way was for the account before: this one needs its own.
+      if (pulling) await pulling
+      if (uid === next) await pull()
     },
     pull,
     async flush() {
