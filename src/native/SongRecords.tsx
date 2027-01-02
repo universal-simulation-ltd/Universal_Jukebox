@@ -230,7 +230,9 @@ function useNearScreen(el: RefObject<HTMLElement | null>): boolean {
 }
 
 function useGrowingRow(total: number) {
-  const [shown, setShown] = useState(Math.min(total, STEP))
+  // Not capped by `total` here: a search can widen again, and a row that began
+  // with one song would stay at one.
+  const [shown, setShown] = useState(STEP)
   const onScroll = (e: React.UIEvent<HTMLElement>) => {
     const el = e.currentTarget
     if (shown < total && el.scrollLeft + el.clientWidth > el.scrollWidth - 600) setShown((n) => Math.min(total, n + STEP))
@@ -491,7 +493,11 @@ function Bin({ bin, name, albumOf, onPlay, onOptions, byLetter, leadId, focused 
     return lead >= 0 ? lead : Math.floor((bin.tracks.length - 1) / 2)
   }
   const [picked, setPicked] = useState<number>(startAt)
-  const up = picked
+  // ⚠️ A search keeps the crate (its key is its first letter) and takes songs
+  // out of it, so the record that was up can be past the end: then nothing was
+  // up, and the crate had no title and nothing to play (2027-01-02).
+  const last = bin.tracks.length - 1
+  const up = Math.min(picked, last)
   /** Bumped to put the picked record in the middle without a glide. */
   const [jump, setJump] = useState(0)
   const upNow = useRef(up)
@@ -569,6 +575,12 @@ function Bin({ bin, name, albumOf, onPlay, onOptions, byLetter, leadId, focused 
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leadId])
+  useEffect(() => {
+    if (picked <= last) return
+    setPicked(startAt())
+    setJump((n) => n + 1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picked, last])
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
   const lifted = bin.tracks[up]
   const shown = Math.max(row.shown, up + 1)
